@@ -1,206 +1,206 @@
-# CASPAR — Guia Técnico do Projeto
+# CASPAR — Technical Guide to the Project
 
-> **Estado: Agosto de 2026, anterior ao release 1.0.0 (`542286d`, 2026-08-12) e ao
-> alinhamento dos coeficientes GEL/GRL com o NISTIR 7502 §3.2.2 (`ec42921`,
-> 2026-09-12).** A arquitectura e os comandos mantêm-se válidos; números soltos
-> — contagens de regras, de testes, portas, digests da base — podem estar
-> desactualizados face ao que a dissertação publica. A referência executável
-> actual é [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
-> que confere os dez pares do corpus contra os valores publicados. Cabeçalho
-> acrescentado a 2026-11-15.
+> **Status: August 2026, prior to release 1.0.0 (`542286d`, 2026-08-12) and the
+> alignment of the GEL/GRL coefficients with NISTIR 7502 §3.2.2 (`ec42921`,
+> 2026-09-12).** The architecture and commands remain valid; standalone
+> numbers — rule counts, test counts, ports, DB digests — may be outdated
+> relative to what the dissertation publishes. The current executable
+> reference is [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
+> which checks the ten corpus pairs against the published values. Header
+> added 2026-11-15.
 
-> Documento para perceberes o projeto de ponta a ponta: como está organizado,
-> como os dados fluem, onde mexer para cada tipo de alteração, e o que cada
-> ficheiro faz. Lê de cima a baixo uma vez; depois usa como referência.
-
----
-
-## 1. A ideia em três frases
-
-O CASPAR lê a configuração de um serviço (12 plugins com regras — Apache, Nginx, MySQL, PostgreSQL, Redis, SSH, Tomcat, Docker, Dockerfile, Kubernetes, Ubuntu OS, Azure IaC, mais um plugin `dummy` de teste, que o `caspar targets` não lista), compara cada directiva/regra contra o CIS Benchmark ou DISA STIG de origem, e atribui um score de segurança 0–10 baseado no standard NISTIR 7502 (CCSS). O trabalho pesado — perceber o que cada má configuração significa, atribuir métricas, escrever narrativas, procurar CVEs — acontece **uma vez** no *build time*, usando um LLM local (Ollama), e fica gravado numa base SQLite. Cada *scan* depois é **100% determinístico**: lê a config, procura na base, faz aritmética, produz o relatório — sem LLM, sem internet, mesmo resultado sempre.
-
-Esta separação build/runtime é a decisão de arquitetura mais importante do projeto e o que o torna defensável academicamente: os scores são reprodutíveis e auditáveis (manifesto com hash SHA-256 do conteúdo da base de conhecimento, ver §7 do [03_GUIA_VM_UBUNTU22.md](03_GUIA_VM_UBUNTU22.md)).
+> A document for understanding the project end to end: how it's organized,
+> how data flows, where to make changes for each kind of modification, and what each
+> file does. Read it top to bottom once; then use it as a reference.
 
 ---
 
-## 2. Os dois tempos do sistema
+## 1. The idea in three sentences
 
-### Build time (corre raramente — quando adicionas ou actualizas um plugin)
+CASPAR reads a service's configuration (12 plugins with rules — Apache, Nginx, MySQL, PostgreSQL, Redis, SSH, Tomcat, Docker, Dockerfile, Kubernetes, Ubuntu OS, Azure IaC, plus a `dummy` test plugin that `caspar targets` doesn't list), compares each directive/rule against the source CIS Benchmark or DISA STIG, and assigns a 0–10 security score based on the NISTIR 7502 (CCSS) standard. The heavy lifting — understanding what each misconfiguration means, assigning metrics, writing narratives, looking up CVEs — happens **once** at *build time*, using a local LLM (Ollama), and is saved to a SQLite database. Every subsequent *scan* is then **100% deterministic**: it reads the config, looks it up in the database, does arithmetic, produces the report — no LLM, no internet, same result always.
+
+This build/runtime separation is the project's most important architectural decision and what makes it academically defensible: the scores are reproducible and auditable (a manifest with a SHA-256 hash of the knowledge base content, see §7 of [03_GUIA_VM_UBUNTU22.md](03_GUIA_VM_UBUNTU22.md)).
+
+---
+
+## 2. The system's two timeframes
+
+### Build time (runs rarely — when you add or update a plugin)
 
 ```
-CIS Benchmark PDF (ou DISA STIG XCCDF XML) + CCE XLS + NISTIR 7502
+CIS Benchmark PDF (or DISA STIG XCCDF XML) + CCE XLS + NISTIR 7502
         │
-        ├─ RAG (TF-IDF, build/rag.py) extrai a secção relevante do benchmark
-        │           por directiva/regra
+        ├─ RAG (TF-IDF, build/rag.py) extracts the relevant section of the benchmark
+        │           per directive/rule
         │
-        ├─ STAGE 1 (llm_pipeline.py, genérico): LLM lê cada recomendação e
-        │           atribui as métricas base AC, C, I, A + justificação curta.
-        │           Auto-consistência opcional (consensus_samples>1): amostra
-        │           N vezes, faz majority-vote por métrica, e persiste a taxa
-        │           de acordo como `confidence` (1.0 = unânime, 0.0 = fallback
-        │           conservador de forma determinística)
+        ├─ STAGE 1 (llm_pipeline.py, generic): the LLM reads each recommendation and
+        │           assigns the base metrics AC, C, I, A + a short justification.
+        │           Optional self-consistency (consensus_samples>1): samples
+        │           N times, runs a majority vote per metric, and persists the
+        │           agreement rate as `confidence` (1.0 = unanimous, 0.0 =
+        │           conservative deterministic fallback)
         │
-        ├─ STAGE 2 (chain_pipeline.py, genérico): LLM olha para todas as
-        │           misconfigs já pontuadas e identifica combinações
-        │           perigosas (attack chains)
+        ├─ STAGE 2 (chain_pipeline.py, generic): the LLM looks at all the
+        │           already-scored misconfigs and identifies dangerous
+        │           combinations (attack chains)
         │
-        ├─ STAGE 3 (narrative_pipeline.py, genérico): LLM escreve, por
-        │           misconfig, a narrativa rica — descrição, impacto,
-        │           cenário de exploração, justificação detalhada
+        ├─ STAGE 3 (narrative_pipeline.py, generic): the LLM writes, per
+        │           misconfig, the rich narrative — description, impact,
+        │           exploitation scenario, detailed justification
         │
-        └─ Enrichment (enrichment/): cve_enricher.py procura CVEs reais na
-                    NVD + CISA KEV e ajusta as métricas temporais GEL/GRL;
-                    ttp_enricher.py mapeia CVEs para técnicas MITRE ATT&CK
-                    conhecidas e refina o GEL com esse contexto
+        └─ Enrichment (enrichment/): cve_enricher.py looks up real CVEs in
+                    NVD + CISA KEV and adjusts the GEL/GRL temporal metrics;
+                    ttp_enricher.py maps CVEs to known MITRE ATT&CK
+                    techniques and refines GEL with that context
         │
         ▼
    ┌──────────────┐
-   │  ccss.db     │   514 misconfigs + métricas + narrativas + 32 attack
-   └──────────────┘   chains, em 11 plugins com regras (+ 1 dummy de teste)
+   │  ccss.db     │   514 misconfigs + metrics + narratives + 32 attack
+   └──────────────┘   chains, across 11 plugins with rules (+ 1 test dummy)
 ```
 
-Os plugins puramente **curados** (kubernetes, dockerfile, ubuntu) não passam pelos Stages 1-3 por LLM — as regras vêm diretamente de um CIS Benchmark curado à mão em `build_<plugin>.py`/`chains.json`, mantendo esse caminho 100% determinístico mesmo no build. O `azure-iac` é o oposto: é o plugin mais dependente de LLM+RAG, porque faz *extração com mapeamento de vocabulário* a partir do benchmark CIS Azure (ver `build_azure.py`/`canon.py`) para lidar com a variação de nomes entre Terraform/Bicep/ARM.
+The purely **curated** plugins (kubernetes, dockerfile, ubuntu) don't go through the LLM-based Stages 1-3 — the rules come directly from a hand-curated CIS Benchmark in `build_<plugin>.py`/`chains.json`, keeping that path 100% deterministic even at build time. `azure-iac` is the opposite: it's the most LLM+RAG-dependent plugin, because it performs *extraction with vocabulary mapping* from the CIS Azure benchmark (see `build_azure.py`/`canon.py`) to handle the naming variation between Terraform/Bicep/ARM.
 
-### Runtime (corre em cada scan — rápido, determinístico)
+### Runtime (runs on every scan — fast, deterministic)
 
 ```
-input (ficheiro / pasta / serviço live / imagem docker / IaC)
+input (file / folder / live service / docker image / IaC)
    │
-   ├─ input_resolver.py  → resolve o input para um caminho concreto de config
-   ├─ parser.py          → lê a config e produz uma lista de Directives (por plugin)
-   ├─ rules.py            → decide AV e Au com base na config concreta (worst-case,
-   │                        incl. avaliação estática de blocos `Match` no SSH)
-   ├─ lookup na ccss.db  → para cada directiva má, vai buscar a entrada pré-calculada
-   ├─ ccss.py            → recalcula os scores com o AV/Au reais deste sistema
-   ├─ deteção de chains  → vê quais combinações estão todas presentes
-   ├─ agregação          → score global = pior caso
+   ├─ input_resolver.py  → resolves the input to a concrete config path
+   ├─ parser.py          → reads the config and produces a list of Directives (per plugin)
+   ├─ rules.py            → decides AV and Au based on the concrete config (worst-case,
+   │                        incl. static evaluation of SSH `Match` blocks)
+   ├─ ccss.db lookup     → for each bad directive, fetches the pre-computed entry
+   ├─ ccss.py            → recomputes the scores with this system's real AV/Au
+   ├─ chain detection    → checks which combinations are all present
+   ├─ aggregation         → global score = worst case
    │
    ▼
-ScanResult → terminal / HTML / JSON / SARIF + rodapé de reprodutibilidade
-             (versão · hash SHA-256 do conteúdo da KB · nº de regras do plugin)
+ScanResult → terminal / HTML / JSON / SARIF + reproducibility footer
+             (version · SHA-256 hash of the KB content · number of rules for the plugin)
 ```
 
-**Porque é que AV e Au são runtime e não build time?** Porque dependem do sistema concreto. A mesma directiva `AllowOverride All` é mais perigosa se o servidor estiver exposto à rede (AV=Network) do que se só escutar em localhost (AV=Local). O LLM não pode saber isto no build — só o scan do sistema real sabe. Por isso o build calcula AC/C/I/A (intrínsecos à directiva) e o runtime calcula AV/Au (dependem do ambiente) e combina os dois.
+**Why are AV and Au runtime and not build time?** Because they depend on the concrete system. The same `AllowOverride All` directive is more dangerous if the server is exposed to the network (AV=Network) than if it only listens on localhost (AV=Local). The LLM can't know this at build time — only scanning the real system does. That's why the build computes AC/C/I/A (intrinsic to the directive) and the runtime computes AV/Au (environment-dependent) and combines the two.
 
 ---
 
-## 3. Mapa de ficheiros — o que mexer para cada coisa
+## 3. File map — what to touch for each thing
 
-### Núcleo genérico (`config_assessment/core/`) — não depende de nenhum plugin
+### Generic core (`config_assessment/core/`) — doesn't depend on any plugin
 
-| Ficheiro | Responsabilidade | Mexes aqui quando… |
+| File | Responsibility | You touch this when… |
 |---|---|---|
-| `target.py` | Interface abstrata `Target` que todo plugin implementa + constantes de `detection_confidence` | Adicionas um conceito novo a todos os plugins |
-| `models.py` | Dataclasses: `Directive`, `Misconfiguration`, `SystemProfile`, `ScanResult` | Adicionas um campo novo aos dados (ex: `confidence`, `narrative`) |
-| `ccss.py` | As fórmulas NISTIR 7502 e os pesos das métricas | Mudas como os scores são calculados |
-| `runtime.py` | O motor de scan — orquestra parse→lookup→score→agregação | Mudas a lógica do que acontece durante um scan |
-| `input_resolver.py` | Resolve os modos de input (ficheiro/pasta/live/docker) para um caminho | Adicionas um modo de scan novo |
-| `manifest.py` | Constrói o manifesto de reprodutibilidade (hash SHA-256 do conteúdo da KB) | Mudas o que entra no hash de reprodutibilidade |
-| `unknown_directives.py` | Deteção de directivas ausentes da base de conhecimento (3 camadas) | Mudas a heurística de "directiva desconhecida" |
-| `watch.py` | Modo `caspar watch` (daemon de vigilância contínua) | Mudas o ciclo de acompanhamento |
-| `db/schema.sql` | Definição das tabelas (`misconfigurations`, `attack_chains`, `version_exploits`, metadados) | Adicionas/alteras colunas (lembra: também tens de migrar) |
-| `db/database.py` | Todas as queries e o `_row_to_misconfiguration` | Adicionas um campo (tens de o ler aqui também!) |
-| `db/doctor.py` | Verificação de integridade da DB (`caspar doctor`) | Adicionas uma checagem de saúde nova |
-| `db/reseed.py` | Restauro/actualização da DB canónica | Mudas o processo de reseed |
+| `target.py` | The abstract `Target` interface every plugin implements + `detection_confidence` constants | Adding a new concept to all plugins |
+| `models.py` | Dataclasses: `Directive`, `Misconfiguration`, `SystemProfile`, `ScanResult` | Adding a new field to the data (e.g.: `confidence`, `narrative`) |
+| `ccss.py` | The NISTIR 7502 formulas and metric weights | Changing how scores are computed |
+| `runtime.py` | The scan engine — orchestrates parse→lookup→score→aggregation | Changing what happens during a scan |
+| `input_resolver.py` | Resolves input modes (file/folder/live/docker) to a path | Adding a new scan mode |
+| `manifest.py` | Builds the reproducibility manifest (SHA-256 hash of the KB content) | Changing what goes into the reproducibility hash |
+| `unknown_directives.py` | Detection of directives absent from the knowledge base (3 layers) | Changing the "unknown directive" heuristic |
+| `watch.py` | `caspar watch` mode (continuous monitoring daemon) | Changing the monitoring cycle |
+| `db/schema.sql` | Table definitions (`misconfigurations`, `attack_chains`, `version_exploits`, metadata) | Adding/changing columns (remember: you also need to migrate) |
+| `db/database.py` | All queries and `_row_to_misconfiguration` | Adding a field (you also have to read it here!) |
+| `db/doctor.py` | DB integrity check (`caspar doctor`) | Adding a new health check |
+| `db/reseed.py` | Restoring/updating the canonical DB | Changing the reseed process |
 
-### Build genérico (`config_assessment/build/`) — reutilizado por todos os plugins baseados em LLM
+### Generic build (`config_assessment/build/`) — reused by every LLM-based plugin
 
-| Ficheiro | Responsabilidade |
+| File | Responsibility |
 |---|---|
-| `llm_client.py` | Wrapper do Ollama (+ stub para testes) |
-| `rag.py` | TF-IDF sobre o benchmark, `BenchmarkIndex` |
-| `benchmark_extractor.py` | Extração de secções PDF/XCCDF |
-| `curated_build.py` | Caminho de build para plugins curados (sem LLM) |
-| `generic_build.py` | Orquestração de build partilhada |
-| `chain_pipeline.py` | Stage 2 — attack chains via LLM (genérico) |
-| `plugin_detector.py` / `plugin_scaffolder.py` | Auto-deteção do formato da fonte + scaffolding de um plugin novo (`caspar plugin add`) |
+| `llm_client.py` | Ollama wrapper (+ stub for tests) |
+| `rag.py` | TF-IDF over the benchmark, `BenchmarkIndex` |
+| `benchmark_extractor.py` | PDF/XCCDF section extraction |
+| `curated_build.py` | Build path for curated plugins (no LLM) |
+| `generic_build.py` | Shared build orchestration |
+| `chain_pipeline.py` | Stage 2 — attack chains via LLM (generic) |
+| `plugin_detector.py` / `plugin_scaffolder.py` | Auto-detects the source format + scaffolds a new plugin (`caspar plugin add`) |
 
 ### Enrichment (`config_assessment/enrichment/`)
 
-| Ficheiro | Responsabilidade |
+| File | Responsibility |
 |---|---|
 | `cve_enricher.py` | NVD API v2 + CISA KEV → GEL/GRL |
-| `ttp_enricher.py` | Mapeia CVEs para técnicas MITRE ATT&CK conhecidas, refina o GEL |
-| `exploit_enricher.py` | Enriquecimento de exploits conhecidos |
-| `version_prefetch.py` | Pré-cálculo de `version_exploits` por versão de serviço |
+| `ttp_enricher.py` | Maps CVEs to known MITRE ATT&CK techniques, refines GEL |
+| `exploit_enricher.py` | Enrichment from known exploits |
+| `version_prefetch.py` | Pre-computes `version_exploits` per service version |
 
-### Plugins (`config_assessment/plugins/<nome>/`)
+### Plugins (`config_assessment/plugins/<name>/`)
 
-Cada plugin implementa `Target` e tipicamente tem `parser.py` (lê a config, produz `Directive`s) e `rules.py` (decide AV/Au a partir da config concreta). Os plugins baseados em LLM (`apache_httpd`, `nginx`, `mysql`, `redis`, `ssh`, `tomcat`, `docker`) reutilizam o `llm_pipeline.py`/`chain_pipeline.py`/`narrative_pipeline.py` genéricos que hoje vivem em `plugins/apache_httpd/` (ver nota de arquitectura abaixo). Os plugins curados (`kubernetes`, `dockerfile`, `ubuntu`) têm as regras escritas directamente em `build_<plugin>.py`/`chains.json`, sem chamada a LLM no build. O `azure_iac` é o único plugin de IaC "genérico" (Terraform/Bicep/ARM), com extração LLM+RAG e mapeamento de vocabulário próprio (`canon.py`).
+Each plugin implements `Target` and typically has a `parser.py` (reads the config, produces `Directive`s) and a `rules.py` (decides AV/Au from the concrete config). The LLM-based plugins (`apache_httpd`, `nginx`, `mysql`, `redis`, `ssh`, `tomcat`, `docker`) reuse the generic `llm_pipeline.py`/`chain_pipeline.py`/`narrative_pipeline.py`, which today live in `plugins/apache_httpd/` (see the architecture note below). The curated plugins (`kubernetes`, `dockerfile`, `ubuntu`) have their rules written directly in `build_<plugin>.py`/`chains.json`, with no LLM call at build time. `azure_iac` is the only "generic" IaC plugin (Terraform/Bicep/ARM), with LLM+RAG extraction and its own vocabulary mapping (`canon.py`).
 
-| Plugin | Fonte | Build |
+| Plugin | Source | Build |
 |---|---|---|
-| `apache_httpd` | CIS Apache HTTP Server 2.4 Benchmark | LLM (Stages 1-3) — target de referência, tem ground truth CCE |
+| `apache_httpd` | CIS Apache HTTP Server 2.4 Benchmark | LLM (Stages 1-3) — reference target, has CCE ground truth |
 | `nginx` | CIS NGINX Benchmark v3.0.0 | LLM (Stages 1-3) |
 | `mysql` | CIS Oracle MySQL 5.6 Benchmark (STIG) | LLM (Stages 1-3) |
 | `redis` | DISA Redis Enterprise 6.x STIG | LLM (Stages 1-3) |
-| `ssh` | CIS Ubuntu 24.04 Benchmark §5.1 | LLM (Stages 1-3) + avaliação estática worst-case de blocos `Match` |
+| `ssh` | CIS Ubuntu 24.04 Benchmark §5.1 | LLM (Stages 1-3) + static worst-case evaluation of `Match` blocks |
 | `tomcat` | DISA Apache Tomcat 9 STIG | LLM (Stages 1-3) |
 | `docker` | CIS Docker Benchmark v1.8.0 | LLM (Stages 1-3) |
-| `dockerfile` | CIS Docker Benchmark (curado) | curado |
-| `kubernetes` | CIS Kubernetes Benchmark v1.9 §5 (curado) | curado |
-| `ubuntu` | CIS Ubuntu 22.04 LTS Benchmark L1 Server (subconjunto config-based, curado) | curado |
-| `azure-iac` | CIS Microsoft Azure Benchmarks | LLM + RAG, mapeamento de vocabulário (Terraform/Bicep/ARM) |
-| `dummy` | fixture de teste (Phase 1) | — |
+| `dockerfile` | CIS Docker Benchmark (curated) | curated |
+| `kubernetes` | CIS Kubernetes Benchmark v1.9 §5 (curated) | curated |
+| `ubuntu` | CIS Ubuntu 22.04 LTS Benchmark L1 Server (config-based subset, curated) | curated |
+| `azure-iac` | CIS Microsoft Azure Benchmarks | LLM + RAG, vocabulary mapping (Terraform/Bicep/ARM) |
+| `dummy` | test fixture (Phase 1) | — |
 
-> **Nota de arquitectura (dívida técnica conhecida):** `llm_pipeline.py`, `chain_pipeline.py`/`narrative_pipeline.py` e os entry points `build_llm.py`/`build_narratives.py` são **genéricos** — servem qualquer plugin baseado em LLM — mas continuam fisicamente na pasta `plugins/apache_httpd/` por serem esse o primeiro plugin implementado. Todos os outros plugins LLM (nginx, mysql, redis, ssh, tomcat) importam-nos de lá. Migrar para `core/` ou `build/` é um refactor futuro de baixo risco, ainda por fazer.
+> **Architecture note (known technical debt):** `llm_pipeline.py`, `chain_pipeline.py`/`narrative_pipeline.py`, and the `build_llm.py`/`build_narratives.py` entry points are **generic** — they serve any LLM-based plugin — but they still physically live in the `plugins/apache_httpd/` folder, since that was the first plugin implemented. Every other LLM plugin (nginx, mysql, redis, ssh, tomcat) imports them from there. Moving them to `core/` or `build/` is a low-risk future refactor, not yet done.
 
 ### CLI (`cli/`)
 
-`cli/main.py` é só o ponto de entrada: define o grupo `cli` e regista os comandos (e re-exporta os
-nomes históricos, por isso `from cli.main import X` continua a funcionar). A implementação vive em:
+`cli/main.py` is just the entry point: it defines the `cli` group and registers the commands (and re-exports
+historical names, so `from cli.main import X` still works). The implementation lives in:
 
-| Módulo | Contém |
+| Module | Contains |
 |--------|--------|
-| `cli/_output.py` | Impressão no terminal + export SARIF |
-| `cli/_discovery.py` | Auto-descoberta de plugins (`_plugin_dirs`, `_discover_plugins`) |
-| `cli/_knowledge.py` | Base de conhecimento RAG build-time (Camada 3 — descoberta + ingestão de manuais para `--assess-unknown`) |
+| `cli/_output.py` | Terminal printing + SARIF export |
+| `cli/_discovery.py` | Plugin auto-discovery (`_plugin_dirs`, `_discover_plugins`) |
+| `cli/_knowledge.py` | Build-time RAG knowledge base (Layer 3 — discovery + manual ingestion for `--assess-unknown`) |
 | `cli/commands/scan_cmds.py` | `scan`, `watch` |
 | `cli/commands/plugin_cmds.py` | `plugin add` / `fetch` / `manual` |
 | `cli/commands/build_cmds.py` | `build`, `fetch-exploits`, `refresh` |
 | `cli/commands/report_cmds.py` | `targets`, `diff`, `badge`, `explain`, `history`, `trend`, `report` |
 | `cli/commands/manage_cmds.py` | `suppress`, `doctor`, `fix`, `promote` |
 
-A função `scan` orquestra: resolve input → corre runtime → imprime terminal → gera relatórios → limpa temporários.
+The `scan` function orchestrates: resolve input → run runtime → print to terminal → generate reports → clean up temp files.
 
 ---
 
-## 4. O fluxo de dados de uma misconfiguration (exemplo concreto)
+## 4. The data flow of a misconfiguration (concrete example)
 
-Segue `AllowOverride All` do build ao relatório (plugin `apache_httpd`):
+Follow `AllowOverride All` from build to report (plugin `apache_httpd`):
 
-1. **Build, Stage 1**: o LLM lê a secção 4.4 do CIS Benchmark, percebe que `AllowOverride All` permite `.htaccess` sobreporem a config, e atribui `AC=M, C=P, I=P, A=N`. Calcula `base_score = 5.8`. Se `consensus_samples>1`, este valor é o resultado de majority-vote entre N amostras independentes; a taxa de acordo fica gravada em `confidence`. Grava na `ccss.db`.
+1. **Build, Stage 1**: the LLM reads section 4.4 of the CIS Benchmark, understands that `AllowOverride All` lets `.htaccess` files override the config, and assigns `AC=M, C=P, I=P, A=N`. It computes `base_score = 5.8`. If `consensus_samples>1`, this value is the result of a majority vote across N independent samples; the agreement rate is saved in `confidence`. It's written to `ccss.db`.
 
-2. **Build, Stage 3**: o LLM escreve a narrativa — descrição, impactos, cenário com exemplo de `.htaccess` malicioso, e justificação de cada métrica. Grava no campo `narrative` (JSON).
+2. **Build, Stage 3**: the LLM writes the narrative — description, impacts, a scenario with an example of a malicious `.htaccess`, and a justification for each metric. It's written to the `narrative` field (JSON).
 
-3. **Build, enrichment**: não há CVE associado a esta directiva, fica `GEL=L, GRL=H` (sem refinamento TTP, por ausência de CVE). `temporal_score = 5.8 × 0.93 × 1.0 = 5.4`.
+3. **Build, enrichment**: there's no CVE associated with this directive, so it stays at `GEL=L, GRL=H` (no TTP refinement, due to the absence of a CVE). `temporal_score = 5.8 × 0.93 × 1.0 = 5.4`.
 
-4. **Runtime, scan**: o parser encontra `AllowOverride All` em duas `<Directory>` no ficheiro. As `rules.py` veem que há um `Listen 80` (rede) e nenhum `AuthType`, por isso `AV=N, Au=N`. O runtime vai à base buscar a entrada de `AllowOverride All`, aplica o AV/Au reais, confirma `temporal_score = 5.4`.
+4. **Runtime, scan**: the parser finds `AllowOverride All` in two `<Directory>` blocks in the file. `rules.py` sees there's a `Listen 80` (network) and no `AuthType`, so `AV=N, Au=N`. The runtime fetches the `AllowOverride All` entry from the database, applies the real AV/Au, and confirms `temporal_score = 5.4`.
 
-5. **Relatório**: o HTML mostra o score 5.4, as métricas com justificação, os impactos, o cenário, o `confidence` da entrada, e — graças ao snippet — o bloco real das duas `<Directory>` com a linha destacada. O rodapé mostra o manifesto de reprodutibilidade.
+5. **Report**: the HTML shows the score 5.4, the metrics with their justification, the impacts, the scenario, the entry's `confidence`, and — thanks to the snippet — the real block from both `<Directory>`s with the line highlighted. The footer shows the reproducibility manifest.
 
 ---
 
-## 5. As métricas CCSS explicadas
+## 5. The CCSS metrics explained
 
-Cada misconfiguration tem 8 métricas que se combinam em dois scores.
+Each misconfiguration has 8 metrics that combine into two scores.
 
-**Exploitability (quão fácil é explorar):**
-- **AV** (Access Vector): de onde se ataca. Local / Adjacent / Network. *Runtime.*
-- **Au** (Authentication): quantas credenciais são precisas. Multiple / Single / None. *Runtime.*
-- **AC** (Access Complexity): quão difícil é. High / Medium / Low. *Build time.*
+**Exploitability (how easy it is to exploit):**
+- **AV** (Access Vector): where it's attacked from. Local / Adjacent / Network. *Runtime.*
+- **Au** (Authentication): how many credentials are needed. Multiple / Single / None. *Runtime.*
+- **AC** (Access Complexity): how hard it is. High / Medium / Low. *Build time.*
 
-**Impact (o que acontece se explorado):**
+**Impact (what happens if exploited):**
 - **C / I / A** (Confidentiality / Integrity / Availability): None / Partial / Complete. *Build time.*
 
-**Temporal (ajustam o score base ao longo do tempo):**
-- **GEL** (Exploit Level): existe exploit ativo? None→High. *CVE + TTP enrichment.*
-- **GRL** (Remediation Level): há correção oficial? Unavailable→Official. *CVE enrichment.*
+**Temporal (adjust the base score over time):**
+- **GEL** (Exploit Level): does an active exploit exist? None→High. *CVE + TTP enrichment.*
+- **GRL** (Remediation Level): is there an official fix? Unavailable→Official. *CVE enrichment.*
 
-**Build-time, meta-informação (não entra na fórmula CCSS, mas viaja com a entrada):**
-- **confidence**: taxa de acordo do self-consistency voting (1.0 = unânime/sem LLM, 0.0 = fallback conservador determinístico após esgotar retries).
+**Build-time meta-information (not part of the CCSS formula, but travels with the entry):**
+- **confidence**: the agreement rate from self-consistency voting (1.0 = unanimous/no LLM, 0.0 = conservative deterministic fallback after exhausting retries).
 
-**As fórmulas** (em `ccss.py`):
+**The formulas** (in `ccss.py`):
 ```
 f_impact  = 10.41 × (1 − (1−C)(1−I)(1−A))
 f_exploit = 20 × AV × Au × AC
@@ -208,121 +208,121 @@ BaseScore = ((0.6 × f_impact) + (0.4 × f_exploit) − 1.5) × 1.176
 TemporalScore = BaseScore × GEL × GRL
 ```
 
-Regras especiais que vale a pena saber:
-- **Worst-case AV/Au**: se o serviço está exposto à rede, todas as misconfigs ganham AV=Network. No SSH, isto é avaliado estaticamente por bloco `Match` (`_match_applies_worst_case`), sem sondar sessões reais.
-- **KEV força GEL=High**: se um CVE está na CISA Known Exploited Vulnerabilities, o GEL sobe para High independentemente do CVSS.
-- **TTP enrichment**: quando há CVE associado, `ttp_enricher.py` procura técnicas MITRE ATT&CK conhecidas para refinar o GEL para além do que o CVSS/KEV por si só indicariam.
+Special rules worth knowing:
+- **Worst-case AV/Au**: if the service is exposed to the network, every misconfig gets AV=Network. On SSH, this is evaluated statically per `Match` block (`_match_applies_worst_case`), without probing real sessions.
+- **KEV forces GEL=High**: if a CVE is in the CISA Known Exploited Vulnerabilities catalog, GEL rises to High regardless of CVSS.
+- **TTP enrichment**: when a CVE is associated, `ttp_enricher.py` looks up known MITRE ATT&CK techniques to refine GEL beyond what CVSS/KEV alone would indicate.
 
 ---
 
-## 6. Attack chains — e o ponto delicado
+## 6. Attack chains — and the delicate point
 
-Uma chain é uma combinação de misconfigs que juntas são mais perigosas que a soma. Ex: `User=root` + `Group=root` = escalada total de privilégios.
+A chain is a combination of misconfigs that together are more dangerous than the sum. E.g.: `User=root` + `Group=root` = total privilege escalation.
 
-O Stage 2 pede ao LLM para identificar estas combinações e atribuir um **factor de amplificação** (×1.2 a ×1.8) conforme a severidade das partes. O score da chain é `pior_parte × factor`, com teto em 10. Nos plugins curados, as chains vêm directamente de `chains.json` (revistas à mão), sem passar pelo Stage 2.
+Stage 2 asks the LLM to identify these combinations and assign an **amplification factor** (×1.2 to ×1.8) based on the severity of the parts. The chain's score is `worst_part × factor`, capped at 10. In curated plugins, the chains come directly from `chains.json` (hand-reviewed), without going through Stage 2.
 
-**O que precisas de saber para a tese:** este factor de amplificação é uma **heurística proposta por ti**, não vem do NISTIR 7502. O standard define como pontuar misconfigs isoladas mas é silencioso sobre como compô-las em cadeias. Isto é uma contribuição original — boa para o artigo, mas precisa de ser justificada (porquê estas bandas? idealmente alguma validação). Nos relatórios o multiplicador não é mostrado como número solto; só aparece o score final.
+**What you need to know for the thesis:** this amplification factor is a **heuristic proposed by you**, it doesn't come from NISTIR 7502. The standard defines how to score isolated misconfigs but is silent on how to compose them into chains. This is an original contribution — good for the paper, but it needs to be justified (why these bands? ideally some validation). In the reports the multiplier isn't shown as a standalone number; only the final score appears.
 
 ---
 
-## 7. Como operar o projeto (comandos)
+## 7. How to operate the project (commands)
 
 ```bash
-# Ativar ambiente (sempre primeiro)
+# Activate the environment (always first)
 cd ~/caspar && source .venv/bin/activate
 
-# ── Adicionar/atualizar um plugin (build time) ──
-caspar plugin fetch mongodb --then-install   # descobre STIG/benchmark, gera plugin, faz build
-caspar refresh                               # CVE + TTP enrichment de todos os plugins
+# ── Add/update a plugin (build time) ──
+caspar plugin fetch mongodb --then-install   # discovers the STIG/benchmark, generates the plugin, builds
+caspar refresh                               # CVE + TTP enrichment for all plugins
 
-# ── Fazer scans (runtime) ──
-caspar scan /tmp/httpd.conf                 # ficheiro
-caspar scan /etc/apache2/                   # pasta
-caspar scan --live apache2                  # serviço instalado
-caspar scan docker://httpd:2.4              # imagem docker
+# ── Run scans (runtime) ──
+caspar scan /tmp/httpd.conf                 # file
+caspar scan /etc/apache2/                   # folder
+caspar scan --live apache2                  # installed service
+caspar scan docker://httpd:2.4              # docker image
 caspar scan test_target/pod_vulnerable.yaml # IaC (kubernetes/dockerfile/azure-iac)
 
-# ── Com relatório ──
+# ── With a report ──
 caspar scan /etc/apache2/ --report --format json
-caspar scan /etc/apache2/ --threshold 7.0   # exit 1 se score > 7 (CI/CD)
+caspar scan /etc/apache2/ --threshold 7.0   # exit 1 if score > 7 (CI/CD)
 
-# ── Utilitários ──
-caspar targets                              # lista os 12 plugins com regras
-caspar doctor                               # integridade da DB
-pytest tests/ -q                            # corre os 823 testes
+# ── Utilities ──
+caspar targets                              # lists the 12 plugins with rules
+caspar doctor                               # DB integrity
+pytest tests/ -q                            # runs the 823 tests
 ```
 
 ---
 
-## 8. Receitas de modificação comuns
+## 8. Common modification recipes
 
-**"Quero adicionar uma misconfiguration nova a um plugin LLM"**
-→ Não edites código. Corre `caspar build`/`plugin fetch --then-install` de novo (o LLM extrai do benchmark). Depois `refresh` para CVEs/TTP.
+**"I want to add a new misconfiguration to an LLM plugin"**
+→ Don't edit code. Run `caspar build`/`plugin fetch --then-install` again (the LLM extracts from the benchmark). Then `refresh` for CVEs/TTP.
 
-**"Quero mudar como o HTML aparece"**
-→ Só `core/report_html.py` (ou o módulo de output equivalente em `cli/_output.py`). A função `generate_html` constrói tudo; `render_issue` faz cada card; `mrow` faz cada linha de métrica.
+**"I want to change how the HTML looks"**
+→ Just `core/report_html.py` (or the equivalent output module in `cli/_output.py`). The `generate_html` function builds everything; `render_issue` makes each card; `mrow` makes each metric row.
 
-**"Quero mudar o que o LLM escreve nas narrativas"**
-→ `narrative_pipeline.py` (em `plugins/apache_httpd/`, reutilizado por todos), função `_build_prompt` (o que é pedido) e `_SYSTEM_PROMPT` (as regras). Depois re-corre o build.
+**"I want to change what the LLM writes in the narratives"**
+→ `narrative_pipeline.py` (in `plugins/apache_httpd/`, reused by all), function `_build_prompt` (what's asked) and `_SYSTEM_PROMPT` (the rules). Then re-run the build.
 
-**"Quero adicionar um campo novo aos dados"**
-→ Três sítios, sempre: (1) `models.py` na dataclass, (2) `schema.sql` + migração em `database.py`, (3) `_row_to_misconfiguration` em `database.py` para o ler. Esquecer o (3) causou o bug do `confidence` que apanhámos nesta sessão (testes já referenciavam o campo antes de existir no modelo).
+**"I want to add a new field to the data"**
+→ Always three places: (1) the dataclass in `models.py`, (2) `schema.sql` + a migration in `database.py`, (3) `_row_to_misconfiguration` in `database.py` to read it. Forgetting (3) caused the `confidence` bug we caught in this session (tests already referenced the field before it existed in the model).
 
-**"Quero adicionar um serviço novo"**
-→ `caspar plugin add`/`plugin fetch` faz scaffold automático (`plugin_detector.py` + `plugin_scaffolder.py`), detectando se a fonte é CIS Benchmark PDF ou DISA STIG XCCDF. Cria `plugins/<nome>/` com parser + rules + entry point de build. Zero mudanças no `core/` para o caso comum (plugin baseado em LLM); plugins curados exigem escrever `build_<nome>.py`/`chains.json` à mão.
+**"I want to add a new service"**
+→ `caspar plugin add`/`plugin fetch` does automatic scaffolding (`plugin_detector.py` + `plugin_scaffolder.py`), detecting whether the source is a CIS Benchmark PDF or a DISA STIG XCCDF. It creates `plugins/<name>/` with the parser + rules + build entry point. Zero changes to `core/` for the common case (LLM-based plugin); curated plugins require writing `build_<name>.py`/`chains.json` by hand.
 
-**"O meu novo plugin está a competir com outro pelo mesmo ficheiro"**
-→ Sobrepõe `detection_confidence(path)` na tua classe plugin, usando as constantes
-partilhadas de `core/target.py` (a escala é definida lá, uma vez, para todos):
+**"My new plugin is competing with another one for the same file"**
+→ Override `detection_confidence(path)` in your plugin class, using the shared
+constants from `core/target.py` (the scale is defined there, once, for everyone):
 
-| Constante | Valor | Quando usar |
+| Constant | Value | When to use |
 |---|---|---|
-| `CONFIDENCE_EXACT_FILENAME` | 90 | Nome de ficheiro inequívoco (`nginx.conf`, `httpd.conf`) |
-| `CONFIDENCE_SYNTAX_MARKER`  | 70 | Sintaxe só desta tecnologia (`server {`, `<VirtualHost`) |
-| `CONFIDENCE_DIRECTORY`      | 60 | Nome de directório associado (`conf.d/`, `nginx/`) |
-| `CONFIDENCE_WEAK`           | 20 | Palavra genérica no conteúdo (pode estar num comentário) |
+| `CONFIDENCE_EXACT_FILENAME` | 90 | Unambiguous filename (`nginx.conf`, `httpd.conf`) |
+| `CONFIDENCE_SYNTAX_MARKER`  | 70 | Syntax exclusive to this technology (`server {`, `<VirtualHost`) |
+| `CONFIDENCE_DIRECTORY`      | 60 | Associated directory name (`conf.d/`, `nginx/`) |
+| `CONFIDENCE_WEAK`           | 20 | Generic word in the content (could be in a comment) |
 
-O runtime chama `detection_confidence(path)` em todos os candidatos que passaram em `detect()` e escolhe o de maior confiança. Sem override, o plugin herda `metadata().priority` (retro-compatível mas sem granularidade por tipo de evidência). O contrato garante que a comparação é entre tipos de evidência — não entre números arbitrários escolhidos por cada plugin.
+The runtime calls `detection_confidence(path)` on every candidate that passed `detect()` and picks the one with the highest confidence. Without an override, the plugin inherits `metadata().priority` (backward-compatible but without granularity per evidence type). The contract guarantees the comparison is between evidence types — not between arbitrary numbers each plugin chooses on its own.
 
-**"Quero mudar as fórmulas de score"**
-→ Só `core/ccss.py`. Mas cuidado: muda a validação contra o ground truth CCE (`scripts/evaluate.py`).
+**"I want to change the scoring formulas"**
+→ Just `core/ccss.py`. But be careful: it changes the validation against the CCE ground truth (`scripts/evaluate.py`).
 
-**"Quero adicionar auto-consistência a um plugin LLM"**
-→ Passa `consensus_samples>1` ao construtor do pipeline (`llm_pipeline.py`); o majority-vote e o cálculo de `confidence` já são genéricos (`_vote`), não precisas de reimplementar por plugin.
-
----
-
-## 9. Estado atual
-
-**Núcleo e runtime — fechados e validados:**
-- 4+ modos de scan (ficheiro, pasta, live, docker, IaC), testados em máquina real (Ubuntu 22.04)
-- Os 3 stages do LLM pipeline (métricas, chains, narrativas), genéricos e partilhados por todos os plugins LLM
-- Self-consistency opcional (majority-vote, `confidence` persistido)
-- CVE enrichment (NVD + KEV) e TTP enrichment (MITRE ATT&CK)
-- Relatórios terminal / HTML / JSON / SARIF, com manifesto de reprodutibilidade (hash SHA-256 do conteúdo da KB)
-- 0% mismatch (MAE) contra o ground truth CCE no Apache; 100% de recall nas fixtures vulneráveis (96/96)
-- 823 testes automatizados, todos offline-safe, incl. réplica dos 18 exemplos oficiais do NISTIR 7502 §4
-
-**12 plugins com regras** (mais um `dummy` de teste, não listado): apache-httpd, nginx, mysql, postgresql, redis, ssh, tomcat, docker, dockerfile, kubernetes, ubuntu, azure-iac. 514 misconfigurations catalogadas, 32 attack chains, distribuídas de forma muito desigual (azure-iac 220, docker 57, tomcat 49… dockerfile 5) — reflexo direto da riqueza do benchmark-fonte de cada um, não de esforço desigual.
-
-**Dívida técnica conhecida, honesta:**
-- `llm_pipeline.py`/`chain_pipeline.py`/`narrative_pipeline.py` continuam em `plugins/apache_httpd/` embora sejam genéricos — candidatos a mover para `core/` ou `build/`.
-- Nem todos os plugins têm ground truth CCE (só o Apache) — os outros validam-se por revisão manual + testes de cobertura/recall nas fixtures dedicadas.
-- Attack chains só existem onde o benchmark-fonte ou o Stage 2 as sustentam; nem todos os plugins têm a mesma densidade de chains.
-- O factor de amplificação das chains é uma heurística proposta neste trabalho, sem fundamentação directa no NISTIR 7502 — está identificado e justificado em `docs/tese-docs/DISSERTACAO_REFERENCIA.md`, mas continua sem validação externa.
+**"I want to add self-consistency to an LLM plugin"**
+→ Pass `consensus_samples>1` to the pipeline constructor (`llm_pipeline.py`); the majority-vote and `confidence` computation are already generic (`_vote`), you don't need to reimplement them per plugin.
 
 ---
 
-## 10. Glossário rápido
+## 9. Current status
 
-- **CCSS**: Common Configuration Scoring System (NISTIR 7502) — o standard que dá o score.
-- **CIS Benchmark / DISA STIG**: os documentos-fonte que dizem o que é uma boa/má configuração.
-- **CCE**: Common Configuration Enumeration — IDs de configurações, usados como ground truth (só Apache).
-- **CVE / NVD / KEV**: vulnerabilidades conhecidas / base de dados nacional / lista de exploradas ativamente.
-- **TTP**: Tactics, Techniques and Procedures (MITRE ATT&CK) — usadas para refinar o GEL a partir de CVEs conhecidos.
-- **RAG**: Retrieval-Augmented Generation — extrair a secção certa da base de conhecimento (benchmark, manual do serviço ingerido no build-time, NISTIR/CCSS) para dar ao LLM. Vive no build-time e na Camada 3 (`--assess-unknown`), nunca no scoring.
-- **Self-consistency**: amostrar o LLM N vezes e fazer majority-vote por métrica; a taxa de acordo fica persistida como `confidence`.
-- **Build time vs runtime**: a separação central — trabalho pesado uma vez, scans determinísticos sempre.
-- **Attack chain**: combinação de misconfigs mais perigosa que a soma das partes.
-- **Profile (AV/Au)**: as métricas que dependem do sistema concreto, decididas no scan.
-- **Manifesto de reprodutibilidade**: hash SHA-256 do conteúdo da base de conhecimento (regras/chains/enrichment), impresso no rodapé de cada scan — mesmo hash ⇒ mesmos scores, por construção.
+**Core and runtime — closed and validated:**
+- 4+ scan modes (file, folder, live, docker, IaC), tested on a real machine (Ubuntu 22.04)
+- The 3 LLM pipeline stages (metrics, chains, narratives), generic and shared by all LLM plugins
+- Optional self-consistency (majority-vote, persisted `confidence`)
+- CVE enrichment (NVD + KEV) and TTP enrichment (MITRE ATT&CK)
+- Terminal / HTML / JSON / SARIF reports, with a reproducibility manifest (SHA-256 hash of the KB content)
+- 0% mismatch (MAE) against the CCE ground truth on Apache; 100% recall on the vulnerable fixtures (96/96)
+- 823 automated tests, all offline-safe, incl. a replica of the 18 official NISTIR 7502 §4 examples
+
+**12 plugins with rules** (plus a test `dummy`, not listed): apache-httpd, nginx, mysql, postgresql, redis, ssh, tomcat, docker, dockerfile, kubernetes, ubuntu, azure-iac. 514 catalogued misconfigurations, 32 attack chains, distributed very unevenly (azure-iac 220, docker 57, tomcat 49… dockerfile 5) — a direct reflection of each source benchmark's richness, not of uneven effort.
+
+**Known, honest technical debt:**
+- `llm_pipeline.py`/`chain_pipeline.py`/`narrative_pipeline.py` still live in `plugins/apache_httpd/` despite being generic — candidates for moving to `core/` or `build/`.
+- Not every plugin has CCE ground truth (only Apache) — the others are validated through manual review + coverage/recall tests on dedicated fixtures.
+- Attack chains only exist where the source benchmark or Stage 2 supports them; not every plugin has the same chain density.
+- The chains' amplification factor is a heuristic proposed in this work, with no direct grounding in NISTIR 7502 — it's identified and justified in the dissertation (see [FCUP_thesis_layout_2026_EN/](../FCUP_thesis_layout_2026_EN/)), but still lacks external validation.
+
+---
+
+## 10. Quick glossary
+
+- **CCSS**: Common Configuration Scoring System (NISTIR 7502) — the standard that produces the score.
+- **CIS Benchmark / DISA STIG**: the source documents that state what a good/bad configuration is.
+- **CCE**: Common Configuration Enumeration — configuration IDs, used as ground truth (Apache only).
+- **CVE / NVD / KEV**: known vulnerabilities / the national database / the list of actively exploited ones.
+- **TTP**: Tactics, Techniques and Procedures (MITRE ATT&CK) — used to refine GEL from known CVEs.
+- **RAG**: Retrieval-Augmented Generation — extracting the right section of the knowledge base (benchmark, service manual ingested at build time, NISTIR/CCSS) to feed the LLM. Lives at build time and in Layer 3 (`--assess-unknown`), never in the scoring.
+- **Self-consistency**: sampling the LLM N times and taking a majority vote per metric; the agreement rate is persisted as `confidence`.
+- **Build time vs runtime**: the central separation — heavy work once, deterministic scans always.
+- **Attack chain**: a combination of misconfigs more dangerous than the sum of the parts.
+- **Profile (AV/Au)**: the metrics that depend on the concrete system, decided at scan time.
+- **Reproducibility manifest**: a SHA-256 hash of the knowledge base content (rules/chains/enrichment), printed in the footer of every scan — same hash ⇒ same scores, by construction.

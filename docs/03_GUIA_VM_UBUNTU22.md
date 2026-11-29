@@ -1,44 +1,44 @@
-# CASPAR — Testar numa VM Ubuntu 22.04 limpa, do zero até à comparação final
+# CASPAR — Testing on a clean Ubuntu 22.04 VM, from scratch to the final comparison
 
-> **Estado: Agosto de 2026, anterior ao release 1.0.0 (`542286d`, 2026-08-12) e ao
-> alinhamento dos coeficientes GEL/GRL com o NISTIR 7502 §3.2.2 (`ec42921`,
-> 2026-09-12).** A arquitectura e os comandos mantêm-se válidos; números soltos
-> — contagens de regras, de testes, portas, digests da base — podem estar
-> desactualizados face ao que a dissertação publica. A referência executável
-> actual é [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
-> que confere os dez pares do corpus contra os valores publicados. Cabeçalho
-> acrescentado a 2026-11-15.
+> **Status: August 2026, prior to release 1.0.0 (`542286d`, 2026-08-12) and the
+> alignment of the GEL/GRL coefficients with NISTIR 7502 §3.2.2 (`ec42921`,
+> 2026-09-12).** The architecture and commands remain valid; standalone
+> numbers — rule counts, test counts, ports, DB digests — may be outdated
+> relative to what the dissertation publishes. The current executable
+> reference is [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
+> which checks the ten corpus pairs against the published values. Header
+> added 2026-11-15.
 
-> **Papel deste documento:** percurso único e sequencial — VM acabada de instalar, sem nada do
-> projeto, até: instalar o CASPAR, **inserir uma vulnerabilidade real** num serviço, correr o scan,
-> abrir o relatório, percorrer **todos os comandos do CLI**, e terminar com a **comparação final
-> contra Trivy e OpenSCAP** no mesmo alvo. Não precisas de saltar entre ficheiros — tudo o que é
-> preciso está aqui, por ordem.
+> **Role of this document:** a single, sequential path — a freshly installed VM, with nothing of the
+> project on it, through to: installing CASPAR, **inserting a real vulnerability** into a service, running the scan,
+> opening the report, going through **every CLI command**, and finishing with the **final comparison
+> against Trivy and OpenSCAP** on the same target. You don't need to jump between files — everything
+> you need is here, in order.
 >
-> Este é o **guia 03** do roteiro (ver [README.md](../README.md) para a lista completa). Depois
-> deste, segue para o **guia 04** ([04_AVALIACAO_FUNCIONAL.md](04_AVALIACAO_FUNCIONAL.md)) para
-> recolher os resultados no formato usado na dissertação. Conceitos/arquitetura em
-> [02_GUIA_CASPAR.md](02_GUIA_CASPAR.md); protocolo de medições de desempenho em
+> This is **guide 03** of the roadmap (see [README.md](../README.md) for the full list). After
+> this one, go on to **guide 04** ([04_AVALIACAO_FUNCIONAL.md](04_AVALIACAO_FUNCIONAL.md)) to
+> collect results in the format used in the dissertation. Concepts/architecture are in
+> [02_GUIA_CASPAR.md](02_GUIA_CASPAR.md); the performance measurement protocol is in
 > [06_VALIDACAO.md](06_VALIDACAO.md).
 
-Assume-se acesso à internet normal (`apt`, `curl`, `docker pull`, `ollama pull` — sem proxy nem
-rede isolada).
+Normal internet access is assumed (`apt`, `curl`, `docker pull`, `ollama pull` — no proxy or
+isolated network).
 
 ---
 
-## 0. Roteiro
+## 0. Roadmap
 
-1. Atualizar o sistema
-2. Instalar o CASPAR (Docker, um comando)
-3. Instalar um serviço real (nginx) e **inserir uma vulnerabilidade** na config dele
-4. Scan + relatório HTML — ver o resultado
-5. Percorrer **todos os comandos do CLI**
-6. Instalar Trivy + OpenSCAP e correr a **comparação final**
-7. Checklist de fecho
+1. Update the system
+2. Install CASPAR (Docker, one command)
+3. Install a real service (nginx) and **insert a vulnerability** into its config
+4. Scan + HTML report — see the result
+5. Go through **every CLI command**
+6. Install Trivy + OpenSCAP and run the **final comparison**
+7. Closing checklist
 
 ---
 
-## 1. Atualizar o sistema
+## 1. Update the system
 
 ```bash
 sudo apt-get update && sudo apt-get upgrade -y
@@ -46,12 +46,12 @@ sudo apt-get update && sudo apt-get upgrade -y
 
 ---
 
-## 2. Instalar o CASPAR — Docker, um comando
+## 2. Install CASPAR — Docker, one command
 
 ### 2.1 Docker Engine
 
-O Ubuntu 22.04 traz um `docker.io` desatualizado nos repositórios padrão; usa o repositório oficial
-da Docker:
+Ubuntu 22.04 ships an outdated `docker.io` in its default repositories; use the official Docker
+repository instead:
 
 ```bash
 sudo apt-get install -y ca-certificates curl gnupg
@@ -69,83 +69,83 @@ sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
-Correr sem `sudo` (recomendado):
+Run without `sudo` (recommended):
 
 ```bash
 sudo usermod -aG docker "$USER"
 ```
 
-⚠️ Só aplica numa **sessão nova** — logout/login (ou `newgrp docker` na sessão atual):
+⚠️ This only applies in a **new session** — logout/login (or `newgrp docker` in the current session):
 
 ```bash
-docker version   # deve responder sem sudo e sem erro de permissão
+docker version   # should respond without sudo and without a permission error
 ```
 
-### 2.2 Instalar o CASPAR
+### 2.2 Install CASPAR
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AFilipe-IT/CASPAR/master/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"   # só se o script avisar que não está no PATH ainda
+export PATH="$HOME/.local/bin:$PATH"   # only if the script warns it's not on the PATH yet
 ```
 
-Isto confirma que o Docker existe, faz `docker pull` das duas imagens públicas
-(`alfilipe/caspar:latest` leve, `alfilipe/caspar:full` com Ollama embutido) e instala o wrapper
-`caspar` em `~/.local/bin`.
+This confirms Docker exists, does `docker pull` of the two public images
+(`alfilipe/caspar:latest` light, `alfilipe/caspar:full` with Ollama bundled), and installs the
+`caspar` wrapper to `~/.local/bin`.
 
-### 2.3 Clonar o repositório (para teres os fixtures de exemplo e os scripts de comparação)
+### 2.3 Clone the repository (to have the example fixtures and the comparison scripts)
 
 ```bash
 git clone https://github.com/AFilipe-IT/CASPAR.git caspar
 cd caspar
 ```
 
-O wrapper `caspar` (§2.2) já funciona sem isto — mas os passos 5 e 6 abaixo usam ficheiros deste
-repositório (`test_target/`, `scripts/baseline_compare.py`).
+The `caspar` wrapper (§2.2) already works without this — but steps 5 and 6 below use files from this
+repository (`test_target/`, `scripts/baseline_compare.py`).
 
-### 2.4 Validar a instalação
+### 2.4 Validate the installation
 
 ```bash
-caspar doctor       # integridade da DB
-caspar targets      # 12 plugins listados: apache-httpd, azure-iac, docker, dockerfile,
+caspar doctor       # DB integrity
+caspar targets      # 12 plugins listed: apache-httpd, azure-iac, docker, dockerfile,
                      # kubernetes, mysql, nginx, postgresql, redis, ssh, tomcat, ubuntu
 ```
 
-✓ **Esperado:** `doctor` devolve `✓ Database is healthy`; `targets` lista os 12 plugins com regras.
+✓ **Expected:** `doctor` returns `✓ Database is healthy`; `targets` lists the 12 plugins with rules.
 
-### 2.5 (Opcional) Construir as imagens a partir do código local, em vez das publicadas
+### 2.5 (Optional) Build the images from local code, instead of the published ones
 
-Só necessário se estiveres a testar alterações ao código-fonte (não o caso normal de utilizador —
-salta para a secção 3 se instalaste com `install.sh` sem alterações).
+Only needed if you're testing changes to the source code (not the normal user case —
+skip to section 3 if you installed with `install.sh` without changes).
 
-A `caspar:full` é `FROM caspar:latest` → **constrói sempre a `latest` primeiro**, senão a `full`
-fica com código antigo. O contexto de build é a raiz do repo clonado em §2.3:
+`caspar:full` is `FROM caspar:latest` → **always build `latest` first**, otherwise `full`
+ends up with old code. The build context is the root of the repo cloned in §2.3:
 
 ```bash
 cd caspar
 
-# 1º — imagem runtime (leve: scan/report/watch/trend; sem Ollama)
+# 1st — runtime image (light: scan/report/watch/trend; no Ollama)
 docker build -t caspar:latest -f docker/caspar/Dockerfile .
 
-# 2º — imagem build-time (com Ollama embutido: plugin add/fetch --then-install, build azure)
+# 2nd — build-time image (with Ollama bundled: plugin add/fetch --then-install, azure build)
 docker build -t caspar:full -f docker/caspar/Dockerfile.full .
 ```
 
-O wrapper `caspar` usa os nomes `alfilipe/caspar:latest|full` — dá esses nomes às imagens locais:
+The `caspar` wrapper uses the names `alfilipe/caspar:latest|full` — tag the local images with those names:
 
 ```bash
 docker tag caspar:latest alfilipe/caspar:latest
 docker tag caspar:full   alfilipe/caspar:full
 ```
 
-⚠️ Reinstalar com `install.sh` normal faria `docker pull`, o que **substituiria** as imagens que
-acabaste de construir pelas publicadas no Docker Hub. Para continuar a usar as imagens locais,
-salta o pull ao (re)instalar o wrapper:
+⚠️ Reinstalling with the normal `install.sh` would do a `docker pull`, which would **replace** the images you
+just built with the ones published on Docker Hub. To keep using the local images,
+skip the pull when (re)installing the wrapper:
 
 ```bash
 sed '/docker pull/d' install.sh | sh
 ```
 
-Publicar no Docker Hub (quando quiseres atualizar as imagens públicas):
+Publishing to Docker Hub (when you want to update the public images):
 
 ```bash
 docker login
@@ -155,239 +155,239 @@ docker push alfilipe/caspar:full
 
 ---
 
-## 3. Instalar um serviço real e inserir uma vulnerabilidade
+## 3. Install a real service and insert a vulnerability
 
-Em vez de usar só os fixtures de exemplo, instala um serviço real na VM e desconfigura-o à mão —
-é o teste mais convincente de que o CASPAR lê configuração viva, não um caso de laboratório.
+Instead of just using the example fixtures, install a real service on the VM and misconfigure it by hand —
+it's the most convincing test that CASPAR reads live configuration, not a lab case.
 
-### 3.1 Instalar o nginx
+### 3.1 Install nginx
 
 ```bash
 sudo apt-get install -y nginx
-sudo systemctl status nginx --no-pager   # confirma que está a correr
+sudo systemctl status nginx --no-pager   # confirm it's running
 ```
 
-### 3.2 Scan à config por omissão (baseline, antes de mexer em nada)
+### 3.2 Scan the default config (baseline, before touching anything)
 
 ```bash
 caspar scan /etc/nginx/nginx.conf
 ```
 
-Guarda mentalmente o score — vais comparar depois de inserires a vulnerabilidade.
+Keep the score in mind — you'll compare it after inserting the vulnerability.
 
-### 3.3 Inserir a vulnerabilidade
+### 3.3 Insert the vulnerability
 
-Edita `/etc/nginx/nginx.conf` (`sudo nano /etc/nginx/nginx.conf` ou editor à escolha) e dentro do
-bloco `http { ... }` adiciona/altera estas linhas (todas são misconfigurations reais cobertas pela
-base de conhecimento do plugin `nginx`):
+Edit `/etc/nginx/nginx.conf` (`sudo nano /etc/nginx/nginx.conf` or your editor of choice) and inside the
+`http { ... }` block add/change these lines (all are real misconfigurations covered by the
+`nginx` plugin's knowledge base):
 
 ```nginx
 http {
-    # ... (linhas existentes ficam) ...
+    # ... (existing lines stay) ...
 
-    server_tokens on;              # expõe a versão do nginx nos headers/erros (information disclosure)
-    autoindex on;                  # listagem de diretório sem index.html — expõe ficheiros
-    keepalive_timeout 300;         # timeout excessivo — facilita exhaustion (DoS de baixo esforço)
-    ssl_protocols TLSv1 TLSv1.1;   # protocolos SSL/TLS obsoletos e inseguros
+    server_tokens on;              # exposes the nginx version in headers/errors (information disclosure)
+    autoindex on;                  # directory listing without an index.html — exposes files
+    keepalive_timeout 300;         # excessive timeout — makes exhaustion easier (low-effort DoS)
+    ssl_protocols TLSv1 TLSv1.1;   # obsolete and insecure SSL/TLS protocols
 }
 ```
 
-Confirma a sintaxe antes de recarregar (o nginx recusa-se a arrancar com um erro de sintaxe):
+Confirm the syntax before reloading (nginx refuses to start with a syntax error):
 
 ```bash
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-### 3.4 Scan depois da vulnerabilidade — comparar
+### 3.4 Scan after the vulnerability — compare
 
 ```bash
 caspar scan /etc/nginx/nginx.conf
 ```
 
-✓ **Esperado:** score bem mais alto do que o baseline de §3.2, com 4 findings novos
-(`server_tokens`, `autoindex`, `keepalive_timeout`, `ssl_protocols`), cada um com narrativa,
-vetor CCSS e a linha `reproducible: caspar … · kb sha256:… · N rules (nginx)` no rodapé.
+✓ **Expected:** a much higher score than the §3.2 baseline, with 4 new findings
+(`server_tokens`, `autoindex`, `keepalive_timeout`, `ssl_protocols`), each with a narrative,
+a CCSS vector, and the line `reproducible: caspar … · kb sha256:… · N rules (nginx)` in the footer.
 
 ---
 
-## 4. Relatório — ver o resultado num browser
+## 4. Report — see the result in a browser
 
 ```bash
-caspar scan /etc/nginx/nginx.conf --report -f html -o relatorios
-ls relatorios/
+caspar scan /etc/nginx/nginx.conf --report -f html -o reports
+ls reports/
 ```
 
-Abre o HTML gerado (`ccss_nginx.conf_<timestamp>.html`):
+Open the generated HTML (`ccss_nginx.conf_<timestamp>.html`):
 
 ```bash
-# se tiveres ambiente gráfico na VM:
-xdg-open relatorios/ccss_nginx.conf_*.html
-# se a VM for headless, copia para a máquina anfitriã:
-python3 -m http.server 8000 --directory relatorios   # depois abre http://<IP-da-VM>:8000 no browser do host
+# if the VM has a graphical environment:
+xdg-open reports/ccss_nginx.conf_*.html
+# if the VM is headless, copy it to the host machine:
+python3 -m http.server 8000 --directory reports   # then open http://<VM-IP>:8000 in the host's browser
 ```
 
-✓ **Esperado:** dashboard com score global, gráfico por submétrica (AV/AC/Au/C/I/A/GEL/GRL), lista
-de findings ordenada por severidade e, se aplicável, attack chains destacadas.
+✓ **Expected:** a dashboard with the overall score, a chart per submetric (AV/AC/Au/C/I/A/GEL/GRL), a
+findings list sorted by severity, and, where applicable, highlighted attack chains.
 
-Também vale a pena gerar em `dashboard` (gráficos interativos) e `sarif` (formato standard,
-integração CI/GitHub Code Scanning):
+It's also worth generating `dashboard` (interactive charts) and `sarif` (standard format,
+CI/GitHub Code Scanning integration):
 
 ```bash
-caspar scan /etc/nginx/nginx.conf --report -f dashboard -o relatorios
-caspar scan /etc/nginx/nginx.conf --report -f sarif -o relatorios
+caspar scan /etc/nginx/nginx.conf --report -f dashboard -o reports
+caspar scan /etc/nginx/nginx.conf --report -f sarif -o reports
 ```
 
 ---
 
-## 5. Percorrer todos os comandos do CLI
+## 5. Going through every CLI command
 
-Com a vulnerabilidade já inserida (§3.3), todos os comandos abaixo têm dados reais para trabalhar.
-Corre por ordem — os de histórico/tendência dependem dos scans anteriores já teres corrido.
+With the vulnerability already inserted (§3.3), every command below has real data to work with.
+Run them in order — the history/trend ones depend on you already having run the previous scans.
 
-### 5.1 Descoberta / estado geral
+### 5.1 Discovery / general status
 
 ```bash
 caspar --help
 caspar targets
 caspar doctor
-caspar doctor --strict    # audita também narrativas com claims de impacto sem linguagem condicional
+caspar doctor --strict    # also audits narratives with impact claims that lack conditional language
 ```
 
-### 5.2 Scan — os 4 modos
+### 5.2 Scan — the 4 modes
 
 ```bash
-caspar scan /etc/nginx/nginx.conf                       # modo 1: ficheiro único (já corrido acima)
-caspar scan test_target/                                # modo 2: diretório completo (fixtures do repo)
-caspar scan --live nginx                                 # modo 3: serviço live, deteta a config sozinho
-caspar scan docker://nginx:latest                        # modo 4: imagem Docker (pull automático se preciso)
+caspar scan /etc/nginx/nginx.conf                       # mode 1: single file (already run above)
+caspar scan test_target/                                # mode 2: whole directory (repo fixtures)
+caspar scan --live nginx                                 # mode 3: live service, detects the config on its own
+caspar scan docker://nginx:latest                        # mode 4: Docker image (automatic pull if needed)
 ```
 
-Opções úteis (todas sobre o mesmo alvo, para veres o efeito de cada flag):
+Useful options (all against the same target, so you can see the effect of each flag):
 
 ```bash
-caspar scan /etc/nginx/nginx.conf --show-uncovered        # lista TODAS as diretivas fora da base
-caspar scan /etc/nginx/nginx.conf --profile internal       # AV:Adjacent em vez de Network
-caspar scan /etc/nginx/nginx.conf -f json --report         # gera JSON (usado por diff/report/badge — próximos passos)
-caspar scan /etc/nginx/nginx.conf --threshold 5.0           # exit 1 se score > 5 (uso em CI)
-caspar scan /etc/nginx/nginx.conf --exit-code                # exit 2 se Critical, 1 se > threshold, 0 caso contrário
-caspar scan /etc/nginx/nginx.conf --assess-unknown           # LLM avalia diretivas desconhecidas (requer Ollama — ver §5.7)
+caspar scan /etc/nginx/nginx.conf --show-uncovered        # lists ALL directives outside the base
+caspar scan /etc/nginx/nginx.conf --profile internal       # AV:Adjacent instead of Network
+caspar scan /etc/nginx/nginx.conf -f json --report         # generates JSON (used by diff/report/badge — next steps)
+caspar scan /etc/nginx/nginx.conf --threshold 5.0           # exit 1 if score > 5 (for CI use)
+caspar scan /etc/nginx/nginx.conf --exit-code                # exit 2 if Critical, 1 if > threshold, 0 otherwise
+caspar scan /etc/nginx/nginx.conf --assess-unknown           # LLM assesses unknown directives (requires Ollama — see §5.7)
 ```
 
-### 5.3 Explicar uma regra sem correr scan
+### 5.3 Explain a rule without running a scan
 
 ```bash
 caspar explain server_tokens --target nginx
 caspar explain ssl_protocols --target nginx
 ```
-✓ **Esperado:** bad→good value, vetor CCSS completo, score base/temporal, benchmark de origem,
-narrativa e justificação por submétrica.
+✓ **Expected:** bad→good value, full CCSS vector, base/temporal score, source benchmark,
+narrative, and justification per submetric.
 
-### 5.4 Correção automática
+### 5.4 Automatic fix
 
 ```bash
-caspar fix /etc/nginx/nginx.conf --dry-run    # mostra o diff, não escreve nada
+caspar fix /etc/nginx/nginx.conf --dry-run    # shows the diff, writes nothing
 ```
-✓ **Esperado:** diff `@@ line N (directiva, score)` com o valor inseguro riscado e o valor seguro
-proposto para cada uma das 4 misconfigurations inseridas.
+✓ **Expected:** a `@@ line N (directive, score)` diff with the insecure value struck through and the safe
+value proposed for each of the 4 inserted misconfigurations.
 
-Se quiseres ver a correção aplicada a um ficheiro (sem tocar no `/etc/nginx` real):
+If you want to see the fix applied to a file (without touching the real `/etc/nginx`):
 
 ```bash
 cp /etc/nginx/nginx.conf /tmp/nginx_test.conf
-caspar fix /tmp/nginx_test.conf              # escreve /tmp/nginx_test.conf.fixed
+caspar fix /tmp/nginx_test.conf              # writes /tmp/nginx_test.conf.fixed
 diff /tmp/nginx_test.conf /tmp/nginx_test.conf.fixed
 ```
 
-### 5.5 Histórico, tendência, diff, badge, relatório combinado
+### 5.5 History, trend, diff, badge, combined report
 
 ```bash
 caspar history --last 10
 caspar trend
 ```
-✓ **Esperado (`trend`):** sparkline do input `/etc/nginx/nginx.conf` com score inicial (baseline
-§3.2) → final (§3.4) e direção `▲` (piorou).
+✓ **Expected (`trend`):** a sparkline for the input `/etc/nginx/nginx.conf` with the starting score
+(§3.2 baseline) → final score (§3.4) and the direction `▲` (worsened).
 
 ```bash
-# gera dois JSONs para o diff: um antes, um depois da vulnerabilidade
-# (se ainda tiveres o git stash/backup da config original, ou usa dois fixtures diferentes)
-caspar scan test_target/nginx_hardened.conf -f json --report -o relatorios
-caspar scan /etc/nginx/nginx.conf -f json --report -o relatorios
-caspar diff relatorios/ccss_nginx_hardened.conf_*.json relatorios/ccss_nginx.conf_*.json
+# generate two JSONs for the diff: one before, one after the vulnerability
+# (if you still have the git stash/backup of the original config, or use two different fixtures)
+caspar scan test_target/nginx_hardened.conf -f json --report -o reports
+caspar scan /etc/nginx/nginx.conf -f json --report -o reports
+caspar diff reports/ccss_nginx_hardened.conf_*.json reports/ccss_nginx.conf_*.json
 ```
-✓ **Esperado:** `Resolved: N   New: M   Unchanged: K` e o delta de score entre os dois JSONs.
+✓ **Expected:** `Resolved: N   New: M   Unchanged: K` and the score delta between the two JSONs.
 
 ```bash
-caspar report relatorios/*.json
+caspar report reports/*.json
 ```
-✓ **Esperado:** resumo executivo combinado — score médio, pior alvo, totais de issues/chains.
+✓ **Expected:** a combined executive summary — average score, worst target, issue/chain totals.
 
 ```bash
-caspar badge relatorios/ccss_nginx.conf_*.json
+caspar badge reports/ccss_nginx.conf_*.json
 ```
-✓ **Esperado:** markdown pronto para README, ex.
+✓ **Expected:** markdown ready for the README, e.g.
 `![CASPAR Score](https://img.shields.io/badge/CASPAR-...)`.
 
-### 5.6 Risco aceite (suppressions)
+### 5.6 Accepted risk (suppressions)
 
 ```bash
-caspar suppress --list                                          # "No suppressions." se vazio
-caspar suppress server_tokens -r "Aprovado pela arquitetura"
-caspar suppress --list                                           # agora lista a entrada
-caspar scan /etc/nginx/nginx.conf                                 # score mais baixo — server_tokens excluído
+caspar suppress --list                                          # "No suppressions." if empty
+caspar suppress server_tokens -r "Approved by architecture"
+caspar suppress --list                                           # now lists the entry
+caspar scan /etc/nginx/nginx.conf                                 # lower score — server_tokens excluded
 caspar suppress --remove server_tokens
 ```
 
-### 5.7 Monitorização contínua
+### 5.7 Continuous monitoring
 
 ```bash
-caspar watch /etc/nginx/nginx.conf --log /tmp/watch.log &   # em background
-# noutro terminal: reverte uma das linhas inseridas em §3.3 e faz `sudo systemctl reload nginx`
-cat /tmp/watch.log     # deve mostrar a alteração detetada com o novo score
-kill %1                # para o watch em background
+caspar watch /etc/nginx/nginx.conf --log /tmp/watch.log &   # in the background
+# in another terminal: revert one of the lines inserted in §3.3 and run `sudo systemctl reload nginx`
+cat /tmp/watch.log     # should show the detected change with the new score
+kill %1                # stop the background watch
 ```
 
-### 5.8 Build-time — Ollama e construção da base de conhecimento
+### 5.8 Build-time — Ollama and knowledge base construction
 
-Na primeira utilização de um comando de build-time (`plugin add`, `build`, `fetch --then-install`),
-o wrapper troca sozinho para a imagem `:full`, que arranca o Ollama e descarrega `qwen2.5:14b`
-(~9GB — demora, depende da ligação) antes de correr o comando. Não precisas de instalar Ollama à
-parte na VM.
-
-```bash
-ollama list 2>/dev/null || echo "(Ollama corre dentro do container :full, não na VM diretamente)"
-```
+On the first use of a build-time command (`plugin add`, `build`, `fetch --then-install`),
+the wrapper switches to the `:full` image on its own, which starts Ollama and downloads `qwen2.5:14b`
+(~9GB — takes a while, depending on the connection) before running the command. You don't need to
+install Ollama separately on the VM.
 
 ```bash
-caspar fetch-exploits -p nginx                # pré-busca NVD/Exploit-DB (rede)
-caspar refresh -t nginx --dry-run             # atualiza GEL/GRL com NVD+KEV, sem escrever
-caspar promote --stats                        # scoreboard do learning loop (0% é normal sem promoções)
+ollama list 2>/dev/null || echo "(Ollama runs inside the :full container, not directly on the VM)"
 ```
 
 ```bash
-caspar build --benchmark <caminho-para-um-Benchmark-CIS.pdf> --target apache-httpd --dry-run
+caspar fetch-exploits -p nginx                # pre-fetches NVD/Exploit-DB (network)
+caspar refresh -t nginx --dry-run             # updates GEL/GRL with NVD+KEV, without writing
+caspar promote --stats                        # learning-loop scoreboard (0% is normal with no promotions)
 ```
-> **Atenção:** `--benchmark` espera um **PDF de benchmark CIS/STIG real** (extraído via
-> `pdftotext`), não um ficheiro de configuração — não corras isto contra `test_target/*.conf`. Sem
-> um PDF real à mão, confirma apenas que o comando aparece em `caspar --help` e segue em frente.
 
-### 5.9 Plugins novos
+```bash
+caspar build --benchmark <path-to-a-CIS-Benchmark.pdf> --target apache-httpd --dry-run
+```
+> **Note:** `--benchmark` expects a **real CIS/STIG benchmark PDF** (extracted via
+> `pdftotext`), not a configuration file — don't run this against `test_target/*.conf`. Without
+> a real PDF on hand, just confirm the command appears in `caspar --help` and move on.
+
+### 5.9 New plugins
 
 ```bash
 caspar plugin --help
-caspar plugin add --benchmark <PDF>            # instala plugin a partir de um benchmark CIS (LLM)
-caspar plugin fetch <fonte>                    # descarrega benchmark público conhecido
-caspar plugin manual nginx <manual.pdf>        # acrescenta manual de serviço ao RAG de um plugin já instalado
+caspar plugin add --benchmark <PDF>            # installs a plugin from a CIS benchmark (LLM)
+caspar plugin fetch <source>                    # downloads a known public benchmark
+caspar plugin manual nginx <manual.pdf>        # adds a service manual to the RAG of an already-installed plugin
 ```
 
 ---
 
-## 6. Comparação final — CASPAR vs Trivy vs OpenSCAP
+## 6. Final comparison — CASPAR vs Trivy vs OpenSCAP
 
-Este é o teste de fecho: o mesmo tipo de alvo avaliado pelo CASPAR e por duas ferramentas
-estabelecidas, para posicionar qualitativa e quantitativamente a metodologia.
+This is the closing test: the same type of target assessed by CASPAR and by two established
+tools, to position the methodology qualitatively and quantitatively.
 
-### 6.1 Instalar o Trivy
+### 6.1 Install Trivy
 
 ```bash
 sudo apt-get install -y wget apt-transport-https gnupg
@@ -399,14 +399,14 @@ sudo apt-get install -y trivy
 trivy --version
 ```
 
-### 6.2 Instalar o OpenSCAP
+### 6.2 Install OpenSCAP
 
 ```bash
 sudo apt-get install -y libopenscap8
 ```
 
-O conteúdo SCAP (`ssg-ubuntu2204-ds.xml`) **não está disponível via apt em Ubuntu 22.04 "jammy"**
-(só a partir de 24.04 "noble"). Obtém-se diretamente do release oficial:
+The SCAP content (`ssg-ubuntu2204-ds.xml`) **is not available via apt on Ubuntu 22.04 "jammy"**
+(only from 24.04 "noble" onward). Get it directly from the official release:
 
 ```bash
 LATEST_URL=$(curl -s https://api.github.com/repos/ComplianceAsCode/content/releases/latest \
@@ -418,80 +418,80 @@ sudo cp /tmp/scap-security-guide-*/ssg-ubuntu2204-ds.xml /usr/share/xml/scap/ssg
 ls -la /usr/share/xml/scap/ssg/content/ssg-ubuntu2204-ds.xml
 ```
 
-### 6.3 Correr a comparação qualitativa (overlap/blind spots)
+### 6.3 Run the qualitative comparison (overlap/blind spots)
 
 ```bash
-cd caspar   # raiz do repositório clonado em §2.3
-source .venv/bin/activate 2>/dev/null || true   # se tiveres a via nativa também instalada; opcional
+cd caspar   # root of the repo cloned in §2.3
+source .venv/bin/activate 2>/dev/null || true   # if you also installed the native path; optional
 python3 -m scripts.baseline_compare --oscap
 ```
 
-✓ **Esperado:** para cada fixture comparável (Terraform, Dockerfile), uma secção com as
-descobertas do CASPAR (score + narrativa) lado a lado com as do Trivy (severidade fixa) e, se o
-datastream estiver presente, o resultado do `oscap` na avaliação do sistema live. O objetivo não é
-"quem encontra mais" — é mostrar que ambos detetam, mas só o CASPAR atribui uma pontuação CCSS
-reprodutível com narrativa a cada finding.
+✓ **Expected:** for each comparable fixture (Terraform, Dockerfile), a section with CASPAR's
+findings (score + narrative) side by side with Trivy's (fixed severity) and, if the
+datastream is present, `oscap`'s result from the live system assessment. The goal isn't
+"who finds more" — it's to show that both detect issues, but only CASPAR assigns a reproducible
+CCSS score with narrative to each finding.
 
-### 6.4 Correr a comparação de desempenho (latência/CPU/RAM/energia)
+### 6.4 Run the performance comparison (latency/CPU/RAM/energy)
 
 ```bash
 python3 -m scripts.perf_baseline --runs 10 --json > /tmp/perf_baseline_native.json
 cat /tmp/perf_baseline_native.json
 ```
 
-✓ **Esperado:** JSON com `caspar`, `trivy` e (se o datastream OpenSCAP estiver presente)
-`oscap_live_eval`, cada um com mediana/média±σ/p95 de latência, CPU total, RAM pico e energia
-estimada, por fixture. Este é o mesmo protocolo documentado em
-[06_VALIDACAO.md §6.2](06_VALIDACAO.md) — os números que colhes aqui são comparáveis aos já lá
-reportados (mesma metodologia, N=10, 1 warm-up descartado).
+✓ **Expected:** JSON with `caspar`, `trivy`, and (if the OpenSCAP datastream is present)
+`oscap_live_eval`, each with median/mean±σ/p95 latency, total CPU, peak RAM, and estimated
+energy, per fixture. This is the same protocol documented in
+[06_VALIDACAO.md §6.2](06_VALIDACAO.md) — the numbers you collect here are comparable to the ones already
+reported there (same methodology, N=10, 1 warm-up run discarded).
 
-> Se quiseres reportar estes números na tese, copia o JSON e a saída de `--oscap` do passo 6.3 tal
-> como fizeste para os dados de §4.1/§6.2 já presentes em 06_VALIDACAO.md.
+> If you want to report these numbers in the thesis, copy the JSON and the `--oscap` output from step 6.3
+> the same way you did for the §4.1/§6.2 data already in 06_VALIDACAO.md.
 
 ---
 
-## 7. Checklist final
+## 7. Final checklist
 
-| # | Verificação | Como | Esperado |
+| # | Check | How | Expected |
 |---|---|---|---|
-| 1 | Docker sem sudo | `docker version` | responde sem erro de permissão |
-| 2 | CASPAR instalado | `caspar doctor` | ✓ healthy |
+| 1 | Docker without sudo | `docker version` | responds without a permission error |
+| 2 | CASPAR installed | `caspar doctor` | ✓ healthy |
 | 3 | Plugins | `caspar targets` | 13 |
-| 4 | Vulnerabilidade inserida | `caspar scan /etc/nginx/nginx.conf` | score mais alto que o baseline de §3.2, 4 findings novos |
-| 5 | Relatório HTML | `relatorios/ccss_nginx.conf_*.html` abre num browser | dashboard com score, submétricas, findings |
-| 6 | Todos os comandos do CLI | secção 5 completa, sem traceback | cada comando devolve o esperado |
-| 7 | Reprodutibilidade | rodapé `reproducible:` com o MESMO `kb sha256` entre execuções sucessivas | manifesto igual ⇒ scores iguais |
-| 8 | Persistência Docker | `docker volume ls` | `caspar_data`, `caspar_ollama_models` existem |
-| 9 | Trivy instalado | `trivy --version` | responde |
-| 10 | OpenSCAP + datastream | `ls /usr/share/xml/scap/ssg/content/ssg-ubuntu2204-ds.xml` | ficheiro presente |
-| 11 | Comparação qualitativa | `python3 -m scripts.baseline_compare --oscap` | overlap/blind spots reportados para os 3 |
-| 12 | Comparação de desempenho | `python3 -m scripts.perf_baseline --runs 10 --json` | latência/CPU/RAM/energia por ferramenta |
+| 4 | Vulnerability inserted | `caspar scan /etc/nginx/nginx.conf` | higher score than the §3.2 baseline, 4 new findings |
+| 5 | HTML report | `reports/ccss_nginx.conf_*.html` opens in a browser | dashboard with score, submetrics, findings |
+| 6 | All CLI commands | section 5 complete, no traceback | each command returns what's expected |
+| 7 | Reproducibility | `reproducible:` footer with the SAME `kb sha256` across successive runs | same manifest ⇒ same scores |
+| 8 | Docker persistence | `docker volume ls` | `caspar_data`, `caspar_ollama_models` exist |
+| 9 | Trivy installed | `trivy --version` | responds |
+| 10 | OpenSCAP + datastream | `ls /usr/share/xml/scap/ssg/content/ssg-ubuntu2204-ds.xml` | file present |
+| 11 | Qualitative comparison | `python3 -m scripts.baseline_compare --oscap` | overlap/blind spots reported for all 3 |
+| 12 | Performance comparison | `python3 -m scripts.perf_baseline --runs 10 --json` | latency/CPU/RAM/energy per tool |
 
 ---
 
-## Troubleshooting rápido
+## Quick troubleshooting
 
-- **`permission denied` ao correr `docker`** → falta logout/login (ou `newgrp docker`) depois do
+- **`permission denied` running `docker`** → missing logout/login (or `newgrp docker`) after the
   `usermod -aG docker`.
-- **`docker: command not found`** após instalar → confirma `dpkg -l | grep docker-ce`; em VMs sem
-  virtualização aninhada ativa, o `containerd` pode falhar a arrancar — confirma
+- **`docker: command not found`** after installing → confirm `dpkg -l | grep docker-ce`; on VMs without
+  nested virtualization enabled, `containerd` may fail to start — confirm
   `sudo systemctl status docker`.
-- **`curl: (6) Could not resolve host`** → a VM não tem rede — confirma o adaptador de rede (NAT/
-  bridged) nas definições do hipervisor.
-- **`nginx -t` falha depois de editar** → revê a sintaxe (chavetas, `;` no fim de cada diretiva);
-  o nginx não recarrega com erro de sintaxe, o que é esperado e seguro.
-- **Download do modelo Ollama lento/interrompido** → `caspar_ollama_models` é um volume
-  persistente; repetir o comando retoma sem re-descarregar as camadas já obtidas.
-- **`ssg-debderived`/`ssg-base` "Unable to locate package"** → normal em jammy (22.04); é
-  precisamente por isso que §6.2 usa o release do GitHub em vez do apt.
-- **`ssg-ubuntu2204-ds.xml` não encontrado por `baseline_compare.py`/`perf_baseline.py`** → confirma
-  que ficou exatamente em `/usr/share/xml/scap/ssg/content/` (é aí que `_oscap_datastream()`
-  procura); o `oscap`/OpenSCAP em si pode precisar de correr como root (`sudo`) para o eval live.
-- **`kb sha256` diferente do esperado** → confirma que a DB veio do mesmo `data/ccss_canonical.sql`
-  sem alterações manuais às tabelas de regras; o hash ignora o histórico de scans, por isso correr
-  scans não o altera, mas editar uma regra ou restaurar um dump diferente sim.
-- **`ModuleNotFoundError: yaml`** → `pip install pyyaml` (via nativa) ou reconstrói a imagem (a
-  linha pip dos Dockerfiles já o inclui).
+- **`curl: (6) Could not resolve host`** → the VM has no network — check the network adapter (NAT/
+  bridged) in the hypervisor settings.
+- **`nginx -t` fails after editing** → review the syntax (braces, `;` at the end of each directive);
+  nginx won't reload with a syntax error, which is expected and safe.
+- **Ollama model download slow/interrupted** → `caspar_ollama_models` is a
+  persistent volume; repeating the command resumes without re-downloading layers already fetched.
+- **`ssg-debderived`/`ssg-base` "Unable to locate package"** → normal on jammy (22.04); it's
+  exactly for this reason that §6.2 uses the GitHub release instead of apt.
+- **`ssg-ubuntu2204-ds.xml` not found by `baseline_compare.py`/`perf_baseline.py`** → confirm
+  it ended up exactly in `/usr/share/xml/scap/ssg/content/` (that's where `_oscap_datastream()`
+  looks); `oscap`/OpenSCAP itself may need to run as root (`sudo`) for the live eval.
+- **`kb sha256` different from expected** → confirm the DB came from the same `data/ccss_canonical.sql`
+  with no manual changes to the rule tables; the hash ignores scan history, so running
+  scans doesn't change it, but editing a rule or restoring a different dump does.
+- **`ModuleNotFoundError: yaml`** → `pip install pyyaml` (native path) or rebuild the image (the
+  Dockerfiles' pip line already includes it).
 - **`pdftotext: not found`** → `sudo apt-get install poppler-utils`.
-- **`caspar` usa imagens antigas depois de reconstruíres (§2.5)** → confirma `docker images` e
-  refaz o tagging; lembra: `latest` primeiro, `full` depois.
+- **`caspar` uses old images after you rebuild (§2.5)** → check `docker images` and
+  redo the tagging; remember: `latest` first, `full` after.

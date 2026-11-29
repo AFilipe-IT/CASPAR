@@ -1,145 +1,152 @@
-# CASPAR — Plano de Validação Completo
+# CASPAR — Complete Validation Plan
 
-> **Estado: Agosto de 2026, anterior ao release 1.0.0 (`542286d`, 2026-08-12) e ao
-> alinhamento dos coeficientes GEL/GRL com o NISTIR 7502 §3.2.2 (`ec42921`,
-> 2026-09-12).** A arquitectura e os comandos mantêm-se válidos; números soltos
-> — contagens de regras, de testes, portas, digests da base — podem estar
-> desactualizados face ao que a dissertação publica. A referência executável
-> actual é [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
-> que confere os dez pares do corpus contra os valores publicados. Cabeçalho
-> acrescentado a 2026-11-15.
+> **Status: August 2026, prior to release 1.0.0 (`542286d`, 2026-08-12) and the
+> alignment of the GEL/GRL coefficients with NISTIR 7502 §3.2.2 (`ec42921`,
+> 2026-09-12).** The architecture and commands remain valid; standalone
+> numbers — rule counts, test counts, ports, DB digests — may be outdated
+> relative to what the dissertation publishes. The current executable
+> reference is [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
+> which checks the ten corpus pairs against the published values. Header
+> added 2026-11-15.
 
-> **Propósito:** catálogo sistemático de **todas as formas de validar o CASPAR**
-> (metodologia CVM): validação científica, funcional, fiabilidade, desempenho
-> (tempo, CPU, memória, energia), escalabilidade, comparação com baselines,
-> **tradeoffs explícitos** e métricas estatísticas. Cada dimensão indica: a
-> pergunta a que responde, o protocolo, a métrica, o comando, e o estado
-> (✅ medido / 🔲 por medir).
+> **Purpose:** a systematic catalog of **every way to validate CASPAR**
+> (the CVM methodology): scientific validation, functional validation,
+> reliability, performance (time, CPU, memory, energy), scalability,
+> comparison against baselines, **explicit tradeoffs**, and statistical
+> metrics. Each dimension states: the question it answers, the protocol,
+> the metric, the command, and the status (✅ measured / 🔲 to measure).
 >
-> É o **guia 06** do roteiro (ver [README.md](../README.md)). Complementa
-> [04_AVALIACAO_FUNCIONAL.md](04_AVALIACAO_FUNCIONAL.md) (roteiro passo a
-> passo no Ubuntu 22.04) e [DISSERTACAO_REFERENCIA.md](tese-docs/DISSERTACAO_REFERENCIA.md)
-> (resultados consolidados para a tese).
+> This is **guide 06** of the roadmap (see [README.md](../README.md)). It
+> complements [04_AVALIACAO_FUNCIONAL.md](04_AVALIACAO_FUNCIONAL.md)
+> (step-by-step roadmap on Ubuntu 22.04). The consolidated thesis results
+> that used to be cross-referenced here from `tese-docs/DISSERTACAO_REFERENCIA.md`
+> now live directly in the dissertation chapters under
+> [FCUP_thesis_layout_2026_EN/](../FCUP_thesis_layout_2026_EN/).
 
 ---
 
-## 0. Mapa de validação
+## 0. Validation map
 
-| # | Dimensão | Pergunta | Métrica principal | Ferramenta | Estado |
+| # | Dimension | Question | Main metric | Tool | Status |
 |---|---|---|---|---|---|
-| 0 | Científica — motor de scoring | O motor CCSS replica a especificação? | 18/18 exemplos oficiais do NISTIR 7502 §4 | `tests/test_nistir7502_examples.py` | ✅ 18/18 |
-| 1 | Científica — correção | Os scores estão certos? | MAE / taxa de mismatch vs CCE | `scripts/evaluate.py` | ✅ 0% |
-| 1b | Científica — submétricas | Cada submétrica CCSS está certa? | Concordância exata + Cohen's κ por submétrica | protocolo §1.2 | ✅ anotador-LLM (§1.2) |
-| 2 | Funcional — deteção | Encontra as misconfigurations? | Recall + precision + F1 | `scripts/evaluate.py` | ✅ 100% recall · 100% precision/F1 |
-| 3 | Funcional — integração | Tudo funciona de ponta a ponta? | Checks pass/fail | `scripts/functional_check.py` + pytest | ✅ 13/13 · 823 |
-| 4 | Fiabilidade | Dá sempre o mesmo resultado? | Determinismo, robustez, estabilidade do build LLM | §3 | ✅/🔲 |
-| 5 | Desempenho — scan | Quanto custa identificar misconfigurations? | Latência, CPU, RAM, energia | §4.1 | ✅ WSL2 + Ubuntu nativo (`scripts/perf_scan.py`) |
-| 6 | Desempenho — extensão | Quanto custa adicionar um target novo? | Wall time, tokens/custo LLM, esforço humano | §4.2 | ✅ WSL2, N=1 (`postgresql`) / 🔲 repetir em Ubuntu nativo + N≥5 (§3.2) |
-| 7 | Desempenho — ingestão | Qual o overhead de inserir conhecimento? | Tempo de ingestão RAG, crescimento da BD | §4.3 | ✅ abertura KB + Δ BD / ✅ ingestão manual RAG |
-| 8 | Escalabilidade | Aguenta configs/KB maiores que as atuais? | Curva latência × tamanho | §5 | ✅ configs sintéticas (§5.1) / ✅ KB crescente (§5.2) / ✅ diversidade real (§5.3) |
-| 9 | Baselines | Como se posiciona vs Trivy/OpenSCAP? | Overlap, blind spots, custo por finding | `scripts/baseline_compare.py` | ✅ qualit. + desempenho (§6.2, WSL2 + Ubuntu nativo) |
-| 10 | Tradeoffs | O que se ganha e o que se paga? | Tabela §7 | análise | ✅ |
+| 0 | Scientific — scoring engine | Does the CCSS engine replicate the spec? | 18/18 official NISTIR 7502 §4 examples | `tests/test_nistir7502_examples.py` | ✅ 18/18 |
+| 1 | Scientific — correctness | Are the scores right? | MAE / mismatch rate vs CCE | `scripts/evaluate.py` | ✅ 0% |
+| 1b | Scientific — submetrics | Is each CCSS submetric right? | Exact agreement + Cohen's κ per submetric | protocol §1.2 | ✅ LLM-annotator (§1.2) |
+| 2 | Functional — detection | Does it find the misconfigurations? | Recall + precision + F1 | `scripts/evaluate.py` | ✅ 100% recall · 100% precision/F1 |
+| 3 | Functional — integration | Does everything work end to end? | Checks pass/fail | `scripts/functional_check.py` + pytest | ✅ 13/13 · 823 |
+| 4 | Reliability | Does it always give the same result? | Determinism, robustness, LLM build stability | §3 | ✅/🔲 |
+| 5 | Performance — scan | What does it cost to identify misconfigurations? | Latency, CPU, RAM, energy | §4.1 | ✅ WSL2 + native Ubuntu (`scripts/perf_scan.py`) |
+| 6 | Performance — extension | What does it cost to add a new target? | Wall time, LLM tokens/cost, human effort | §4.2 | ✅ WSL2, N=1 (`postgresql`) / 🔲 repeat on native Ubuntu + N≥5 (§3.2) |
+| 7 | Performance — ingestion | What is the overhead of inserting knowledge? | RAG ingestion time, DB growth | §4.3 | ✅ KB opening + Δ DB / ✅ manual RAG ingestion |
+| 8 | Scalability | Does it handle configs/KB larger than today's? | Latency × size curve | §5 | ✅ synthetic configs (§5.1) / ✅ growing KB (§5.2) / ✅ real-world diversity (§5.3) |
+| 9 | Baselines | How does it compare to Trivy/OpenSCAP? | Overlap, blind spots, cost per finding | `scripts/baseline_compare.py` | ✅ qualitative + performance (§6.2, WSL2 + native Ubuntu) |
+| 10 | Tradeoffs | What do you gain and what do you pay? | Table §7 | analysis | ✅ |
 
 ---
 
-## 1. Validação científica (correção dos scores)
+## 1. Scientific validation (correctness of the scores)
 
-### 1.0 Replicação dos exemplos oficiais do NISTIR 7502 — ✅ 18/18
+### 1.0 Replicating the official NISTIR 7502 examples — ✅ 18/18
 
-A própria especificação CCSS (NISTIR 7502, §4) publica **12 exemplos
-resolvidos** (18 vetores base, 6 CCEs com dois casos), com impact subscore,
-exploitability subscore e base score calculados com a calculadora oficial do
-NVD. Replicá-los é a validação mais direta possível do motor de scoring: se o
-`ccss.py` reproduz os números da especificação, a matemática está certa **por
-construção**, independentemente da qualidade das submétricas extraídas.
+The CCSS spec itself (NISTIR 7502, §4) publishes **12 worked examples**
+(18 base vectors, 6 CCEs with two cases), with impact subscore,
+exploitability subscore, and base score computed with the official NVD
+calculator. Replicating them is the most direct validation possible of the
+scoring engine: if `ccss.py` reproduces the spec's numbers, the math is
+right **by construction**, regardless of the quality of the extracted
+submetrics.
 
 ```bash
 python -m pytest tests/test_nistir7502_examples.py -v   # 42 passed
 ```
 
-| O que se replica | Resultado |
+| What is replicated | Result |
 |---|---|
-| 18 vetores base (CCE-4675-5 … CCE-2776-3): impact + exploitability + base score | **18/18 exatos** |
-| Exemplo temporal §4.12 (GEL:L/GRL:M → 1.9 / 3.7), via equação oficial §3.2.2 | ✅ reproduz |
-| Defaults ND neutros (não alteram o score) em ambos os modelos | ✅ |
+| 18 base vectors (CCE-4675-5 … CCE-2776-3): impact + exploitability + base score | **18/18 exact** |
+| Temporal example §4.12 (GEL:L/GRL:M → 1.9 / 3.7), via the official eq. §3.2.2 | ✅ reproduces |
+| ND defaults are neutral (don't change the score) in both models | ✅ |
 
-**Desvio que esta replicação encontrou — corrigido a 2026-09-12 (`ec42921`).**
-Na versão que este documento descreve, o `temporal_score()` usava uma tabela de
-coeficientes própria: `BaseScore × GEL × GRL`, com GEL limitado a [0.900, 1.000]
-e GRL `U/W/H/ND` de linhagem CVSS v2, pelo que descontava no máximo ~19% e não
-replicava o exemplo temporal §4.12 pela API. O `ec42921` substituiu-a pela da
-norma:
+**Deviation this replication found — fixed on 2026-09-12 (`ec42921`).**
+In the version this document describes, `temporal_score()` used its own
+coefficient table: `BaseScore × GEL × GRL`, with GEL clamped to [0.900,
+1.000] and GRL `U/W/H/ND` from CVSS v2 lineage, which discounted at most
+~19% and did not replicate the temporal example §4.12 via the official
+equation. `ec42921` replaced it with the standard's own:
 
-- **GEL** cobre agora a gama completa (None 0.600 … High 1.200), logo o score
-  temporal pode mover-se nos dois sentidos face ao base score, e não só para
-  baixo;
-- **GRL** passa pelo mapeamento explícito do vocabulário do CASPAR (`H` fix
-  oficial, `W` workaround, `U` sem remédio) para a tabela da norma. Como o
-  CASPAR registra a *existência* de correcção e não a sua *aplicação* numa
-  população — que é o que a norma mede, e que um ficheiro não permite observar —
-  todas as etiquetas resolvem conservadoramente para o `None` da norma (1.000).
-  A coluna mantém-se como metadado do relatório: diz ao leitor se existe fix,
-  mas já não modula o score;
-- o `temporal_score()` recalcula a Exploitability a partir de AV/Au/AC
-  (`min(10, Exploitability × GEL × GRL)`) em vez de reutilizar o base score
-  arredondado, que é exactamente a eq. 3 do §3.2.2.
+- **GEL** now covers the full range (None 0.600 … High 1.200), so the
+  temporal score can move in either direction relative to the base score,
+  not only downward;
+- **GRL** goes through an explicit mapping from CASPAR's own vocabulary
+  (`H` official fix, `W` workaround, `U` no remedy) to the standard's
+  table. Since CASPAR records the *existence* of a fix, not its
+  *application* across a population — which is what the standard measures,
+  and which a single file cannot reveal — every label resolves
+  conservatively to the standard's `None` (1.000). The column stays as
+  report metadata: it tells the reader whether a fix exists, but no longer
+  modulates the score;
+- `temporal_score()` recomputes Exploitability from AV/Au/AC
+  (`min(10, Exploitability × GEL × GRL)`) instead of reusing the rounded
+  base score, which is exactly eq. 3 of §3.2.2.
 
-Consequência para a dissertação: **o base score segue a norma exactamente**
-(18/18) e **o ajuste temporal também**, deixando de ser uma variação declarada.
-O que se mantém como limitação — e está escrito no Cap. 6 — é que a avaliação
-sobre ficheiro não observa remediação aplicada, pelo que na prática só o GEL
-varia. Ver tradeoff em §7.
+Consequence for the dissertation: **the base score follows the standard
+exactly** (18/18) and **so does the temporal adjustment**, which is no
+longer a declared deviation. What remains a limitation — and is written up
+in Chapter 6 — is that file-based assessment doesn't observe applied
+remediation, so in practice only GEL varies. See the tradeoff in §7.
 
-### 1.1 MAE vs ground truth CCE (Apache) — ✅ medido
+### 1.1 MAE vs ground truth CCE (Apache) — ✅ measured
 
-O único target com dataset oficial anotado (CCE + faixas de severidade DISA).
-Compara o score CCSS do CASPAR com a faixa DISA de cada controlo.
+The only target with an official annotated dataset (CCE + DISA severity
+bands). Compares CASPAR's CCSS score against the DISA band for each
+control.
 
 ```bash
-python -m scripts.evaluate          # secção "Correctness"
+python -m scripts.evaluate          # "Correctness" section
 ```
 
-| Métrica | Resultado (Ubuntu 22.04, 2026-07-09) |
+| Metric | Result (Ubuntu 22.04, 2026-07-09) |
 |---|---|
-| Controlos CCE pontuados | 20 |
-| Matched (dentro da faixa DISA) | **20/20** |
-| Taxa de mismatch (≈ MAE categórico) | **0.0%** |
-| Gate de aceitação (≤20%) | **PASS** |
+| CCE controls scored | 20 |
+| Matched (within DISA band) | **20/20** |
+| Mismatch rate (≈ categorical MAE) | **0.0%** |
+| Acceptance gate (≤20%) | **PASS** |
 
-*Limitação declarada:* azure-iac, kubernetes, dockerfile e ubuntu **não têm
-dataset CCE oficial** — validam-se por recall + baselines (§2, §6), não por MAE.
+*Declared limitation:* azure-iac, kubernetes, dockerfile, and ubuntu **do
+not have an official CCE dataset** — they are validated via recall +
+baselines (§2, §6), not MAE.
 
-### 1.2 Concordância **por submétrica** CCSS — ✅ medido (anotador-LLM, N=1)
+### 1.2 Agreement **per CCSS submetric** — ✅ measured (LLM-annotator, N=1)
 
-O score final pode estar certo com submétricas erradas (erros que se cancelam).
-Validar **cada submétrica individualmente** contra anotação de referência:
+The final score can be right with wrong submetrics (errors that cancel
+out). Validate **each submetric individually** against reference
+annotation:
 
-**Submétricas (NISTIR 7502 §3.2, implementadas em
+**Submetrics (NISTIR 7502 §3.2, implemented in
 [ccss.py](config_assessment/core/ccss.py)):**
 
-| Submétrica | Valores | Peso no score |
+| Submetric | Values | Weight in score |
 |---|---|---|
 | AV — Access Vector | Local / Adjacent / Network | 0.395 / 0.646 / 1.000 |
 | Au — Authentication | Multiple / Single / None | 0.450 / 0.560 / 0.704 |
 | AC — Access Complexity | High / Medium / Low | 0.350 / 0.610 / 0.710 |
-| C, I, A — Impacto | None / Partial / Complete | 0.000 / 0.275 / 0.660 |
+| C, I, A — Impact | None / Partial / Complete | 0.000 / 0.275 / 0.660 |
 | GEL — General Exploit Level | N / L / M / H / ND | 0.900–1.000 |
 | GRL — General Remediation Level | U / W / H / ND | 0.900–1.000 |
 
-**Protocolo:**
-1. Construir o *ground truth*: para uma amostra de N≥30 regras (estratificada
-   por target), um anotador com o benchmark CIS/STIG à frente atribui as 8
-   submétricas manualmente (sem ver os valores do CASPAR). Idealmente 2
-   anotadores → mede-se também concordância inter-anotador (κ de Cohen) para
-   estabelecer o teto humano.
-2. Extrair os valores do CASPAR da BD:
+**Protocol:**
+1. Build the *ground truth*: for a sample of N≥30 rules (stratified by
+   target), an annotator with the CIS/STIG benchmark in hand assigns the 8
+   submetrics manually (without seeing CASPAR's values). Ideally 2
+   annotators → inter-annotator agreement (Cohen's κ) is also measured, to
+   establish the human ceiling.
+2. Extract CASPAR's values from the DB:
    ```bash
    sqlite3 ccss.db "SELECT directive, av, au, ac, c, i, a, gel, grl
                     FROM misconfigurations WHERE target='apache-httpd';"
    ```
-3. **Comparar por submétrica**, não só o score agregado:
+3. **Compare per submetric**, not just the aggregate score:
 
-| Submétrica | Concordância exata | κ de Cohen | Matriz de confusão | Erro médio em pontos de score* |
+| Submetric | Exact agreement | Cohen's κ | Confusion matrix | Mean score-point error* |
 |---|---|---|---|---|
 | AV | 🔲 | 🔲 | 🔲 | 🔲 |
 | Au | 🔲 | 🔲 | 🔲 | 🔲 |
@@ -147,41 +154,43 @@ Validar **cada submétrica individualmente** contra anotação de referência:
 | C / I / A | 🔲 | 🔲 | 🔲 | 🔲 |
 | GEL / GRL | 🔲 | 🔲 | 🔲 | 🔲 |
 
-\* recalcular o score com a submétrica corrigida e medir |Δscore| — traduz o
-erro categórico em impacto real no resultado (sensibilidade).
+\* recompute the score with the corrected submetric and measure |Δscore|
+— translates categorical error into actual impact on the result
+(sensitivity).
 
-**Interpretação de κ:** <0.40 fraco · 0.40–0.60 moderado · 0.60–0.80
-substancial · >0.80 quase perfeito (Landis & Koch). Reportar também o intervalo
-de confiança (bootstrap, 1000 reamostragens).
+**Reading κ:** <0.40 weak · 0.40–0.60 moderate · 0.60–0.80 substantial ·
+>0.80 almost perfect (Landis & Koch). Also report the confidence interval
+(bootstrap, 1000 resamples).
 
-**Nota de metodologia — anotador-LLM, não substituto de anotação humana.**
-O protocolo acima pede um anotador humano com o benchmark à frente. Por
-indisponibilidade de um segundo anotador humano nesta fase, os resultados
-abaixo foram produzidos por mim (Claude, agindo como "anotador-LLM"): li o
-texto integral do CIS Apache HTTP Server Benchmark v2.3.0 (secções
-Description/Rationale/Audit/Impact de cada controlo, via `pdftotext -layout`)
-e atribuí as 8 submétricas **sem consultar a BD do CASPAR antes de gravar
-cada valor** — cego no sentido de não ver a resposta do CASPAR, mas não cego
-no sentido do protocolo (mesmo "anotador" que desenhou o esquema de
-submétricas do CASPAR, logo com um prior partilhado, não independente). É
-evidência adicional de consistência interna face a uma leitura direta do
-benchmark, **não** o teto de concordância inter-anotador humana que o
-protocolo original visa estabelecer — isso fica como trabalho futuro (idealmente
-antes da defesa, com um segundo anotador humano real).
+**Methodology note — LLM-annotator, not a substitute for human
+annotation.** The protocol above calls for a human annotator with the
+benchmark in hand. For lack of a second human annotator at this stage, the
+results below were produced by me (Claude, acting as an "LLM-annotator"):
+I read the full text of the CIS Apache HTTP Server Benchmark v2.3.0
+(Description/Rationale/Audit/Impact sections of each control, via
+`pdftotext -layout`) and assigned the 8 submetrics **without consulting
+CASPAR's DB before recording each value** — blind in the sense of not
+seeing CASPAR's answer, but not blind in the sense the protocol intends
+(the same "annotator" who designed CASPAR's submetric scheme, hence a
+shared, non-independent prior). It is additional evidence of internal
+consistency against a direct reading of the benchmark, **not** the
+inter-human-annotator agreement ceiling the original protocol aims to
+establish — that remains future work (ideally before the defense, with a
+real second human annotator).
 
-**Amostra:** população completa de `apache-httpd` (N=35 regras, não uma
-subamostra de N≥30 — o target inteiro foi usado por simplicidade e por dar
-mais poder estatístico que o mínimo pedido). Comando de extração usado
-(nota: a coluna chama-se `target_name`, não `target`, ao contrário do exemplo
-original do protocolo):
+**Sample:** the full `apache-httpd` population (N=35 rules, not a
+subsample of N≥30 — the whole target was used for simplicity and to give
+more statistical power than the minimum requested). Extraction command
+used (note: the column is called `target_name`, not `target`, unlike the
+protocol's original example):
 ```bash
 sqlite3 ccss.db "SELECT directive, bad_value, cis_section, av, au, ac, c, i, a, gel, grl
                  FROM misconfigurations WHERE target_name='apache-httpd';"
 ```
 
-**Resultados:**
+**Results:**
 
-| Submétrica | Concordância exata | κ de Cohen | κ IC 95% (bootstrap 1000×) | Erro médio \|Δscore\| |
+| Submetric | Exact agreement | Cohen's κ | κ 95% CI (bootstrap 1000×) | Mean \|Δscore\| |
 |---|---|---|---|---|
 | AV | 35/35 = 100% | 1.000 | [1.000, 1.000] | 0.000 |
 | Au | 35/35 = 100% | 1.000 | [1.000, 1.000] | 0.000 |
@@ -189,16 +198,17 @@ sqlite3 ccss.db "SELECT directive, bad_value, cis_section, av, au, ac, c, i, a, 
 | C | 31/35 = 88.6% | 0.751 | [0.485, 0.944] | 0.334 |
 | I | 28/35 = 80.0% | 0.486 | [0.109, 0.802] | 0.289 |
 | A | 33/35 = 94.3% | 0.856 | [0.635, 1.000] | 0.051 |
-| C/I/A (agrupado, n=105) | 92/105 = 87.6% | 0.760 | [0.628, 0.871] | — |
+| C/I/A (pooled, n=105) | 92/105 = 87.6% | 0.760 | [0.628, 0.871] | — |
 | GEL | 6/35 = 17.1% | 0.000 | [0.000, 0.000] | n/a (temporal) |
 | GRL | 35/35 = 100% | 1.000 | [1.000, 1.000] | n/a (temporal) |
-| GEL/GRL (agrupado, n=70) | 41/70 = 58.6% | 0.310 | [0.207, 0.417] | n/a |
+| GEL/GRL (pooled, n=70) | 41/70 = 58.6% | 0.310 | [0.207, 0.417] | n/a |
 
-Score base completo (todas as submétricas substituídas): Δscore médio =
-0.354, máximo = 1.50, 20/35 regras com Δscore = 0 (concordância perfeita em
-todas as submétricas de base).
+Full base score (all submetrics replaced): mean Δscore = 0.354, max =
+1.50, 20/35 rules with Δscore = 0 (perfect agreement across all base
+submetrics).
 
-**Matrizes de confusão** (linhas = anotador-LLM/ground truth, colunas = CASPAR):
+**Confusion matrices** (rows = LLM-annotator/ground truth, columns =
+CASPAR):
 
 ```
 AC          L    M              C           C  N  P            I           C  N  P
@@ -212,107 +222,109 @@ A           C  N  P             GEL         H   L   M          GRL       H
   P         0  0  8                M         0   14  0
 ```
 
-**Leitura.**
+**Reading.**
 
-- **AV e Au: κ=1.000.** Todas as 35 regras de `apache-httpd` são vulnerabilidades
-  de rede sem autenticação prévia (um cliente HTTP anónimo consegue explorar
-  qualquer uma) — tanto eu como o CASPAR concordamos nisto para 100% dos
-  casos. Pouco informativo por si só (não há variância na amostra), mas confirma
-  que o CASPAR não erra a classificação mais básica (AV/Au) neste target.
-- **A (Availability): κ=0.856, quase perfeito.** As 8 regras relacionadas com DoS
-  (Timeout, KeepAlive*, LimitRequest*) foram marcadas A=Partial por ambos em
-  quase todos os casos; as 2 discordâncias (κ não é 1.0) foram `LogLevel=emerg`
-  e outra regra de logging onde eu atribuí A=None (um log mal configurado não
-  esgota recursos) e o CASPAR tinha A=Complete — ver matriz acima, célula C→N
-  na linha A é onde a diferença se concentra.
-- **C (Confidentiality): κ=0.751, substancial.** A maior discordância visível na
-  matriz é 3 casos onde eu marquei N (nenhuma fuga de confidencialidade) e o
-  CASPAR marcou P — nas regras de tuning de KeepAlive/Timeout, que são
-  puramente de disponibilidade; o CASPAR parece herdar C=Partial por omissão
-  nalguns templates de disponibilidade onde eu não via fuga de informação
-  direta.
-- **I (Integrity): κ=0.486, moderado — a submétrica mais discordante das três
-  CIA.** 7 discordâncias: o CASPAR atribui I=None a algumas regras onde eu vi
-  impacto de integridade indireto (ex.: `LogLevel=emerg`, onde a ausência de
-  registo compromete a integridade da trilha de auditoria, não classificada
-  assim pelo CASPAR) e vice-versa nalgumas regras de disponibilidade pura.
-  Esta é a submétrica com a interpretação mais subjetiva das três — "integridade"
-  cobre tanto integridade de dados como de processo/auditoria, e a fronteira é
-  ambígua mesmo lendo o mesmo texto do benchmark.
-- **AC (Access Complexity): κ=0.032, ~zero — a maior discordância do
-  conjunto.** Concordância exata de 65.7% parece razoável à primeira vista, mas
-  κ corrige para o facto de ambos os anotadores usarem L (Low) esmagadora e
-  desproporcionadamente (30/35 e 28/35 respetivamente) — com tão pouca
-  variância na distribuição marginal, a concordância esperada ao acaso (pe=0.646)
-  já é quase igual à concordância observada (po=0.657), pelo que κ≈0. Isto é
-  **mais um sintoma de desenho da escala do que um erro do CASPAR**: a
-  maioria das misconfigurations de servidor web são triviais de explorar
-  (pedido HTTP direto), pelo que AC=Low domina genuinamente qualquer
-  anotação razoável — a escala L/M/H tem pouco poder discriminativo neste
-  tipo de alvo. Recomendação: nas ~7 regras onde discordamos (ver matriz,
-  célula L→M), a diferença tende a ser regras onde o CASPAR foi mais
-  conservador (M) e eu mais otimista sobre a facilidade de exploração (L) em
-  controlos que dependem de uma segunda condição (ex.: symlink plantado,
-  posição MITM) — ambas as leituras são defensáveis a partir do mesmo texto.
-- **GEL: κ=0.000, concordância exata 17.1% — a métrica mais fraca de
-  longe.** O CASPAR atribui **GEL=Low a todas as 35 regras de apache-httpd**
-  sem exceção (confirmado também que GEL varia normalmente entre targets
-  na BD completa: L=114, M=116, H=17, N=9, ND=258 — não é um bug de
-  extração, é uma característica genuína deste target/build específico). Isto
-  sugere que o LLM de build-time convergiu para um valor "seguro"/default de
-  GEL ao processar o benchmark Apache, em vez de diferenciar exploit level por
-  regra (ex.: CRIME/POODLE contra SSL legado deveriam ter GEL mais alto —
-  exploits públicos, ferramentas conhecidas — do que uma regra de log level).
-  **Isto é o achado mais acionável de toda a secção 1.2**: candidato a
-  investigação de causa raiz no prompt/lógica de atribuição de GEL do
-  `build_apache` antes da defesa — não é meramente uma discordância de
-  anotação, é uma possível falta de variância real na extração.
-- **GRL: κ=1.000.** Ambos concordamos GRL=High (remediação bem documentada,
-  fix de uma linha) para todas as 35 regras — plausível dado que praticamente
-  todos os controlos deste benchmark têm remediação trivial (mudar um valor
-  de diretiva), ao contrário de GEL onde seria de esperar mais variância.
-- **Δscore médio geral = 0.354 pontos (numa escala 0–10)**, com 20/35 regras
-  em concordância perfeita de score base. O impacto prático das discordâncias
-  categóricas no score final é pequeno mesmo quando κ é baixo (caso de AC),
-  porque a fórmula CCSS pesa AC apenas parcialmente no termo de
-  explorabilidade — consistente com a observação already feita em §1.1 de que
-  o score agregado pode estar "certo" mesmo com submétricas individuais
-  discordantes (motivação original desta secção 1.2).
-- **Limitação de amostra única**: `apache-httpd` é só 1 de 12 targets com
-  regras na BD; o padrão GEL=L/GRL=H constante pode ser específico deste
-  build e não generalizar — repetir esta análise nalgum outro target
-  (idealmente um construído por LLM como `postgresql`, §4.2) antes de
-  generalizar a conclusão sobre GEL.
+- **AV and Au: κ=1.000.** All 35 `apache-httpd` rules are network
+  vulnerabilities without prior authentication (an anonymous HTTP client
+  can exploit any of them) — both I and CASPAR agree on this for 100% of
+  cases. Not very informative on its own (no variance in the sample), but
+  confirms CASPAR doesn't get the most basic classification (AV/Au) wrong
+  on this target.
+- **A (Availability): κ=0.856, almost perfect.** The 8 DoS-related rules
+  (Timeout, KeepAlive*, LimitRequest*) were marked A=Partial by both in
+  almost every case; the 2 disagreements (why κ isn't 1.0) were
+  `LogLevel=emerg` and another logging rule where I assigned A=None (a
+  misconfigured log doesn't exhaust resources) and CASPAR had A=Complete —
+  see the matrix above, the C→N cell in row A is where the difference
+  concentrates.
+- **C (Confidentiality): κ=0.751, substantial.** The biggest disagreement
+  visible in the matrix is 3 cases where I marked N (no confidentiality
+  leak) and CASPAR marked P — on KeepAlive/Timeout tuning rules, which are
+  purely about availability; CASPAR seems to inherit C=Partial by default
+  in some availability templates where I saw no direct information leak.
+- **I (Integrity): κ=0.486, moderate — the most discordant of the three
+  CIA submetrics.** 7 disagreements: CASPAR assigns I=None to some rules
+  where I saw an indirect integrity impact (e.g. `LogLevel=emerg`, where
+  missing logging compromises the integrity of the audit trail, not
+  classified that way by CASPAR) and vice versa on some pure-availability
+  rules. This is the most subjective of the three submetrics to
+  interpret — "integrity" covers both data integrity and
+  process/audit integrity, and the boundary is ambiguous even reading the
+  same benchmark text.
+- **AC (Access Complexity): κ=0.032, ~zero — the biggest disagreement in
+  the set.** Exact agreement of 65.7% looks reasonable at first glance, but
+  κ corrects for the fact that both annotators use L (Low) overwhelmingly
+  and disproportionately (30/35 and 28/35 respectively) — with so little
+  variance in the marginal distribution, the chance-expected agreement
+  (pe=0.646) is already almost equal to the observed agreement (po=0.657),
+  so κ≈0. This is **more a symptom of scale design than a CASPAR error**:
+  most web-server misconfigurations are trivial to exploit (a direct HTTP
+  request), so AC=Low genuinely dominates any reasonable annotation — the
+  L/M/H scale has little discriminative power for this kind of target.
+  Recommendation: on the ~7 rules where we disagree (see matrix, the L→M
+  cell), the difference tends to be rules where CASPAR was more
+  conservative (M) and I was more optimistic about ease of exploitation
+  (L) on controls that depend on a second condition (e.g. a planted
+  symlink, an MITM position) — both readings are defensible from the same
+  text.
+- **GEL: κ=0.000, exact agreement 17.1% — by far the weakest metric.**
+  CASPAR assigns **GEL=Low to all 35 apache-httpd rules** without
+  exception (also confirmed that GEL varies normally across targets in the
+  full DB: L=114, M=116, H=17, N=9, ND=258 — not an extraction bug, it's a
+  genuine feature of this specific target/build). This suggests the
+  build-time LLM converged on a "safe"/default GEL value when processing
+  the Apache benchmark, instead of differentiating exploit level per rule
+  (e.g. CRIME/POODLE against legacy SSL should have higher GEL — public
+  exploits, known tools — than a log-level rule). **This is the most
+  actionable finding in all of section 1.2**: a candidate for root-cause
+  investigation in `build_apache`'s GEL-assignment prompt/logic before the
+  defense — it's not merely an annotation disagreement, it's a possible
+  lack of real variance in the extraction.
+- **GRL: κ=1.000.** Both of us agree GRL=High (well-documented remediation,
+  one-line fix) for all 35 rules — plausible given that virtually all
+  controls in this benchmark have trivial remediation (change one
+  directive value), unlike GEL where more variance would be expected.
+- **Overall mean Δscore = 0.354 points (on a 0–10 scale)**, with 20/35
+  rules in perfect base-score agreement. The practical impact of
+  categorical disagreements on the final score is small even when κ is low
+  (the AC case), because the CCSS formula weighs AC only partially in the
+  exploitability term — consistent with the observation already made in
+  §1.1 that the aggregate score can be "right" even with individual
+  submetrics disagreeing (the original motivation for this section 1.2).
+- **Single-sample limitation**: `apache-httpd` is only 1 of 12 targets with
+  rules in the DB; the constant GEL=L/GRL=H pattern may be specific to
+  this build and not generalize — repeat this analysis on some other
+  target (ideally one built by an LLM, like `postgresql`, §4.2) before
+  generalizing the conclusion about GEL.
 
-### 1.3 Correlação de ordenação — 🔲
+### 1.3 Ranking correlation — 🔲
 
-Mesmo sem valores absolutos comparáveis, a **ordem** de severidade deve
-concordar com a referência: correlação de **Spearman (ρ)** e **Kendall (τ)**
-entre o ranking CASPAR e o ranking DISA/CIS das mesmas regras. ρ>0.8 indica
-que a ferramenta prioriza como um perito.
+Even without comparable absolute values, the **order** of severity should
+agree with the reference: **Spearman's ρ** and **Kendall's τ** correlation
+between CASPAR's ranking and the DISA/CIS ranking of the same rules. ρ>0.8
+indicates the tool prioritizes like an expert.
 
-### 1.4 Fator de amplificação das chains — declarado como trabalho futuro
+### 1.4 Chain amplification factor — declared as future work
 
-O fator por-chain (declarado em `chains.json` com justificação) é uma
-**heurística de calibração curada por perito** — a validação empírica da gama
-[1.0–1.5] fica explicitamente como trabalho futuro na dissertação. Honestidade
-metodológica > número inventado.
+The per-chain factor (declared in `chains.json` with justification) is an
+**expert-curated calibration heuristic** — empirical validation of the
+[1.0–1.5] range remains explicitly future work in the dissertation.
+Methodological honesty > a made-up number.
 
 ---
 
-## 2. Validação funcional
+## 2. Functional validation
 
-### 2.1 Deteção — recall nas fixtures vulneráveis — ✅ 100% (96/96)
+### 2.1 Detection — recall on vulnerable fixtures — ✅ 100% (96/96)
 
-Fixtures deliberadamente inseguras em [test_target/](test_target/), cada uma
-com a lista de misconfigurations que um scan correto **tem** de encontrar.
-Cobre agora os 10 targets com fixtures dedicadas (docker fica de fora: as
-suas regras são maioritariamente estado do host/CLI, não chaves de
-`daemon.json`, pelo que uma fixture de config não as exercitaria de forma
-honesta):
+Deliberately insecure fixtures in [test_target/](test_target/), each with
+the list of misconfigurations a correct scan **must** find. Now covers the
+10 targets with dedicated fixtures (docker is excluded: its rules are
+mostly host/CLI state, not `daemon.json` keys, so a config fixture
+wouldn't exercise them honestly):
 
 ```bash
-python -m scripts.evaluate          # secção "Detection"
+python -m scripts.evaluate          # "Detection" section
 ```
 
 | Fixture | Target | Recall |
@@ -328,24 +340,24 @@ python -m scripts.evaluate          # secção "Detection"
 | redis_demo/redis.conf | redis | 100% |
 | tomcat_demo/tomcat.conf | tomcat | 100% |
 
-### 2.2 Precision e F1 — ✅ 100% (96 TP / 0 FP), corpus limpo fechado
+### 2.2 Precision and F1 — ✅ 100% (96 TP / 0 FP), closed clean corpus
 
-Recall sozinho é enganador (uma ferramenta que grita sempre tem recall 100%).
-**Protocolo:** para cada target acima, uma fixture **endurecida** com as
-mesmas diretivas cobertas pela fixture vulnerável, todas em valor
-conforme/seguro (incluindo as diretivas de *absence rule*, que têm de estar
-**presentes** com um valor aceitável, não apenas ausentes). Qualquer finding
-num ficheiro endurecido é um **falso positivo**.
+Recall alone is misleading (a tool that always screams has 100% recall).
+**Protocol:** for each target above, a **hardened** fixture covering the
+same directives as the vulnerable fixture, all set to compliant/safe
+values (including *absence-rule* directives, which must be **present**
+with an acceptable value, not merely absent). Any finding on a hardened
+file is a **false positive**.
 
 ```
 precision = TP / (TP + FP)      F1 = 2·P·R / (P + R)
 ```
 
 ```bash
-python -m scripts.evaluate          # secção "Precision & F1"
+python -m scripts.evaluate          # "Precision & F1" section
 ```
 
-| Target | Fixture limpa | TP | FP | Precision | Recall | F1 |
+| Target | Clean fixture | TP | FP | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|
 | nginx | `nginx_hardened.conf` | 2 | 0 | 100% | 100% | 100% |
 | azure-iac | `azure_storage_hardened.tf` | 5 | 0 | 100% | 100% | 100% |
@@ -358,302 +370,312 @@ python -m scripts.evaluate          # secção "Precision & F1"
 | redis | `redis_hardened_demo/redis.conf` | 11 | 0 | 100% | 100% | 100% |
 | tomcat | `tomcat_hardened_demo/tomcat.conf` | 12 | 0 | 100% | 100% | 100% |
 
-Reportar recall/precision com **intervalo de confiança de Wilson a 95%** —
-com 96 casos o IC é mais estreito do que com as 14 fixtures originais, mas
-ainda deve ser reportado explicitamente na tese (não assumir que 100%
-empírico implica 100% populacional). O corpus é sintético e propositadamente
-worst-case/best-case — não substitui um corpus de configs reais "em estado
-selvagem", uma limitação a declarar explicitamente (ver Revisor 1, ponto 6).
+Report recall/precision with a **95% Wilson confidence interval** — with 96
+cases the CI is narrower than with the original 14 fixtures, but it should
+still be reported explicitly in the thesis (don't assume 100% empirical
+implies 100% at the population level). The corpus is synthetic and
+deliberately worst-case/best-case — it does not substitute for a corpus of
+real "in the wild" configs, a limitation to state explicitly (see
+Reviewer 1, point 6).
 
-### 2.3 Integração ponta a ponta — ✅
+### 2.3 End-to-end integration — ✅
 
 ```bash
 python3 -m pytest tests/ -q           # 823 passed, 1 skipped
-python -m scripts.functional_check    # 13/13 capacidades integradas
+python -m scripts.functional_check    # 13/13 integrated capabilities
 ```
 
-### 2.4 Deteção de diretivas desconhecidas (3 camadas) — parcial
+### 2.4 Unknown-directive detection (3 layers) — partial
 
-A Camada 1/2 (determinística) é coberta pelos testes; a **Camada 3 (LLM+RAG,
-opt-in)** valida-se com um conjunto de diretivas reais *removidas de propósito*
-da KB: mede-se quantas a L3 sinaliza e quão útil é a avaliação (revisão manual,
-escala 1–5). 🔲
+Layer 1/2 (deterministic) is covered by the tests; **Layer 3 (LLM+RAG,
+opt-in)** is validated with a set of real directives *deliberately removed*
+from the KB: measure how many L3 flags and how useful the assessment is
+(manual review, 1–5 scale). 🔲
 
 ---
 
-## 3. Fiabilidade
+## 3. Reliability
 
-### 3.1 Determinismo do scan — ✅
+### 3.1 Scan determinism — ✅
 
-Dois scans do mesmo input com a mesma KB → scores **idênticos**. Garantido por
-desenho (sem LLM no caminho de scoring) e verificado no smoke test
-(`determinism` check) + manifesto com `kb sha256` no rodapé do relatório.
+Two scans of the same input with the same KB → **identical** scores.
+Guaranteed by design (no LLM in the scoring path) and verified in the
+smoke test (`determinism` check) + the `kb sha256` manifest in the report
+footer.
 
 ```bash
 python -m cli.main scan test_nginx.conf > /tmp/a.txt
 python -m cli.main scan test_nginx.conf > /tmp/b.txt
-diff /tmp/a.txt /tmp/b.txt && echo "DETERMINÍSTICO"
+diff /tmp/a.txt /tmp/b.txt && echo "DETERMINISTIC"
 ```
 
-### 3.2 Estabilidade do build LLM — 🔲 protocolo
+### 3.2 LLM build stability — 🔲 protocol
 
-O caminho **não determinístico** é o `plugin add` (extração LLM). Medir a
-variância entre N=5 builds independentes do mesmo benchmark:
+The **non-deterministic** path is `plugin add` (LLM extraction). Measure
+the variance across N=5 independent builds of the same benchmark:
 
-| Métrica | Definição | Alvo |
+| Metric | Definition | Target |
 |---|---|---|
-| Jaccard das regras extraídas | \|A∩B\| / \|A∪B\| entre pares de builds | >0.9 |
-| Concordância de submétricas | % de regras comuns com AV/Au/AC/C/I/A iguais | >95% |
-| Desvio-padrão do nº de regras | σ(#regras) entre builds | pequeno vs média |
+| Jaccard of extracted rules | \|A∩B\| / \|A∪B\| between pairs of builds | >0.9 |
+| Submetric agreement | % of common rules with equal AV/Au/AC/C/I/A | >95% |
+| Std. deviation of rule count | σ(#rules) across builds | small vs. mean |
 
-Mitigações já existentes a referir: `--dry-run` (revisão antes de inserir),
-validações estruturais, gate MAE, e a via **curada** (kubernetes/dockerfile)
-que elimina o LLM por completo.
+Existing mitigations worth citing: `--dry-run` (review before inserting),
+structural validations, the MAE gate, and the **curated** path
+(kubernetes/dockerfile) that eliminates the LLM entirely.
 
-### 3.3 Robustez a inputs degenerados — 🔲
+### 3.3 Robustness to degenerate inputs — 🔲
 
-O scan não pode crashar com lixo. Corpus de teste:
+The scan must not crash on garbage. Test corpus:
 
 ```bash
-# ficheiro vazio, binário, encoding errado, 100k linhas, diretivas truncadas
-for f in vazio.conf binario.bin latin1.conf gigante.conf; do
+# empty file, binary, wrong encoding, 100k lines, truncated directives
+for f in empty.conf binary.bin latin1.conf huge.conf; do
   python -m cli.main scan "$f"; echo "exit=$?"
 done
 ```
 
-Critério: **degradação graciosa** — mensagem clara, exit code coerente, nunca
-stack trace. (Precedente já corrigido: crash do oscap com stderr não-UTF-8.)
+Criterion: **graceful degradation** — clear message, coherent exit code,
+never a stack trace. (Precedent already fixed: oscap crash on non-UTF-8
+stderr.)
 
-### 3.4 Reprodutibilidade entre máquinas — ✅ parcial
+### 3.4 Cross-machine reproducibility — ✅ partial
 
-Mesmo input + mesma KB (`kb sha256` igual) → mesmo score em WSL, Docker e
-Ubuntu 22.04 nativo. Já observado informalmente; formalizar com uma tabela de
-3 ambientes × 3 fixtures. 🔲 tabela
+Same input + same KB (matching `kb sha256`) → same score on WSL, Docker,
+and native Ubuntu 22.04. Already observed informally; needs formalizing
+with a 3-environments × 3-fixtures table. 🔲 table
 
 ---
 
-## 4. Desempenho e custo de recursos
+## 4. Performance and resource cost
 
-> **Método comum:** cada medição corre **N≥10 vezes** (1 warm-up descartado),
-> reporta **mediana, média ± desvio-padrão e p95**. Máquina documentada (CPU,
-> RAM, SO). Usar `hyperfine` para latência e `/usr/bin/time -v` para memória.
+> **Common method:** each measurement runs **N≥10 times** (1 warm-up
+> discarded), reporting **median, mean ± standard deviation, and p95**.
+> Machine documented (CPU, RAM, OS). Use `hyperfine` for latency and
+> `/usr/bin/time -v` for memory.
 
-### 4.1 Identificar misconfigurations (o caminho quente) — ✅ medido (WSL2 + Ubuntu nativo)
+### 4.1 Identifying misconfigurations (the hot path) — ✅ measured (WSL2 + native Ubuntu)
 
-**Script** (substitui `hyperfine`, indisponível neste ambiente — usa `/usr/bin/time -v`
-em subprocess fresco por corrida, mesma disciplina N≥10/warm-up/mediana+p95):
+**Script** (replaces `hyperfine`, unavailable in this environment — uses
+`/usr/bin/time -v` in a fresh subprocess per run, same N≥10/warm-up/
+median+p95 discipline):
 ```bash
 python -m scripts.perf_scan --runs 10 --json > perf_scan_results.json
-python -m scripts.perf_scan --runs 10          # tabela legível
+python -m scripts.perf_scan --runs 10          # readable table
 ```
 
-**Energia**: sem acesso RAPL/`perf` neste ambiente (WSL2 não expõe
-`/sys/class/powercap`) — reportada como **estimativa** `energia ≈ tempo_cpu ×
-TDP_declarado` (15W por omissão, `--tdp` para ajustar), não como medição.
-Repetir com `perf stat -e power/energy-pkg/` se a validação final correr em
-Ubuntu nativo com acesso ao RAPL.
+**Energy**: no RAPL/`perf` access in this environment (WSL2 doesn't expose
+`/sys/class/powercap`) — reported as an **estimate**, `energy ≈ cpu_time ×
+declared_TDP` (15W by default, `--tdp` to adjust), not as a measurement.
+Repeat with `perf stat -e power/energy-pkg/` if the final validation runs
+on native Ubuntu with RAPL access.
 
-**Máquina (WSL2):** Intel Core i7-12700H · 15845 MB RAM · WSL2 (Linux
+**Machine (WSL2):** Intel Core i7-12700H · 15845 MB RAM · WSL2 (Linux
 6.18.33.2-microsoft-standard-WSL2).
 
-**Máquina (Ubuntu nativo, 2026-08-01):** mesmo CPU (Intel Core i7-12700H,
-VM na mesma máquina física) · 3916 MB RAM atribuídos à VM · Ubuntu 22.04.5
-LTS genuíno (kernel HWE 6.8.0-136-generic, confirmado via
-`/etc/os-release`/`lsb_release` — o `uname -r` sozinho sugeria 24.04 por
-usar o stack de kernel HWE mais recente, mas o userland é 22.04.5 real).
+**Machine (native Ubuntu, 2026-08-01):** same CPU (Intel Core i7-12700H,
+VM on the same physical machine) · 3916 MB RAM allocated to the VM ·
+genuine Ubuntu 22.04.5 LTS (HWE kernel 6.8.0-136-generic, confirmed via
+`/etc/os-release`/`lsb_release` — `uname -r` alone suggested 24.04 because
+it uses the newer HWE kernel stack, but the userland is real 22.04.5).
 
-> **Nota de correção:** a primeira versão desta medição continha um bug em
-> `scripts/perf_scan.py` — `--db` estava a ser passado *depois* do
-> subcomando `scan` em vez de antes (é uma opção global do CLI, não do
-> subcomando), o que fazia o Click rejeitar o comando (`Error: No such
-> option '--db'`, exit 2) em **todas** as corridas. `/usr/bin/time -v`
-> continuava a produzir `wall_s`/`max_rss_kb` válidos mesmo com o comando a
-> falhar — por isso o script não detetava o erro e os números antigos
-> (0.050s, 16.2MB) mediam na verdade **o tempo de arrancar o Python e o
-> Click rejeitar a opção**, não um scan real. Corrigido: `--db` movido para
-> antes de `scan`, e `run_once()` agora valida `returncode == 0` antes de
-> aceitar uma amostra. Os números abaixo são da medição corrigida.
+> **Correction note:** the first version of this measurement had a bug in
+> `scripts/perf_scan.py` — `--db` was being passed *after* the `scan`
+> subcommand instead of before (it's a global CLI option, not a subcommand
+> one), which made Click reject the command (`Error: No such option
+> '--db'`, exit 2) on **every** run. `/usr/bin/time -v` kept producing
+> valid `wall_s`/`max_rss_kb` even with the command failing — so the
+> script didn't detect the error, and the old numbers (0.050s, 16.2MB)
+> actually measured **the time to start Python and have Click reject the
+> option**, not a real scan. Fixed: `--db` moved before `scan`, and
+> `run_once()` now validates `returncode == 0` before accepting a sample.
+> The numbers below are from the corrected measurement.
 
-**Resultados WSL2 (N=10, 1 warm-up descartado):**
+**WSL2 results (N=10, 1 warm-up discarded):**
 
-| Input | Latência mediana | Latência média±σ | p95 | CPU (user+sys) | RAM pico (RSS) | Energia (J, estimada) |
+| Input | Median latency | Mean±σ latency | p95 | CPU (user+sys) | Peak RAM (RSS) | Energy (J, estimated) |
 |---|---|---|---|---|---|---|
-| nginx.conf (pequeno) | 0.130s | 0.137±0.018s | 0.166s | 0.090s | 27.0 MB | 1.35 |
+| nginx.conf (small) | 0.130s | 0.137±0.018s | 0.166s | 0.090s | 27.0 MB | 1.35 |
 | sysctl.conf real | 0.140s | 0.136±0.016s | 0.155s | 0.100s | 26.7 MB | 1.50 |
 | pod_vulnerable.yaml (IaC) | 0.135s | 0.137±0.015s | 0.161s | 0.090s | 26.7 MB | 1.35 |
-| config grande (§5.1, N=1000 server blocks) | 0.590s | 0.630±0.162s | 0.889s | 0.470s | 45.6 MB | ver §5.1 para a curva completa (10-5000) |
+| large config (§5.1, N=1000 server blocks) | 0.590s | 0.630±0.162s | 0.889s | 0.470s | 45.6 MB | see §5.1 for the full curve (10–5000) |
 
-**Resultados Ubuntu nativo (N=10, 1 warm-up descartado, 2026-08-01):**
+**Native Ubuntu results (N=10, 1 warm-up discarded, 2026-08-01):**
 
-| Input | Latência mediana | Latência média±σ | p95 | CPU (user+sys) | RAM pico (RSS) | Energia (J, estimada) |
+| Input | Median latency | Mean±σ latency | p95 | CPU (user+sys) | Peak RAM (RSS) | Energy (J, estimated) |
 |---|---|---|---|---|---|---|
-| nginx.conf (pequeno) | 0.100s | 0.099±0.003s | 0.100s | 0.080s | 24.7 MB | 1.20 |
+| nginx.conf (small) | 0.100s | 0.099±0.003s | 0.100s | 0.080s | 24.7 MB | 1.20 |
 | sysctl.conf real | 0.100s | 0.101±0.003s | 0.106s | 0.080s | 24.3 MB | 1.22 |
 | pod_vulnerable.yaml (IaC) | 0.100s | 0.101±0.006s | 0.110s | 0.085s | 24.4 MB | 1.28 |
 
-**Leitura:** a latência é dominada pelo arranque do interpretador Python +
-abertura da BD SQLite, não pelo tamanho do input — em ambas as máquinas os
-três fixtures (19-64 linhas) dão o mesmo tempo dentro do ruído (diferenças
-<10ms, dentro de 1σ). RAM pico consistente (~25-27MB) confirma que o
-runtime não carrega toda a KB em memória de uma vez. O Ubuntu nativo é
-consistentemente ~25-30% mais rápido que a WSL2 (0.100s vs 0.130-0.140s
-mediana, σ também menor — 0.003-0.006s vs 0.015-0.018s), como esperado: sem
-a camada de tradução de syscalls do WSL2. Isto é evidência a favor do
-argumento de determinismo/leveza do runtime (nenhuma dependência de LLM/
-rede) em ambas as plataformas — o comportamento qualitativo (input-size-
-independent, dominado por arranque) replica-se, só a magnitude absoluta
-muda, o que é o resultado esperado ao trocar de VM/plataforma e reforça que
-a conclusão não é um artefacto do WSL2. A distinção **arranque vs scan
-puro** ainda não foi isolada — a medição de abertura de BD do §4.3
-(1.124ms, WSL2) já mostra que a BD não é o gargalo; falta isolar quanto do
-resto é import do Python/Click vs. lógica do scan em si antes de reportar
-isto como "o scan é O(1) no tamanho do input", que é uma afirmação mais
-forte do que estes números sozinhos sustentam.
+**Reading:** latency is dominated by starting the Python interpreter +
+opening the SQLite DB, not by input size — on both machines the three
+fixtures (19–64 lines) give the same time within the noise (differences
+<10ms, within 1σ). Consistent peak RAM (~25–27MB) confirms the runtime
+doesn't load the whole KB into memory at once. Native Ubuntu is
+consistently ~25–30% faster than WSL2 (0.100s vs 0.130–0.140s median, σ
+also smaller — 0.003–0.006s vs 0.015–0.018s), as expected: no syscall
+translation layer as in WSL2. This supports the determinism/lightweight-
+runtime argument (no LLM/network dependency) on both platforms — the
+qualitative behavior (input-size-independent, startup-dominated)
+replicates; only the absolute magnitude changes, which is the expected
+result of switching VM/platform and reinforces that the conclusion isn't
+a WSL2 artifact. **Startup vs pure scan** hasn't been isolated yet — the
+DB-opening measurement in §4.3 (1.124ms, WSL2) already shows the DB isn't
+the bottleneck; isolating how much of the rest is Python/Click import vs.
+actual scan logic is still needed before reporting this as "the scan is
+O(1) in input size," which is a stronger claim than these numbers alone
+support.
 
-Separar **arranque** (import Python + abrir BD) de **scan puro**: correr também
-o scan via API interna num processo já quente para isolar o custo fixo do
-interpretador — importa para o modo `watch`, onde o processo é persistente.
-Ainda por fazer (🔲) — `scripts/perf_scan.py` mede só o processo fresco
-(igual ao uso real via `caspar scan`), não a via API-interna-já-quente.
+Separating **startup** (Python import + opening the DB) from **pure scan**:
+also run the scan via the internal API in an already-warm process to
+isolate the interpreter's fixed cost — matters for `watch` mode, where the
+process is persistent. Still to do (🔲) — `scripts/perf_scan.py` only
+measures the fresh process (the same as real usage via `caspar scan`), not
+the already-warm internal-API path.
 
-### 4.2 Adicionar um target/feature novo (extensibilidade) — ✅ medido (via LLM build, WSL2)
+### 4.2 Adding a new target/feature (extensibility) — ✅ measured (via LLM build, WSL2)
 
-O argumento central da CVM é que estender a ferramenta é barato. Medir as
-**três vias** de extensão:
+The CVM's central argument is that extending the tool is cheap. Measure the
+**three extension paths**:
 
-| Via | O que medir | Comando |
+| Path | What to measure | Command |
 |---|---|---|
-| **LLM build** (`plugin add`) | wall time total, tempo LLM vs parsing, tokens in/out, custo €, nº regras obtidas | `time python -m cli.main plugin add <benchmark.pdf> --target <t>` |
-| **Fetch público** (`plugin fetch --then-install`) | idem + tempo de download | `time python -m cli.main plugin fetch ...` |
-| **Curada** (kubernetes/dockerfile) | horas-pessoa para escrever as regras à mão | diário de esforço |
+| **LLM build** (`plugin add`) | total wall time, LLM time vs parsing, tokens in/out, € cost, # rules obtained | `time python -m cli.main plugin add <benchmark.pdf> --target <t>` |
+| **Public fetch** (`plugin fetch --then-install`) | same + download time | `time python -m cli.main plugin fetch ...` |
+| **Curated** (kubernetes/dockerfile) | person-hours to write the rules by hand | effort log |
 
-**Nota sobre `plugin fetch`**: indisponível durante esta medição —
-`stigviewer.com` (fonte pública de STIGs usada por `plugin fetch`) passou a
-exigir autenticação (`{"error":"authentication_required"}` em todos os 43
-targets testados, não só o alvo tentado inicialmente) desde a última
-verificação; ver [[caspar-benchmark-fetch-sources]]. Não é um bug do CASPAR
-— é uma mudança do lado da fonte externa. A via medida abaixo é `plugin add`
-com um PDF local (CIS PostgreSQL 13 Benchmark v1.3.0, `sources/benchmarks/`),
-que não depende do stigviewer e mede exatamente o mesmo custo de build LLM.
+**Note on `plugin fetch`**: unavailable during this measurement —
+`stigviewer.com` (the public STIG source used by `plugin fetch`) started
+requiring authentication (`{"error":"authentication_required"}` on all 43
+targets tested, not just the one initially attempted) since the last
+check; see [[caspar-benchmark-fetch-sources]]. This is not a CASPAR bug —
+it's a change on the external source's side. The path measured below is
+`plugin add` with a local PDF (CIS PostgreSQL 13 Benchmark v1.3.0,
+`sources/benchmarks/`), which doesn't depend on stigviewer and measures
+exactly the same LLM-build cost.
 
-**Métricas derivadas (as que interessam na comparação):**
-- **custo por regra** = wall time (ou €) / nº de regras inseridas;
-- **tempo-até-primeiro-scan**: do benchmark em mão ao primeiro scan a funcionar;
-- contraste com o baseline: quanto custa adicionar um benchmark novo ao
-  OpenSCAP (escrever OVAL à mão — ordem de dias/semanas, citar literatura) vs
-  CASPAR (ordem de minutos + revisão).
+**Derived metrics (the ones that matter for comparison):**
+- **cost per rule** = wall time (or €) / # rules inserted;
+- **time-to-first-scan**: from benchmark in hand to first working scan;
+- contrast with the baseline: how much does it cost to add a new benchmark
+  to OpenSCAP (writing OVAL by hand — order of days/weeks, cite the
+  literature) vs CASPAR (order of minutes + review).
 
-**Resultado real (target `postgresql`, CIS PostgreSQL 13 Benchmark v1.3.0,
-64 secções indexadas, modelo `qwen2.5:14b` em CPU, WSL2, execução única —
-não é uma média de N corridas, ver §3.2 para estabilidade entre builds):**
+**Real result (target `postgresql`, CIS PostgreSQL 13 Benchmark v1.3.0,
+64 indexed sections, `qwen2.5:14b` model on CPU, WSL2, single run — not an
+average of N runs, see §3.2 for cross-build stability):**
 
-| Target | Via | Wall time | Regras extraídas | Custo/regra | Misconfigs | Chains | Narrativas |
+| Target | Path | Wall time | Rules extracted | Cost/rule | Misconfigs | Chains | Narratives |
 |---|---|---|---|---|---|---|---|
-| postgresql | LLM (`plugin add`, PDF local) | **1h46min16s** (6376s) | 32 (0 heurística, 32 LLM) | **~199s/regra** (~3.3 min/regra) | 26 | 5 | 26/26 |
-| kubernetes | curada (mão) | (horas-pessoa, não cronometrado) | — | — | ✓ | ✓ | — |
+| postgresql | LLM (`plugin add`, local PDF) | **1h46min16s** (6376s) | 32 (0 heuristic, 32 LLM) | **~199s/rule** (~3.3 min/rule) | 26 | 5 | 26/26 |
+| kubernetes | curated (by hand) | (person-hours, not timed) | — | — | ✓ | ✓ | — |
 
-**Leitura:**
-- Tempo-até-primeiro-scan para um serviço totalmente novo: **~1h46min**, sem
-  intervenção humana durante o build (correu unattended com `-y`), CPU-only,
-  numa máquina de portátil (i7-12700H) — não GPU. Isto é a ordem de grandeza
-  a citar como "minutos-a-horas" vs. a ordem de "dias-a-semanas" para OVAL
-  manual (citar literatura no capítulo de avaliação).
-- **Fiabilidade durante o build**: uma tentativa de geração de attack chains
-  expirou (`Chain generation attempt 1 failed: timed out`) e foi repetida
-  automaticamente com sucesso — dado relevante para §3 (fiabilidade/retry),
-  não apenas para desempenho.
-- **Limitação da medição**: `/usr/bin/time -v` mediu o processo pai
-  (`plugin add`), que delega a inferência a um processo `ollama runner`
-  separado — por isso `User time` reportado (0.94s) não reflete o custo de
-  CPU real da LLM (confirmado via `ps aux` a mostrar o runner a ~459% CPU
-  durante o build). O **wall time** (1h46min16s) continua válido e é a
-  métrica que importa para "tempo-até-primeiro-scan"; CPU-time agregado do
-  processo LLM fica como 🔲 se for necessário para o capítulo de energia.
-- Não há custo em tokens/€ a reportar — `qwen2.5:14b` corre localmente via
-  Ollama, sem API paga.
-- **N=1**: esta é uma única execução, não a média/mediana de N≥10 exigida
-  pelo protocolo geral do §4 — o custo de 1h46min por build torna N≥10
-  impraticável neste ambiente; ver §3.2 (5 builds) para uma leitura de
-  variância entre builds, ainda 🔲.
+**Reading:**
+- Time-to-first-scan for a brand-new service: **~1h46min**, with no human
+  intervention during the build (ran unattended with `-y`), CPU-only, on
+  a laptop machine (i7-12700H) — not GPU. This is the order of magnitude
+  to cite as "minutes-to-hours" vs. the "days-to-weeks" order for manual
+  OVAL (cite the literature in the evaluation chapter).
+- **Reliability during the build**: one attack-chain generation attempt
+  timed out (`Chain generation attempt 1 failed: timed out`) and was
+  automatically retried successfully — relevant data point for §3
+  (reliability/retry), not just performance.
+- **Measurement limitation**: `/usr/bin/time -v` measured the parent
+  process (`plugin add`), which delegates inference to a separate `ollama
+  runner` process — so the reported `User time` (0.94s) doesn't reflect
+  the LLM's real CPU cost (confirmed via `ps aux` showing the runner at
+  ~459% CPU during the build). The **wall time** (1h46min16s) remains
+  valid and is the metric that matters for "time-to-first-scan";
+  aggregate CPU-time of the LLM process remains 🔲 if needed for the
+  energy chapter.
+- No token/€ cost to report — `qwen2.5:14b` runs locally via Ollama, no
+  paid API.
+- **N=1**: this is a single run, not the N≥10 median/mean required by the
+  general protocol in §4 — the cost of 1h46min per build makes N≥10
+  impractical in this environment; see §3.2 (5 builds) for a cross-build
+  variance reading, still 🔲.
 
-### 4.3 Overhead de inserção de conhecimento — ✅ medido
+### 4.3 Knowledge-insertion overhead — ✅ measured
 
-Custos de escrita na KB e de ingestão RAG (build-time, uma vez):
+Costs of writing to the KB and of RAG ingestion (build-time, once):
 
 ```bash
-# tamanho da BD antes/depois de um plugin add
+# DB size before/after a plugin add
 ls -l ccss.db; time python -m cli.main plugin add ...; ls -l ccss.db
 
-# ingestão do manual (chunking + índice TF-IDF)
+# manual ingestion (chunking + TF-IDF index)
 time python -m cli.main plugin manual nginx <manual.pdf>
 ```
 
-**Abertura da KB — medido** (N=30, interpretador já quente, isola o custo do
-`sqlite3.connect` do custo de arranque do Python que domina os números do
-§4.1): mediana **1.124 ms** (média 1.224 ms, σ=0.489 ms) para abrir a BD;
-consulta indexada por ponto (`get_misconfigurations`, o caminho quente do
-runtime) mediana **0.1185 ms** (média 0.1411 ms, σ=0.0741 ms). Isto confirma
-a leitura do §4.1: a latência de ~50ms observada por `caspar scan` é quase
-toda arranque de interpretador — abrir a BD e fazer o lookup indexado somam
-~1.2ms, <3% do tempo total.
+**Opening the KB — measured** (N=30, interpreter already warm, isolates
+the cost of `sqlite3.connect` from the interpreter-startup cost that
+dominates the §4.1 numbers): median **1.124 ms** (mean 1.224 ms,
+σ=0.489 ms) to open the DB; indexed point lookup (`get_misconfigurations`,
+the runtime's hot path) median **0.1185 ms** (mean 0.1411 ms,
+σ=0.0741 ms). This confirms the §4.1 reading: the ~50ms latency observed
+by `caspar scan` is almost entirely interpreter startup — opening the DB
+and doing the indexed lookup add up to ~1.2ms, <3% of total time.
 
-| Operação | Tempo | Δ tamanho em disco | Frequência |
+| Operation | Time | Δ disk size | Frequency |
 |---|---|---|---|
-| Insert de regras (BD) | ✅ incluído no wall time do §4.2 (1h46min16s, dominado pela LLM, não pelo insert em si) | ✅ **+104 KB** (`ccss.db`: 3.211.264→3.317.760 bytes) para 26 misconfigs → **~4 KB/misconfig** | uma vez por target |
-| Ingestão manual RAG (`plugin manual`) | ✅ N=3, mediana **0.12 s** wall (0.22 s / 0.11 s / 0.12 s), CPU user+sys ≈0.10-0.12s, RAM pico ≈23 MB | ✅ PDF 291.424 bytes → `.md` sidecar 126.282 bytes (extração `pdftotext -layout`) | uma vez por documento |
-| Build do índice TF-IDF (`BenchmarkIndex`, sobre o `.md`) | ✅ N=5, mediana **13.4 ms** (13.1–16.5 ms) | — (em memória, não persistido — reconstruído a cada `scan --assess-unknown`) | por scan com L3 ligada |
-| Abertura da KB no scan | ✅ 1.124 ms (mediana, N=30) | — | todos os scans |
-| Lookup indexado (`get_misconfigurations`) | ✅ 0.1185 ms (mediana, N=30) | — | todos os scans |
+| Rule insert (DB) | ✅ included in the §4.2 wall time (1h46min16s, dominated by the LLM, not by the insert itself) | ✅ **+104 KB** (`ccss.db`: 3,211,264→3,317,760 bytes) for 26 misconfigs → **~4 KB/misconfig** | once per target |
+| Manual RAG ingestion (`plugin manual`) | ✅ N=3, median **0.12 s** wall (0.22 s / 0.11 s / 0.12 s), CPU user+sys ≈0.10–0.12s, peak RAM ≈23 MB | ✅ 291,424-byte PDF → 126,282-byte `.md` sidecar (`pdftotext -layout` extraction) | once per document |
+| TF-IDF index build (`BenchmarkIndex`, over the `.md`) | ✅ N=5, median **13.4 ms** (13.1–16.5 ms) | — (in memory, not persisted — rebuilt on every `scan --assess-unknown`) | per scan with L3 enabled |
+| Opening the KB on scan | ✅ 1.124 ms (median, N=30) | — | every scan |
+| Indexed lookup (`get_misconfigurations`) | ✅ 0.1185 ms (median, N=30) | — | every scan |
 
-**Metodologia:** medido com `caspar plugin manual nginx ./nistir7502.pdf`
-(N=3, `/usr/bin/time -v`, plugin dir limpo entre corridas para evitar reuso
-do `.md` já extraído) — usámos o NISTIR 7502 (referência CCSS partilhada,
-291 KB) como documento de teste para não interferir com o benchmark próprio
-do plugin nginx já instalado. O build do índice TF-IDF foi medido
-separadamente (N=5, warm interpreter) chamando `BenchmarkIndex(path)`
-diretamente sobre o `.md` já extraído, porque `_find_knowledge_docs`
-descobre e indexa os documentos em memória a cada scan com
-`--assess-unknown` (Camada 3) — não há índice persistido em disco a medir.
+**Methodology:** measured with `caspar plugin manual nginx
+./nistir7502.pdf` (N=3, `/usr/bin/time -v`, plugin dir cleared between
+runs to avoid reusing the already-extracted `.md`) — we used NISTIR 7502
+(a shared CCSS reference, 291 KB) as the test document so as not to
+interfere with the nginx plugin's own already-installed benchmark. The
+TF-IDF index build was measured separately (N=5, warm interpreter) calling
+`BenchmarkIndex(path)` directly over the already-extracted `.md`, because
+`_find_knowledge_docs` discovers and indexes the documents in memory on
+every scan with `--assess-unknown` (Layer 3) — there is no persisted
+on-disk index to measure.
 
-**Análise:** a ingestão de um manual é dominada por I/O de ficheiro e
-extração de texto determinística (`pdftotext`), não por LLM — ordens de
-grandeza mais rápida que o build de um plugin novo (§4.2, ~1h46min,
-dominado por chamadas LLM). O build do índice TF-IDF em si é ~13ms mesmo
-sobre um documento de ~2000 linhas, consistente com o overhead "por scan"
-da RAG ser desprezável quando medido isoladamente — a Camada 3 só entra em
-jogo quando há diretivas desconhecidas a avaliar (`--assess-unknown`), e
-mesmo aí o custo de indexação é uma fração ínfima do tempo total do scan
-(~50ms de arranque de interpretador, ver §4.1).
+**Analysis:** ingesting a manual is dominated by file I/O and
+deterministic text extraction (`pdftotext`), not by the LLM — orders of
+magnitude faster than building a new plugin (§4.2, ~1h46min, dominated by
+LLM calls). The TF-IDF index build itself is ~13ms even over a ~2000-line
+document, consistent with the "per-scan" RAG overhead being negligible
+when measured in isolation — Layer 3 only comes into play when there are
+unknown directives to assess (`--assess-unknown`), and even there the
+indexing cost is a tiny fraction of total scan time (~50ms of interpreter
+startup, see §4.1).
 
-Plugin `postgresql` gerado ocupa 1.5 MB em disco (`config_assessment/plugins/postgresql/`),
-dominado pelo PDF do benchmark original (1.51 MB) — os artefactos gerados
-(`rules.py`, `parser.py`, `build_postgresql.py`, `chains.json`) somam ~9.6 KB.
+The generated `postgresql` plugin takes up 1.5 MB on disk
+(`config_assessment/plugins/postgresql/`), dominated by the original
+benchmark PDF (1.51 MB) — the generated artifacts (`rules.py`,
+`parser.py`, `build_postgresql.py`, `chains.json`) add up to ~9.6 KB.
 
-Ponto-chave a demonstrar: o modelo **"ingerir uma vez, consultar sempre"**
-empurra o custo para build-time — o overhead **por scan** da RAG é ~0 quando a
-Camada 3 está desligada (default), e limitado à consulta TF-IDF quando ligada.
-Medir scan com e sem L3 para quantificar exatamente essa diferença.
+Key point to demonstrate: the **"ingest once, query always"** model pushes
+the cost to build-time — the RAG's **per-scan** overhead is ~0 when Layer
+3 is off (default), and limited to the TF-IDF query when on. Measure a
+scan with and without L3 to quantify exactly that difference.
 
-### 4.4 Modo `watch` (daemon) — 🔲
+### 4.4 `watch` mode (daemon) — 🔲
 
-RSS e CPU em idle vs em rajada de eventos; latência evento→relatório.
+RSS and CPU at idle vs. during an event burst; event→report latency.
 ```bash
-pidstat -r -u -p <pid_do_watch> 5 60   # 5 min de amostragem
+pidstat -r -u -p <watch_pid> 5 60   # 5 min of sampling
 ```
 
 ---
 
-## 5. Escalabilidade — para além das configurações atuais
+## 5. Scalability — beyond current configurations
 
-As fixtures atuais são pequenas. Validar o comportamento com **inputs e KB
-maiores do que os que existem no repo**:
+Current fixtures are small. Validate behavior with **inputs and a KB
+larger than what exists in the repo**:
 
-### 5.1 Configs sintéticas crescentes — ✅ medido
+### 5.1 Growing synthetic configs — ✅ measured
 
-Gerado com `scripts/gen_config.py` (script novo, ~55 linhas) — nginx.conf com
-N server blocks, ~50% marcados aleatoriamente (seed=42) como inseguros
+Generated with `scripts/gen_config.py` (new script, ~55 lines) — nginx.conf
+with N server blocks, ~50% randomly marked (seed=42) insecure
 (`autoindex on`, `server_tokens on`, `ssl_protocols TLSv1 TLSv1.1`) vs.
-seguros:
+secure:
 
 ```bash
 for N in 10 100 1000 5000; do
@@ -665,75 +687,74 @@ python -m scripts.perf_scan --runs 10 \
   --json
 ```
 
-N≥10 corridas/escala (1 warm-up descartado), medida em WSL2 (mesma máquina/
-protocolo do §4.1: Intel i7-12700H, 15.8 GB RAM).
+N≥10 runs/scale (1 warm-up discarded), measured on WSL2 (same machine/
+protocol as §4.1: Intel i7-12700H, 15.8 GB RAM).
 
-| Server blocks | Latência mediana | Latência média±σ | p95 | RAM pico (mediana) | Findings |
+| Server blocks | Median latency | Mean±σ latency | p95 | Peak RAM (median) | Findings |
 |---|---|---|---|---|---|
 | 10 | 0.280 s | 0.287±0.049 s | 0.364 s | 29.6 MB | 19 |
 | 100 | 0.245 s | 0.274±0.081 s | 0.403 s | 31.3 MB | 107 |
 | 1000 | 0.590 s | 0.630±0.162 s | 0.889 s | 45.6 MB | 967 |
 | 5000 | 2.520 s | 2.487±0.281 s | 2.812 s | 114.6 MB | 4951 |
 
-**Análise:** regressão log-log (`t = a·N^b`) sobre os 4 pontos dá `b≈0.34`,
-`R²=0.70` — um mau ajuste porque o ponto N=10 é dominado pelo custo fixo de
-arranque do interpretador/abertura da BD (~0.15–0.2 s), não pelo trabalho de
-parsing (mesma lógica de isolamento do custo fixo já discutida no protocolo
-do §4.1). Excluindo esse ponto, o ajuste em N≥100 dá **`t ≈ 0.0148·N^0.58`,
-R²=0.92** — sublinear a aproximadamente-linear, dentro do esperado (lookup na
-KB é indexado; ver achado abaixo). Extrapolando esse ajuste, a latência
-ultrapassa o limiar interativo de 2 s por volta de **N≈4700** server blocks —
-o próprio N=5000 já está no limite (mediana 2.52 s).
+**Analysis:** a log-log regression (`t = a·N^b`) over the 4 points gives
+`b≈0.34`, `R²=0.70` — a poor fit because the N=10 point is dominated by
+the fixed cost of interpreter startup/DB opening (~0.15–0.2 s), not by the
+parsing work (the same fixed-cost isolation discussed in the §4.1
+protocol). Excluding that point, the fit for N≥100 gives
+**`t ≈ 0.0148·N^0.58`, R²=0.92** — sublinear to roughly-linear, as
+expected (the KB lookup is indexed; see finding below). Extrapolating that
+fit, latency crosses the 2s interactive threshold around **N≈4700** server
+blocks — N=5000 itself is already at the limit (median 2.52 s).
 
-**Achado relevante (bug de performance encontrado e corrigido nesta
-sessão):** a primeira medição a N=5000 (antes da correção abaixo) deu
-**166.294 s** — ~29× mais lento que N=1000 (5.692 s) para um aumento de
-apenas 5× no tamanho do input, claramente super-linear (próximo do
-quadrático: 5²=25). Perfilagem (`cProfile`) isolou a causa em
-`config_assessment/plugins/nginx/parser.py`, classe `_LineTracker.line_of()`
-— usada para resolver o número de linha de cada diretiva para efeitos de
-relatório. A implementação original fazia uma **rescan completo do ficheiro
-por cada instância de diretiva** (`for i, line in enumerate(self._lines)...`
-sem indexação), ou seja O(diretivas × linhas) = O(N²) num ficheiro sintético
-onde ambos os fatores crescem com N. Corrigido em duas iterações:
+**Relevant finding (a performance bug found and fixed in this session):**
+the first measurement at N=5000 (before the fix below) gave
+**166.294 s** — ~29× slower than N=1000 (5.692 s) for only a 5× increase
+in input size, clearly super-linear (close to quadratic: 5²=25). Profiling
+(`cProfile`) isolated the cause in
+`config_assessment/plugins/nginx/parser.py`, class `_LineTracker.line_of()`
+— used to resolve each directive's line number for reporting purposes.
+The original implementation did a **full rescan of the file for every
+directive instance** (`for i, line in enumerate(self._lines)...` with no
+indexing), i.e. O(directives × lines) = O(N²) on a synthetic file where
+both factors grow with N. Fixed in two iterations:
 
-1. Pré-indexar as linhas por primeira palavra (`dict[str, deque[int]]`) no
-   `__init__`, reduzindo o lookup por diretiva de "rescan de todo o
-   ficheiro" para "rescan apenas do bucket com o mesmo nome de diretiva".
-2. Consumir cada bucket a partir da frente (`deque.popleft`, devolvendo à
-   frente as entradas sem correspondência de valor) em vez de apenas marcar
-   linhas como "usadas" num `set` — a v1 ainda escondia um O(N) residual por
-   chamada em diretivas muito repetidas (ex.: `listen`, `ssl_protocols`,
-   5000 ocorrências cada em N=5000), porque saltar sobre um número crescente
-   de entradas já "usadas" no início da lista continua a ser trabalho linear
-   por chamada.
+1. Pre-index lines by first word (`dict[str, deque[int]]`) in `__init__`,
+   reducing the per-directive lookup from "rescan the whole file" to
+   "rescan only the bucket with the same directive name."
+2. Consume each bucket from the front (`deque.popleft`, pushing back
+   entries whose value didn't match) instead of just marking lines as
+   "used" in a `set` — v1 still hid a residual O(N) per call on heavily
+   repeated directives (e.g. `listen`, `ssl_protocols`, 5000 occurrences
+   each at N=5000), because skipping over a growing number of already-
+   "used" entries at the start of the list is still linear work per call.
 
-Resultado: N=5000 passou de 166.294 s → 4.190 s (fix 1) → **2.520 s** (fix
-2), uma melhoria de **~66×** no total. Verificado com a suite completa de
-testes (647/647 passed) e reperfilado — `line_of` deixou de aparecer no
-top-10 por tempo próprio no perfil final (era 15.589 s de tottime em 9005
-chamadas antes do fix 1). O comportamento é agora dominado por trabalho
-genuinamente linear (`_tokenize`, `sqlite3.commit`/`execute`,
-`_match_value_rules`), consistente com o expoente medido (~0.58, sublinear).
+Result: N=5000 went from 166.294 s → 4.190 s (fix 1) → **2.520 s** (fix 2),
+a **~66×** overall improvement. Verified with the full test suite
+(647/647 passed) and re-profiled — `line_of` no longer appears in the
+top-10 by own time in the final profile (it was 15.589 s of tottime over
+9005 calls before fix 1). Behavior is now dominated by genuinely linear
+work (`_tokenize`, `sqlite3.commit`/`execute`, `_match_value_rules`),
+consistent with the measured exponent (~0.58, sublinear).
 
-Este bug não tinha impacto visível nas fixtures pequenas usadas no resto da
-validação (§4.1–§4.3, todas <1000 diretivas) — só se manifesta em inputs
-grandes, exatamente o cenário que este protocolo §5.1 foi desenhado para
-expor. Sem esta medição de escalabilidade sintética, o bug teria permanecido
-por detetar.
+This bug had no visible impact on the small fixtures used in the rest of
+the validation (§4.1–§4.3, all <1000 directives) — it only shows up on
+large inputs, exactly the scenario this §5.1 protocol was designed to
+expose. Without this synthetic-scalability measurement, the bug would have
+gone undetected.
 
-### 5.2 KB crescente — ✅ medido
+### 5.2 Growing KB — ✅ measured
 
-O scan degrada com mais targets/regras na BD? `scripts/grow_kb.py` (novo,
-~70 linhas) clona `ccss.db` e duplica todas as regras existentes sob
-targets fantasma sintéticos (`ghost_N`, um por regra clonada — necessário
-porque a UNIQUE constraint em `(target_name, directive, bad_value,
-expected_value_prefix)` impede reusar o mesmo target fantasma para um lote
-inteiro, já que muitas regras partilham directive+bad_value entre targets
-reais diferentes). Confirmado antes de medir que os findings da fixture
-nginx (`test_target/test_nginx.conf`) são **idênticos** nas 3 BDs (9
-findings em todas), ou seja as regras fantasma não interferem na deteção —
-só aumentam o tamanho da tabela que o motor varre.
+Does the scan degrade with more targets/rules in the DB? `scripts/grow_kb.py`
+(new, ~70 lines) clones `ccss.db` and duplicates all existing rules under
+synthetic ghost targets (`ghost_N`, one per cloned rule — necessary because
+the UNIQUE constraint on `(target_name, directive, bad_value,
+expected_value_prefix)` prevents reusing the same ghost target for an
+entire batch, since many rules share directive+bad_value across different
+real targets). Confirmed before measuring that findings on the nginx
+fixture (`test_target/test_nginx.conf`) are **identical** across the 3 DBs
+(9 findings in all), i.e. the ghost rules don't interfere with detection —
+they only increase the size of the table the engine scans.
 
 ```bash
 python scripts/grow_kb.py --dst /tmp/ccss_1000.db --target-rows 1000
@@ -742,43 +763,46 @@ python -m scripts.perf_scan --runs 10 --db /tmp/ccss_1000.db \
   --fixture "KB1000=test_target/test_nginx.conf" --json
 ```
 
-N=10 corridas/BD (1 warm-up descartado), WSL2, mesma fixture nas 3 medições.
+N=10 runs/DB (1 warm-up discarded), WSL2, same fixture across the 3
+measurements.
 
-| Regras na KB | 514 (atual) | 1000 | 5000 |
+| Rules in KB | 514 (current) | 1000 | 5000 |
 |---|---|---|---|
-| Latência mediana | 0.130 s | 0.140 s | 0.180 s |
-| Latência média±σ | 0.133±0.005 s | 0.158±0.046 s | 0.177±0.007 s |
+| Median latency | 0.130 s | 0.140 s | 0.180 s |
+| Mean±σ latency | 0.133±0.005 s | 0.158±0.046 s | 0.177±0.007 s |
 | p95 | 0.140 s | 0.235 s | 0.185 s |
-| RAM pico (mediana) | 26.9 MB | 29.0 MB | 38.9 MB |
-| Findings (mesma fixture) | 9 | 9 | 9 |
+| Peak RAM (median) | 26.9 MB | 29.0 MB | 38.9 MB |
+| Findings (same fixture) | 9 | 9 | 9 |
 
-**Análise:** a KB cresceu quase 10× (514→5000 regras) e a latência mediana
-subiu apenas 0.05 s (+38%), RAM subiu ~12 MB — consistente com o lookup na
-KB ser indexado por (target_name, directive) e não fazer scan linear sobre
-todas as regras. O p95 de KB1000 (0.235s) tem uma amostra periférica (run
-7/10: 0.280s) provavelmente ruído do SO, não sinal — a mediana e o stdev de
-KB5000 (mais estável, σ=0.007) são a leitura mais fiável. Sem sinal de
-degradação relevante nesta gama; não há indicação de que o crescimento da
-KB seja um problema de escalabilidade a curto/médio prazo.
+**Analysis:** the KB grew almost 10× (514→5000 rules) and median latency
+rose only 0.05 s (+38%), RAM rose ~12 MB — consistent with the KB lookup
+being indexed by (target_name, directive) and not doing a linear scan over
+all rules. KB1000's p95 (0.235s) has one peripheral sample (run 7/10:
+0.280s) likely OS noise, not signal — the median and the stdev of KB5000
+(more stable, σ=0.007) are the more reliable reading. No sign of relevant
+degradation in this range; no indication that KB growth is a near/medium-
+term scalability problem.
 
-### 5.3 Diversidade real — ✅ medido
+### 5.3 Real-world diversity — ✅ measured
 
-Corremos o CASPAR sobre configuração real, não escrita por nós para o efeito:
+We ran CASPAR over real configuration, not written by us for this purpose:
 
-- **nginx**: `/etc/nginx` completo (config stock do pacote Ubuntu, com todos
-  os `include` resolvidos — `sites-available/default`, `mime.types`, etc.).
-- **apache**: `/etc/apache2` completo (config stock do pacote `apache2`
-  Ubuntu, todos os módulos/confs habilitados por default).
-- **kubernetes**: 6 manifests oficiais do repositório
-  [`kubernetes/website`](https://github.com/kubernetes/website) (exemplos da
-  documentação oficial — `simple-pod.yaml`, `nginx-deployment.yaml`,
-  `nginx-app.yaml`, `nginx-secure-app.yaml`, `mysql-deployment.yaml`,
-  `deployment.yaml`).
+- **nginx**: the full `/etc/nginx` (stock config from the Ubuntu package,
+  with all `include`s resolved — `sites-available/default`,
+  `mime.types`, etc.).
+- **apache**: the full `/etc/apache2` (stock config from the Ubuntu
+  `apache2` package, all modules/confs enabled by default).
+- **kubernetes**: 6 official manifests from the
+  [`kubernetes/website`](https://github.com/kubernetes/website) repository
+  (examples from the official documentation — `simple-pod.yaml`,
+  `nginx-deployment.yaml`, `nginx-app.yaml`, `nginx-secure-app.yaml`,
+  `mysql-deployment.yaml`, `deployment.yaml`).
 
-Não tentámos baixar configs nginx/apache de outros repositórios GitHub
-(URLs adivinhadas deram 404); os pacotes stock Ubuntu já são configuração
-real, mantida por terceiros (Debian/Ubuntu maintainers), não escrita para
-este trabalho — servem o mesmo propósito de medir generalização.
+We didn't try to download nginx/apache configs from other GitHub
+repositories (guessed URLs gave 404s); the Ubuntu stock packages are
+already real configuration, maintained by third parties (Debian/Ubuntu
+maintainers), not written for this work — they serve the same purpose of
+measuring generalization.
 
 ```bash
 caspar --db ccss.db scan /etc/nginx --output-dir out/nginx
@@ -786,280 +810,281 @@ caspar --db ccss.db scan /etc/apache2 --output-dir out/apache
 for f in k8s_real/*.yaml; do caspar --db ccss.db scan "$f" --output-dir out/k8s; done
 ```
 
-**Resultados:**
+**Results:**
 
-| Alvo | Ficheiros parseados | Diretivas escaneadas | Findings | Chains | Diretivas desconhecidas |
+| Target | Files parsed | Directives scanned | Findings | Chains | Unknown directives |
 |---|---|---|---|---|---|
-| nginx (`/etc/nginx`) | 100% (sem erros) | 107 | 4 | 0 | 106 |
-| apache (`/etc/apache2`) | 100% (sem erros) | 291 | 12 | 8 | 245 |
-| K8s (6 manifests) | 6/6 (100%) | 6–41 por ficheiro | 0 em todos | 0 | 5–27 por ficheiro |
+| nginx (`/etc/nginx`) | 100% (no errors) | 107 | 4 | 0 | 106 |
+| apache (`/etc/apache2`) | 100% (no errors) | 291 | 12 | 8 | 245 |
+| K8s (6 manifests) | 6/6 (100%) | 6–41 per file | 0 in all | 0 | 5–27 per file |
 
-Nenhum dos parses falhou (0 erros de sintaxe/leitura em qualquer dos
-ficheiros reais) — o parser nginx/apache/K8s é robusto a configuração real
-fora das nossas fixtures.
+None of the parses failed (0 syntax/read errors on any of the real files)
+— the nginx/apache/K8s parser is robust to real configuration outside our
+fixtures.
 
-**Leitura das diretivas desconhecidas — nginx/apache:** a maioria das
-"diretivas desconhecidas" não é configuração de segurança de todo — é
-metadata de tipos MIME:
+**Unknown-directive reading — nginx/apache:** most "unknown directives" are
+not security configuration at all — it's MIME-type metadata:
 
-- nginx: 88/106 (83%) vêm de `mime.types` (mapeamentos `application/pdf
-  pdf;`, etc.), 12 de `nginx.conf`, 6 de `sites-available/default`.
-- apache: 137/245 (56%) vêm de `mods-available/mime.conf`, seguido de
-  `autoindex.conf` (49), `setenvif.conf` (16), `apache2.conf` (11), e
-  restantes módulos (`mpm_event`, `deflate`, `status`, etc.) com poucas
-  entradas cada.
+- nginx: 88/106 (83%) come from `mime.types` (`application/pdf pdf;`
+  mappings, etc.), 12 from `nginx.conf`, 6 from
+  `sites-available/default`.
+- apache: 137/245 (56%) come from `mods-available/mime.conf`, followed by
+  `autoindex.conf` (49), `setenvif.conf` (16), `apache2.conf` (11), and
+  the remaining modules (`mpm_event`, `deflate`, `status`, etc.) with few
+  entries each.
 
-Excluindo os ficheiros de mapeamento MIME, a taxa "genuína" de diretivas
-desconhecidas cai para 18/107 (17%) em nginx e 108/291 (37%) em apache,
-concentrada em diretivas de módulos específicos fora do escopo curado da KB
-atual (18 regras nginx, 35 regras apache) — não em falhas de parsing. Isto é
-um resultado qualitativo relevante: o mecanismo de sinalização de diretivas
-desconhecidas (não pontuadas, mas reportadas) está a funcionar como
-desenhado, e a maior fonte de ruído (tabelas MIME) é facilmente filtrável se
-se quiser um sinal de generalização mais limpo no futuro.
+Excluding the MIME-mapping files, the "genuine" unknown-directive rate
+drops to 18/107 (17%) for nginx and 108/291 (37%) for apache, concentrated
+in specific-module directives outside the current curated KB's scope (18
+nginx rules, 35 apache rules) — not in parsing failures. This is a
+relevant qualitative result: the unknown-directive flagging mechanism (not
+scored, but reported) is working as designed, and the largest noise source
+(MIME tables) is easily filterable if a cleaner generalization signal is
+wanted in the future.
 
-**Leitura das diretivas desconhecidas — K8s:** a KB de kubernetes cobre 10
-diretivas curadas de segurança do `securityContext`
-(`privileged`, `runAsNonRoot`, `allowPrivilegeEscalation`,
-`readOnlyRootFilesystem`, `hostNetwork`, `hostPID`, `hostIPC`, `runAsUser`,
-`automountServiceAccountToken`, `add`). Todo o resto do schema K8s
-(`apiVersion`, `kind`, `containerPort`, `image`, `mountPath`, `name`, ...) é,
-por desenho, sinalizado como "desconhecido" — não é uma lacuna do parser,
-é o âmbito deliberadamente estreito da KB curada (consistente com o resto
-do plugin IaC, ver mapa §0). Os 6 manifests oficiais não geraram nenhum
-finding porque são exemplos de tutorial bem formados (sem `privileged: true`,
-sem `hostNetwork: true`, etc.) — um resultado limpo e plausível, não um
-sinal de falha de deteção (confirmado por inspeção manual do log de
-`nginx-secure-app.yaml`: 31 diretivas genuinamente escaneadas).
+**Unknown-directive reading — K8s:** the kubernetes KB covers 10 curated
+`securityContext` security directives (`privileged`, `runAsNonRoot`,
+`allowPrivilegeEscalation`, `readOnlyRootFilesystem`, `hostNetwork`,
+`hostPID`, `hostIPC`, `runAsUser`, `automountServiceAccountToken`, `add`).
+Everything else in the K8s schema (`apiVersion`, `kind`, `containerPort`,
+`image`, `mountPath`, `name`, ...) is, by design, flagged "unknown" — not a
+parser gap, it's the curated KB's deliberately narrow scope (consistent
+with the rest of the IaC plugin, see map §0). The 6 official manifests
+produced no findings because they are well-formed tutorial examples (no
+`privileged: true`, no `hostNetwork: true`, etc.) — a clean, plausible
+result, not a sign of detection failure (confirmed by manual inspection of
+`nginx-secure-app.yaml`'s log: 31 genuinely scanned directives).
 
-**Análise:** 100% dos ficheiros reais testados (nginx, apache, 6 manifests
-K8s) foram parseados sem erro — nenhuma falha de parsing em configuração
-que não escrevemos nós. O volume bruto de "diretivas desconhecidas" é
-dominado por dados não seguros (tabelas MIME), não por lacunas de
-cobertura; depois de filtrar isso, a taxa de diretivas fora do âmbito da KB
-é modesta e concentrada em módulos/campos específicos não cobertos —
-esperado para uma KB curada (por desenho, não exaustiva) e não indicativo
-de um problema de robustez do parser.
+**Analysis:** 100% of the real files tested (nginx, apache, 6 K8s
+manifests) parsed without error — no parsing failure on configuration we
+didn't write. The raw volume of "unknown directives" is dominated by
+non-security data (MIME tables), not by coverage gaps; after filtering
+that out, the rate of directives outside the KB's scope is modest and
+concentrated in specific uncovered modules/fields — expected for a curated
+KB (by design, not exhaustive) and not indicative of a parser robustness
+problem.
 
 ---
 
-## 6. Comparação com baselines (mesmo input, métricas lado a lado)
+## 6. Comparison against baselines (same input, metrics side by side)
 
 ```bash
 python -m scripts.baseline_compare --oscap
 ```
 
-### 6.1 Capacidades e resultados — ✅ (qualitativo + contagens)
+### 6.1 Capabilities and results — ✅ (qualitative + counts)
 
-| Métrica | CASPAR | Trivy | OpenSCAP |
+| Metric | CASPAR | Trivy | OpenSCAP |
 |---|---|---|---|
-| Findings em `azure_storage_vulnerable.tf` | 9 · score 8.5/10 | 13 · labels | n/a |
-| Findings em `Dockerfile.vulnerable` | 4 · score 9.0/10 | 5 · labels | n/a |
-| Ubuntu OS (controlos sobreponíveis) | 18 regras, score+narrativa | n/a | 24 fail/1 pass (binário) |
-| Tipo de veredicto | **score CCSS 0–10 reproduzível + narrativa** | severidade fixa | pass/fail |
-| Avalia | ficheiro de config | ficheiro | estado do sistema vivo |
-| Extensível a benchmark novo | minutos (LLM) | requer código Go/rego | escrever OVAL à mão |
+| Findings on `azure_storage_vulnerable.tf` | 9 · score 8.5/10 | 13 · labels | n/a |
+| Findings on `Dockerfile.vulnerable` | 4 · score 9.0/10 | 5 · labels | n/a |
+| Ubuntu OS (overlapping controls) | 18 rules, score+narrative | n/a | 24 fail/1 pass (binary) |
+| Verdict type | **reproducible 0–10 CCSS score + narrative** | fixed severity | pass/fail |
+| Evaluates | config file | file | live system state |
+| Extensible to a new benchmark | minutes (LLM) | requires Go/rego code | writing OVAL by hand |
 
-*Blind spots são bidirecionais:* o Trivy apanhou `https_traffic_only_enabled`
-que o build LLM mapeou pelo sinónimo `secure_transfer_required`; o CASPAR dá
-score e narrativa onde os outros dão um label fixo.
+*Blind spots are bidirectional:* Trivy caught `https_traffic_only_enabled`,
+which the LLM build mapped under the synonym `secure_transfer_required`;
+CASPAR gives a score and narrative where the others give a fixed label.
 
-### 6.2 Desempenho lado a lado — ✅ medido (WSL2 + Ubuntu nativo)
+### 6.2 Side-by-side performance — ✅ measured (WSL2 + native Ubuntu)
 
-Mesma máquina, mesmo input, mesmo protocolo do §4.1. Script:
-`scripts/perf_baseline.py` (reutiliza `scripts/perf_scan.py`, mesma disciplina
-N≥10/warm-up/mediana+p95, mesmos fixtures do `scripts/baseline_compare.py`
-usado no §6.1 — achados e desempenho medidos sobre exatamente o mesmo input).
+Same machine, same input, same protocol as §4.1. Script:
+`scripts/perf_baseline.py` (reuses `scripts/perf_scan.py`, same N≥10/
+warm-up/median+p95 discipline, same fixtures used by
+`scripts/baseline_compare.py` in §6.1 — findings and performance measured
+over exactly the same input).
 
 ```bash
 python -m scripts.perf_baseline --runs 10 --json > perf_baseline.json
 python -m scripts.perf_baseline --runs 10
 ```
 
-**Resultados WSL2 (N=10, 1 warm-up descartado):**
+**WSL2 results (N=10, 1 warm-up discarded):**
 
-| Input | Ferramenta | Latência mediana | Latência média±σ | p95 | CPU total | RAM pico | Energia (J, est.) |
+| Input | Tool | Median latency | Mean±σ latency | p95 | Total CPU | Peak RAM | Energy (J, est.) |
 |---|---|---|---|---|---|---|---|
 | azure_storage_vulnerable.tf | CASPAR | 0.150s | 0.152±0.016s | 0.175s | 0.110s | 27.0 MB | 1.65 |
 | azure_storage_vulnerable.tf | Trivy | 1.015s | 1.042±0.129s | 1.216s | 1.655s | 195.1 MB | 24.82 |
 | Dockerfile.vulnerable | CASPAR | 0.130s | 0.136±0.013s | 0.155s | 0.090s | 26.7 MB | 1.35 |
 | Dockerfile.vulnerable | Trivy | 0.890s | 0.893±0.026s | 0.935s | 1.465s | 198.4 MB | 21.98 |
-| — (live system eval, cis_level1_server) | OpenSCAP | 0.975s | 0.973±0.030s | 1.021s | 0.895s | 195.7 MB | — |
+| — (live-system eval, cis_level1_server) | OpenSCAP | 0.975s | 0.973±0.030s | 1.021s | 0.895s | 195.7 MB | — |
 
-**Resultados Ubuntu nativo (N=10, 1 warm-up descartado, 2026-08-01):**
+**Native Ubuntu results (N=10, 1 warm-up discarded, 2026-08-01):**
 
-| Input | Ferramenta | Latência mediana | Latência média±σ | p95 | CPU total | RAM pico | Energia (J, est.) |
+| Input | Tool | Median latency | Mean±σ latency | p95 | Total CPU | Peak RAM | Energy (J, est.) |
 |---|---|---|---|---|---|---|---|
 | azure_storage_vulnerable.tf | CASPAR | 0.100s | 0.115±0.042s | 0.185s | 0.080s | 24.8 MB | 1.20 |
 | azure_storage_vulnerable.tf | Trivy | 1.020s | 3.927±9.196s | 17.04s | 1.350s | 202.1 MB | 20.25 |
 | Dockerfile.vulnerable | CASPAR | 0.090s | 0.094±0.005s | 0.100s | 0.080s | 24.4 MB | 1.20 |
 | Dockerfile.vulnerable | Trivy | 1.090s | 8.784±24.376s | 43.49s | 1.440s | 203.4 MB | 21.60 |
-| — (live system eval, cis_level1_server) | OpenSCAP | 45.99s | 46.366±2.334s | 49.94s | 45.355s | 199.4 MB | 680.32 |
+| — (live-system eval, cis_level1_server) | OpenSCAP | 45.99s | 46.366±2.334s | 49.94s | 45.355s | 199.4 MB | 680.32 |
 
-> Nota de equidade: o Trivy é um binário Go, o CASPAR é Python — a
-> comparação de recursos mede as *implementações*, não as *metodologias*.
-> **OpenSCAP avalia o sistema vivo, não um ficheiro** (§6.1 "Avalia: estado
-> do sistema vivo") — não é comparável ficheiro-a-ficheiro com CASPAR/Trivy;
-> reportado à parte, N=10 mas sem par de input comum.
+> Fairness note: Trivy is a Go binary, CASPAR is Python — the resource
+> comparison measures the *implementations*, not the *methodologies*.
+> **OpenSCAP evaluates the live system, not a file** (§6.1 "Evaluates:
+> live system state") — it's not comparable file-to-file with
+> CASPAR/Trivy; reported separately, N=10 but with no common input pair.
 
-**Leitura (WSL2):** CASPAR é **6-8× mais rápido em wall time** e usa **~7×
-menos RAM pico** que o Trivy nos mesmos dois ficheiros, apesar de ser Python
-vs Go — consistente com CASPAR fazer um lookup indexado num SQLite pequeno
-(§4.3: BD abre em ~1ms) contra o binário Trivy carregar as suas policies/
-regras embutidas a cada invocação. CPU total do Trivy (~1.5s) é bem acima do
-seu próprio wall time (~0.9-1.0s) — `Percent of CPU this job got: ~170%`
-confirma paralelismo interno (múltiplas goroutines), o que reduz o wall time
-à custa de mais CPU agregado; o CASPAR não paraleliza (CPU total < wall
-time). Energia estimada (TDP×CPU-time) segue a mesma proporção: ~15-18×
-menos para CASPAR.
+**Reading (WSL2):** CASPAR is **6–8× faster in wall time** and uses **~7×
+less peak RAM** than Trivy on the same two files, despite being Python vs
+Go — consistent with CASPAR doing an indexed lookup on a small SQLite DB
+(§4.3: DB opens in ~1ms) against the Trivy binary loading its embedded
+policies/rules on every invocation. Trivy's total CPU (~1.5s) is well
+above its own wall time (~0.9–1.0s) — `Percent of CPU this job got: ~170%`
+confirms internal parallelism (multiple goroutines), which reduces wall
+time at the cost of more aggregate CPU; CASPAR doesn't parallelize (total
+CPU < wall time). Estimated energy (TDP×CPU-time) follows the same ratio:
+~15–18× less for CASPAR.
 
-**Leitura (Ubuntu nativo):** a mediana confirma a mesma ordem de grandeza da
-WSL2 para CASPAR vs Trivy (CASPAR ~10× mais rápido em mediana, RAM pico ~8×
-menor) — a conclusão qualitativa replica-se. Duas diferenças relevantes face
-à WSL2, ambas explicadas por causas identificáveis, não por instabilidade do
-CASPAR:
+**Reading (native Ubuntu):** the median confirms the same order of
+magnitude as WSL2 for CASPAR vs Trivy (CASPAR ~10× faster in median, peak
+RAM ~8× lower) — the qualitative conclusion replicates. Two relevant
+differences from WSL2, both explained by identifiable causes, not by
+CASPAR instability:
 
-1. **Trivy tem outliers extremos** (média 3.9-8.8s vs. mediana 1.0-1.1s,
-   p95 até 43.5s, stdev maior que a própria média) — o comando
-   (`trivy config -f json --quiet <target>`) não usa `--offline-scan`, logo
-   pelo menos uma das 10 corridas por fixture tentou contactar a rede para
-   atualizar a base de vulnerabilidades embutida; a mediana (não afetada
-   por outliers) continua o número mais fiável e está alinhada com a WSL2.
-   CASPAR não tem este problema — nenhuma chamada de rede no caminho do
-   scan (offline por desenho, ver §3.1).
-2. **OpenSCAP é ~47× mais lento nesta VM** (46.0s vs 0.975s mediana na
-   WSL2), apesar de avaliar o mesmo perfil (`cis_level1_server`) sobre o
-   mesmo datastream (`ssg-ubuntu2204-ds.xml`, obtido diretamente do release
-   oficial `ComplianceAsCode/content` porque o pacote `ssg-debderived` do
-   apt não está disponível para Ubuntu 22.04 "jammy", só a partir de 24.04
-   "noble" — ver nota de proveniência abaixo). A VM tem 3.9 GB RAM vs 15.8
-   GB da WSL2, o que pode explicar parte da diferença (menos cache de
-   página do SO disponível para as ~1000+ regras OVAL do datastream
-   completo), mas a magnitude (quase duas ordens de grandeza) não está
-   totalmente explicada pela RAM sozinha — não investigámos mais fundo
-   porque o OpenSCAP é a ferramenta de comparação, não o CASPAR, e o ponto
-   central (CASPAR não faz avaliação de sistema vivo, logo não paga este
-   custo de forma alguma) mantém-se válido em qualquer das duas máquinas.
+1. **Trivy has extreme outliers** (mean 3.9–8.8s vs. median 1.0–1.1s, p95
+   up to 43.5s, stdev larger than the mean itself) — the command (`trivy
+   config -f json --quiet <target>`) doesn't use `--offline-scan`, so at
+   least one of the 10 runs per fixture tried to reach the network to
+   update its embedded vulnerability database; the median (unaffected by
+   outliers) remains the more reliable number and aligns with WSL2.
+   CASPAR has no such issue — no network calls in the scan path (offline
+   by design, see §3.1).
+2. **OpenSCAP is ~47× slower on this VM** (46.0s vs 0.975s median on
+   WSL2), despite evaluating the same profile (`cis_level1_server`) over
+   the same datastream (`ssg-ubuntu2204-ds.xml`, obtained directly from
+   the official `ComplianceAsCode/content` release because the apt
+   `ssg-debderived` package isn't available for Ubuntu 22.04 "jammy," only
+   from 24.04 "noble" onward — see provenance note below). The VM has
+   3.9 GB RAM vs WSL2's 15.8 GB, which may explain part of the difference
+   (less OS page cache available for the datastream's 1000+ OVAL rules),
+   but the magnitude (almost two orders of magnitude) isn't fully
+   explained by RAM alone — we didn't dig deeper because OpenSCAP is the
+   comparison tool, not CASPAR, and the central point (CASPAR doesn't do
+   live-system evaluation, so it never pays this cost at all) holds on
+   either machine.
 
-> **Nota de proveniência do datastream OpenSCAP:** `ssg-debderived`/
-> `ssg-base` (o pacote apt usado no §6.1/§6.2 original em WSL2) só está
-> disponível nos repositórios `noble` (Ubuntu 24.04); no Ubuntu 22.04
-> "jammy" genuíno (a VM de validação) esse pacote não existe via apt. Para
-> obter o mesmo datastream (`ssg-ubuntu2204-ds.xml`) baixámos diretamente o
-> release oficial `scap-security-guide-0.1.81.tar.gz` de
-> `github.com/ComplianceAsCode/content/releases` e colocámos o `.xml` em
-> `/usr/share/xml/scap/ssg/content/` — mesmo conteúdo, fonte diferente da
-> distribuição via apt.
+> **OpenSCAP datastream provenance note:** `ssg-debderived`/`ssg-base`
+> (the apt package used in the original §6.1/§6.2 on WSL2) is only
+> available in the `noble` (Ubuntu 24.04) repositories; on genuine Ubuntu
+> 22.04 "jammy" (the validation VM) that package doesn't exist via apt. To
+> get the same datastream (`ssg-ubuntu2204-ds.xml`) we downloaded the
+> official `scap-security-guide-0.1.81.tar.gz` release directly from
+> `github.com/ComplianceAsCode/content/releases` and placed the `.xml` in
+> `/usr/share/xml/scap/ssg/content/` — same content, different source from
+> the apt distribution.
 
-**Nota de fiabilidade da medição**: o Trivy falhou o parsing de
-`/usr/bin/time -v` em ~1/20 corridas no ambiente WSL2 (causa não
-identificada — não reproduzível isoladamente, resolvido com retry
-automático em `run_once_trivy`); não afeta CASPAR nem OpenSCAP, e as
-corridas com falha foram descartadas e repetidas, não incluídas nestes
-números. Não se repetiu no Ubuntu nativo.
+**Measurement reliability note**: Trivy failed `/usr/bin/time -v` parsing
+on ~1/20 runs in the WSL2 environment (cause not identified — not
+reproducible in isolation, resolved with automatic retry in
+`run_once_trivy`); doesn't affect CASPAR or OpenSCAP, and the failed runs
+were discarded and repeated, not included in these numbers. Didn't recur
+on native Ubuntu.
 
 ---
 
-## 7. Tradeoffs (o que se ganha ↔ o que se paga)
+## 7. Tradeoffs (what you gain ↔ what you pay)
 
-| Decisão de desenho | Ganho | Custo | Evidência |
+| Design decision | Gain | Cost | Evidence |
 |---|---|---|---|
-| LLM só no **build-time**, nunca no scan | scan determinístico, offline, rápido, auditável | extração pode falhar sinónimos (caso `https_traffic_only_enabled`); cobertura congelada até rebuild | §3.1, §6.1 |
-| Score CCSS + narrativa vs pass/fail | priorização fina, explicabilidade, reprodutível por manifesto | exige submétricas corretas → precisa da validação §1.2; mais caro de construir que um label | §1.1–1.2 |
-| Avaliar **ficheiro** e não sistema vivo | reproduzível, funciona em CI/CD e pré-deploy, sem agente | não vê estado runtime (permissões, módulos carregados) — domínio do OpenSCAP, fora de scope **por design** | §6.1 |
-| Extração LLM vs regras curadas | minutos vs dias para um target novo | não-determinístico, custo de tokens, exige gate MAE + revisão | §3.2, §4.2 |
-| RAG "ingerir uma vez, consultar sempre" | overhead por scan ≈ 0 com L3 off | custo de disco por manual; conhecimento desatualiza até re-ingestão | §4.3 |
-| Camada 3 (LLM) **opt-in** | default 100% determinístico | diretivas desconhecidas ficam sem avaliação por omissão | §2.4 |
-| Fator de amplificação por-chain curado | captura risco composto que scanners atómicos ignoram | heurística sem validação empírica da gama (declarado) | §1.4 |
-| Modelo temporal da norma, com GRL resolvido conservadoramente para `None` | segue a eq. 3 do §3.2.2 exactamente; score temporal move-se nos dois sentidos; replicação 42/42 | a avaliação sobre ficheiro não observa remediação aplicada, logo só o GEL varia na prática — a coluna `grl` fica como metadado do relatório | §1.0 |
-| Python + SQLite | extensível, legível, zero infra | mais lento e pesado que um binário Go (Trivy) | §6.2 |
+| LLM only at **build-time**, never during the scan | deterministic, offline, fast, auditable scan | extraction may miss synonyms (the `https_traffic_only_enabled` case); coverage frozen until rebuild | §3.1, §6.1 |
+| CCSS score + narrative vs pass/fail | fine-grained prioritization, explainability, reproducible via manifest | requires correct submetrics → needs the §1.2 validation; more expensive to build than a label | §1.1–1.2 |
+| Evaluating a **file**, not a live system | reproducible, works in CI/CD and pre-deploy, no agent | doesn't see runtime state (permissions, loaded modules) — OpenSCAP's domain, out of scope **by design** | §6.1 |
+| LLM extraction vs curated rules | minutes vs days for a new target | non-deterministic, token cost, requires an MAE gate + review | §3.2, §4.2 |
+| RAG "ingest once, query always" | per-scan overhead ≈ 0 with L3 off | disk cost per manual; knowledge goes stale until re-ingestion | §4.3 |
+| Layer 3 (LLM) **opt-in** | 100% deterministic by default | unknown directives go unassessed by default | §2.4 |
+| Curated per-chain amplification factor | captures compound risk atomic scanners ignore | heuristic with no empirical validation of the range (declared) | §1.4 |
+| Standard's temporal model, with GRL conservatively resolved to `None` | follows eq. 3 of §3.2.2 exactly; temporal score moves in both directions; 42/42 replication | file-based assessment doesn't observe applied remediation, so only GEL varies in practice — the `grl` column stays as report metadata | §1.0 |
+| Python + SQLite | extensible, readable, zero infra | slower and heavier than a Go binary (Trivy) | §6.2 |
 
-Cada linha desta tabela deve aparecer na dissertação com o número que a
-sustenta — um tradeoff sem medição é uma opinião.
+Every row in this table should appear in the dissertation with the number
+that backs it — a tradeoff without a measurement is an opinion.
 
 ---
 
-## 8. Métricas estatísticas — referência rápida
+## 8. Statistical metrics — quick reference
 
-| Métrica | Fórmula / método | Onde se usa |
+| Metric | Formula / method | Where used |
 |---|---|---|
-| Taxa de mismatch (MAE categórico) | mismatched / scored | §1.1 |
-| MAE numérico | mean(\|score − referência\|) | §1.2 (sensibilidade) |
+| Mismatch rate (categorical MAE) | mismatched / scored | §1.1 |
+| Numeric MAE | mean(\|score − reference\|) | §1.2 (sensitivity) |
 | Recall | TP / (TP+FN) | §2.1 |
 | Precision · F1 | TP/(TP+FP) · 2PR/(P+R) | §2.2 |
-| IC de proporções | Wilson 95% (não normal — amostras pequenas) | §1.1, §2 |
-| κ de Cohen | concordância corrigida pelo acaso | §1.2 (submétricas, inter-anotador) |
-| Spearman ρ / Kendall τ | correlação de rankings | §1.3 |
-| Jaccard | \|A∩B\|/\|A∪B\| | §3.2 (builds LLM) |
-| Mediana · p95 · média±σ | sobre N≥10 corridas, warm-up descartado | §4 |
-| Bootstrap (1000×) | IC de κ e de médias | §1.2, §4 |
-| Fit da curva de escala | regressão latência vs tamanho (reportar R²) | §5.1 |
-| Teste de Mann-Whitney U | comparar distribuições de latência CASPAR vs Trivy | §6.2 |
+| Proportion CI | Wilson 95% (not normal — small samples) | §1.1, §2 |
+| Cohen's κ | chance-corrected agreement | §1.2 (submetrics, inter-annotator) |
+| Spearman ρ / Kendall τ | ranking correlation | §1.3 |
+| Jaccard | \|A∩B\|/\|A∪B\| | §3.2 (LLM builds) |
+| Median · p95 · mean±σ | over N≥10 runs, warm-up discarded | §4 |
+| Bootstrap (1000×) | CI for κ and for means | §1.2, §4 |
+| Scaling-curve fit | latency vs. size regression (report R²) | §5.1 |
+| Mann–Whitney U test | comparing CASPAR vs Trivy latency distributions | §6.2 |
 
-**Regras de reporte:** nunca uma média sem dispersão; nunca uma proporção sem
-N e IC; nunca uma comparação de tempos sem a máquina e o nº de corridas.
+**Reporting rules:** never a mean without dispersion; never a proportion
+without N and a CI; never a timing comparison without the machine and the
+number of runs.
 
 ---
 
-## 9. Ordem de execução sugerida
+## 9. Suggested execution order
 
 ```bash
-# já implementado (correr primeiro — são os números-âncora)
+# already implemented (run first — these are the anchor numbers)
 python3 -m pytest tests/ -q                   # 823 passed, 1 skipped
 python -m scripts.functional_check            # 13/13
 python -m scripts.evaluate                    # KB · MAE 0% · recall 100% · precision/F1 100%
 python -m scripts.baseline_compare --oscap    # Trivy + OpenSCAP
 
-# já medido nesta sessão (WSL2 + Ubuntu nativo, 2026-08-01, para §4.1/§6.2)
-python -m scripts.perf_scan --runs 10          # §4.1 latência/CPU/RAM/energia do scan
-python -m scripts.perf_baseline --runs 10      # §6.2 idem para Trivy/OpenSCAP
-# §4.2 custo de extensão medido via `plugin add` local (stigviewer.com passou a
-# exigir auth — ver [[caspar-benchmark-fetch-sources]]; plugin fetch indisponível)
-# §1.2 concordância por submétrica: anotador-LLM (eu), N=35 (apache-httpd
-# completo), sem segundo anotador humano — ver nota de metodologia em §1.2.
-# Achado mais acionável: GEL constante (=Low) nas 35 regras deste target,
-# candidato a investigação de causa raiz no build_apache antes da defesa.
-# §5.1 escalabilidade sintética (nginx, N=10/100/1000/5000 server blocks):
-# fit N>=100 dá t~=0.0148*N^0.58 (R²=0.92, sublinear). Limiar interativo
-# (2s) ~N=4700. Encontrado e corrigido um bug real de performance: o
-# resolvedor de nº de linha em parser.py (_LineTracker.line_of) era
-# O(diretivas x linhas) = O(N²); N=5000 caiu de 166.294s -> 2.520s (~66x)
-# apos indexar por diretiva + consumo em deque. 647/647 testes continuam a
-# passar. Ver §5.1 para a análise completa.
-# §5.2 KB crescente (514->1000->5000 regras via targets fantasma): +38%
-# latência mediana (0.130s->0.180s), +12MB RAM, findings idênticos (9/9/9)
-# — lookup indexado por (target_name, directive), sem sinal de degradação.
-# §5.3 diversidade real (/etc/nginx, /etc/apache2 stock Ubuntu + 6 manifests
-# K8s oficiais kubernetes/website): 100% parse sem erros. "Diretivas
-# desconhecidas" dominadas por tabelas MIME (não são config de segurança);
-# taxa genuína fora do âmbito da KB é modesta e concentrada em módulos
-# específicos — comportamento esperado de uma KB curada, não exaustiva.
-# §4.3 ingestão manual RAG (`plugin manual`): N=3, mediana 0.12s wall,
-# dominado por I/O+extração pdftotext, não LLM. Build do índice TF-IDF
-# (BenchmarkIndex, N=5): mediana 13.4ms sobre um .md de ~2000 linhas —
-# overhead "por scan" da RAG desprezável, ordens de grandeza abaixo do
-# build de plugin novo (§4.2, ~1h46min, dominado por LLM).
+# already measured in this session (WSL2 + native Ubuntu, 2026-08-01, for §4.1/§6.2)
+python -m scripts.perf_scan --runs 10          # §4.1 scan latency/CPU/RAM/energy
+python -m scripts.perf_baseline --runs 10      # §6.2 same for Trivy/OpenSCAP
+# §4.2 extension cost measured via local `plugin add` (stigviewer.com now
+# requires auth — see [[caspar-benchmark-fetch-sources]]; plugin fetch unavailable)
+# §1.2 per-submetric agreement: LLM-annotator (me), N=35 (full apache-httpd),
+# no second human annotator — see methodology note in §1.2.
+# Most actionable finding: constant GEL (=Low) across all 35 rules of this
+# target, a candidate for root-cause investigation in build_apache before the defense.
+# §5.1 synthetic scalability (nginx, N=10/100/1000/5000 server blocks):
+# fit for N>=100 gives t~=0.0148*N^0.58 (R²=0.92, sublinear). Interactive
+# threshold (2s) ~N=4700. Found and fixed a real performance bug: the
+# line-number resolver in parser.py (_LineTracker.line_of) was
+# O(directives x lines) = O(N²); N=5000 dropped from 166.294s -> 2.520s (~66x)
+# after indexing by directive + deque-based consumption. 647/647 tests still
+# pass. See §5.1 for the full analysis.
+# §5.2 growing KB (514->1000->5000 rules via ghost targets): +38%
+# median latency (0.130s->0.180s), +12MB RAM, identical findings (9/9/9)
+# — lookup indexed by (target_name, directive), no sign of degradation.
+# §5.3 real-world diversity (/etc/nginx, /etc/apache2 stock Ubuntu + 6 official
+# K8s manifests from kubernetes/website): 100% parsed without error. "Unknown
+# directives" dominated by MIME tables (not security config); the genuine
+# rate outside the KB's scope is modest and concentrated in specific
+# modules — expected behavior for a curated, non-exhaustive KB.
+# §4.3 manual RAG ingestion (`plugin manual`): N=3, median 0.12s wall,
+# dominated by I/O+pdftotext extraction, not LLM. TF-IDF index build
+# (BenchmarkIndex, N=5): median 13.4ms over a ~2000-line .md — RAG's
+# "per-scan" overhead is negligible, orders of magnitude below building a
+# new plugin (§4.2, ~1h46min, dominated by the LLM).
 
-# por implementar/medir (por ordem de valor para a tese)
-# 1. §4.1/§6.2 repetidos em Ubuntu nativo (2026-08-01, VM Ubuntu 22.04.5 LTS
-#    jammy genuíno, mesmo CPU físico i7-12700H, 3.9GB RAM atribuídos): mesma
-#    conclusão qualitativa do WSL2 (CASPAR mais rápido e mais leve; latência
-#    do scan independente do tamanho do input), confirmando que não é
-#    artefacto do WSL2. Ver §4.1/§6.2 para tabelas e análise completas.
-#    §4.2 (o próprio custo de build LLM, N=1) NÃO foi repetido nesta VM —
-#    fica pendente, distinto de §3.2 abaixo.
-# (§3.2 — estabilidade do build LLM, 5 builds — intencionalmente NÃO medido
-#  nesta ronda, por decisão explícita: custo ~9h considerado desproporcional
-#  para o ganho marginal face a §4.2 (N=1) já reportado; cobre também a
-#  repetição de §4.2 em Ubuntu nativo, que ficaria condicionada ao mesmo custo)
-# (opcional, reforça §1.2) segundo anotador humano real para apache-httpd,
-#    ou repetir §1.2 noutro target para testar se GEL=L constante generaliza
+# still to implement/measure (in order of value for the thesis)
+# 1. §4.1/§6.2 repeated on native Ubuntu (2026-08-01, genuine Ubuntu 22.04.5 LTS
+#    jammy VM, same physical CPU i7-12700H, 3.9GB RAM allocated): same
+#    qualitative conclusion as WSL2 (CASPAR faster and lighter; scan latency
+#    independent of input size), confirming it's not a WSL2 artifact.
+#    See §4.1/§6.2 for the full tables and analysis.
+#    §4.2 (the LLM build cost itself, N=1) was NOT repeated on this VM —
+#    remains pending, distinct from §3.2 below.
+# (§3.2 — LLM build stability, 5 builds — intentionally NOT measured
+#  in this round, by explicit decision: ~9h cost considered disproportionate
+#  to the marginal gain over the already-reported §4.2 (N=1); this would also
+#  cover repeating §4.2 on native Ubuntu, which would carry the same cost)
+# (optional, strengthens §1.2) a real second human annotator for apache-httpd,
+#    or repeat §1.2 on another target to test whether constant GEL=L generalizes
 ```
 
 ---
 
-*Documento de apoio à secção de avaliação da dissertação (metodologia CVM /
-ferramenta CASPAR). Resultados funcionais/correção ✅ obtidos em Ubuntu 22.04
-real, 2026-07-09; resultados de desempenho §4.1/§6.2 repetidos em Ubuntu 22.04
-nativo (VM separada), 2026-08-01 — ver secções respetivas para a máquina
-exata de cada medição.*
+*Supporting document for the dissertation's evaluation section (CVM
+methodology / CASPAR tool). Functional/correctness results ✅ obtained on
+real Ubuntu 22.04, 2026-07-09; performance results §4.1/§6.2 repeated on
+native Ubuntu 22.04 (separate VM), 2026-08-01 — see the respective sections
+for the exact machine of each measurement.*

@@ -1,59 +1,60 @@
-# Guia de teste completo — CVM/CASPAR
+# Complete testing guide — CVM/CASPAR
 
-> **Estado: Agosto de 2026, anterior ao release 1.0.0 (`542286d`, 2026-08-12) e ao
-> alinhamento dos coeficientes GEL/GRL com o NISTIR 7502 §3.2.2 (`ec42921`,
-> 2026-09-12).** A arquitectura e os comandos mantêm-se válidos; números soltos
-> — contagens de regras, de testes, portas, digests da base — podem estar
-> desactualizados face ao que a dissertação publica. A referência executável
-> actual é [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
-> que confere os dez pares do corpus contra os valores publicados. Cabeçalho
-> acrescentado a 2026-11-15.
+> **Status: August 2026, prior to release 1.0.0 (`542286d`, 2026-08-12) and the
+> alignment of the GEL/GRL coefficients with NISTIR 7502 §3.2.2 (`ec42921`,
+> 2026-09-12).** The architecture and commands remain valid; standalone
+> numbers — rule counts, test counts, ports, DB digests — may be outdated
+> relative to what the dissertation publishes. The current executable
+> reference is [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
+> which checks the ten corpus pairs against the published values. Header
+> added 2026-11-15.
 
-Este guia percorre **toda** a plataforma: serviços reais instalados, os 20
-comandos do CLI, a API REST e a consola de gestão Web. Serve dois propósitos:
-validar uma instalação e produzir evidência reproduzível para a dissertação.
+This guide walks through the **entire** platform: real installed services, the
+20 CLI commands, the REST API, and the Web management console. It serves two
+purposes: validating an installation and producing reproducible evidence for
+the dissertation.
 
-Ao contrário do [INSTALL.md](../INSTALL.md), que é o percurso mínimo até ao
-primeiro scan, aqui assume-se que a instalação já funciona.
+Unlike [INSTALL.md](../INSTALL.md), which is the minimal path to the first
+scan, here the installation is assumed to already work.
 
-> **Regista o que corre mal.** Cada divergência entre o que este guia promete e
-> o que a tua máquina faz é um resultado, não um contratempo. A validação em
-> ambientes limpos já expôs sete problemas que a máquina de desenvolvimento
-> nunca mostraria.
+> **Record what goes wrong.** Every divergence between what this guide
+> promises and what your machine does is a result, not a setback. Validation
+> on clean environments has already exposed seven issues the development
+> machine would never show.
 
-**Antes de começar**, confirma qual instalação estás a testar:
+**Before starting**, confirm which installation you're testing:
 
 ```bash
-which caspar          # .venv/bin/caspar (pip) ou ~/.local/bin/caspar (Docker)
-caspar targets        # tem de listar 12 alvos
+which caspar          # .venv/bin/caspar (pip) or ~/.local/bin/caspar (Docker)
+caspar targets        # must list 12 targets
 ```
 
-Cada scan imprime no fim uma linha `reproducible: … kb sha256:…`. **Anota-a.**
-É o que permite comparar resultados entre máquinas: scores só são comparáveis
-entre bases de conhecimento idênticas.
+Every scan prints a `reproducible: … kb sha256:…` line at the end. **Write it
+down.** It's what lets you compare results across machines: scores are only
+comparable between identical knowledge bases.
 
 ---
 
-## Parte 1 — Preparar serviços reais
+## Part 1 — Setting up real services
 
-O modo ficheiro (`caspar scan f.conf`) exercita o parser e o motor de scoring.
-O modo `--live` exercita muito mais: descoberta do serviço instalado,
-localização da configuração, detecção da versão em execução e cruzamento com
-CVEs e exploits conhecidos. É a diferença entre avaliar um ficheiro e avaliar
-um sistema.
+File mode (`caspar scan f.conf`) exercises the parser and the scoring engine.
+`--live` mode exercises much more: discovering the installed service,
+locating its configuration, detecting the running version, and cross-
+referencing it against known CVEs and exploits. It's the difference between
+evaluating a file and evaluating a system.
 
-### 1.1 Instalar Apache e NGINX
+### 1.1 Install Apache and NGINX
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y apache2 nginx
 ```
 
-**Os dois disputam a porta 80 e não podem estar activos ao mesmo tempo.** Quem
-arrancar primeiro fica com ela; o outro falha o arranque.
+**Both compete for port 80 and cannot be active at the same time.** Whichever
+starts first keeps it; the other fails to start.
 
-**Faz isto agora, antes de qualquer teste** — passa o NGINX para a porta 8080,
-de modo a que os dois possam correr em simultâneo:
+**Do this now, before any test** — move NGINX to port 8080, so both can run
+at the same time:
 
 ```bash
 sudo sed -i 's/listen 80 default_server;/listen 8080 default_server;/; s/listen \[::\]:80 default_server;/listen [::]:8080 default_server;/' \
@@ -61,92 +62,95 @@ sudo sed -i 's/listen 80 default_server;/listen 8080 default_server;/; s/listen 
 sudo nginx -t && sudo systemctl restart nginx
 sudo systemctl start apache2
 
-systemctl is-active apache2 nginx     # tem de dizer "active" duas vezes
-sudo ss -lptn 'sport = :80'           # só apache2 aqui
+systemctl is-active apache2 nginx     # must say "active" twice
+sudo ss -lptn 'sport = :80'           # only apache2 here
 ```
 
-Não é só conveniência. O `systemctl stop nginx` resolve até ao reboot seguinte:
-ambos vêm com arranque automático, o nginx costuma ganhar a corrida, e o Apache
-fica em baixo outra vez — mas os scans `--live` continuam a produzir números
-plausíveis a ler o disco (§1.3), pelo que a falha passa despercebida e o `watch`
-nunca vê o serviço a mudar. Foi isto que aconteceu numa das VMs de validação,
-duas vezes.
+This isn't just convenience. `systemctl stop nginx` only holds until the next
+reboot: both come with automatic startup, nginx usually wins the race, and
+Apache ends up down again — but `--live` scans keep producing plausible
+numbers by reading the disk (§1.3), so the failure goes unnoticed and `watch`
+never sees the service change. This is exactly what happened on one of the
+validation VMs, twice.
 
-Se preferires mesmo assim alternar em vez de mudar a porta, o preço é confirmar
-o estado antes de **cada** scan:
+If you'd still rather toggle between them instead of changing the port, the
+price is confirming the state before **each** scan:
 
 ```bash
-sudo systemctl stop nginx && sudo systemctl start apache2   # testes ao Apache
-sudo systemctl stop apache2 && sudo systemctl start nginx   # testes ao NGINX
+sudo systemctl stop nginx && sudo systemctl start apache2   # Apache tests
+sudo systemctl stop apache2 && sudo systemctl start nginx   # NGINX tests
 ```
 
-**Confirma sempre antes de cada scan `--live`:**
+**Always confirm before each `--live` scan:**
 
 ```bash
-systemctl is-active apache2      # tem de dizer "active"
+systemctl is-active apache2      # must say "active"
 ```
 
-> **Porque é que isto não é um detalhe.** Com o serviço parado, o
-> `caspar scan --live apache2` não falha nem avisa: recai na leitura da
-> configuração em disco e devolve um score plausível. Os números saem
-> comparáveis, mas não medem o que julgas — e a distinção ficheiro-vs-serviço é
-> precisamente uma das propriedades em avaliação. Ver §1.3.
+> **Why this isn't a minor detail.** With the service stopped,
+> `caspar scan --live apache2` doesn't fail or warn: it falls back to reading
+> the on-disk configuration and returns a plausible score. The numbers come
+> out comparable, but don't measure what you think — and the
+> file-vs-service distinction is precisely one of the properties under
+> evaluation. See §1.3.
 
-Confirma as versões — são elas que o CASPAR cruza com CVEs:
+Confirm the versions — these are what CASPAR cross-references against CVEs:
 
 ```bash
 apache2 -v
 nginx -v
 ```
 
-### 1.2 Estado inicial: quanto vale uma instalação por omissão?
+### 1.2 Initial state: how much is a default install worth?
 
-Antes de degradar seja o que for, mede o ponto de partida. Este número é
-interessante por si só: mostra o que uma instalação Debian/Ubuntu típica traz.
+Before degrading anything, measure the starting point. This number is
+interesting on its own: it shows what a typical Debian/Ubuntu install brings.
 
 ```bash
 caspar scan --live apache2
 ```
 
-Anota o score. Uma instalação por omissão do Ubuntu não é uma configuração
-endurecida, mas também não é o pior caso — espera um valor intermédio.
+Note the score. A default Ubuntu install isn't a hardened configuration, but
+it isn't the worst case either — expect an intermediate value.
 
-### 1.3 O que o `--live` observa (e o que não observa)
+### 1.3 What `--live` observes (and what it doesn't)
 
-Vale a pena ter isto claro antes de interpretar qualquer resultado, porque
-define o alcance das conclusões que podes tirar.
+Worth getting this straight before interpreting any result, because it
+defines the scope of the conclusions you can draw.
 
-O `--live` **descobre o serviço instalado**: localiza o binário, pergunta-lhe a
-configuração efectiva (no Apache via `apache2ctl -V`, que devolve o `ServerRoot`
-real mesmo que não seja o do pacote), detecta a versão em execução e cruza-a com
-CVEs e exploits conhecidos. Nada disto é observável a partir de um ficheiro
-solto, e é a diferença que justifica o modo.
+`--live` **discovers the installed service**: locates the binary, asks it for
+its effective configuration (on Apache via `apache2ctl -V`, which returns the
+real `ServerRoot` even if it isn't the package's), detects the running
+version, and cross-references it against known CVEs and exploits. None of
+this is observable from a standalone file, and that difference is what
+justifies the mode.
 
-O que **não** faz é verificar se o serviço está a correr — `resolve_live_service`
-em `config_assessment/core/input_resolver.py` não consulta o `systemctl`. Um
-scan a um Apache parado corre até ao fim e devolve um score normal, identificando
-o modo como `installed service`, que é literalmente verdade: o serviço está
-instalado. Verificado: com o `apache2` em estado `failed`, o
-`caspar scan --live apache2` devolveu `7.1/10` sem qualquer aviso.
+What it **doesn't** do is check whether the service is running —
+`resolve_live_service` in `config_assessment/core/input_resolver.py` doesn't
+consult `systemctl`. A scan against a stopped Apache runs to completion and
+returns a normal score, labeling the mode as `installed service`, which is
+literally true: the service is installed. Verified: with `apache2` in
+`failed` state, `caspar scan --live apache2` returned `7.1/10` with no
+warning at all.
 
-A consequência prática é a da §1.1 — confirma o `systemctl is-active` antes de
-cada scan `--live`, senão arriscas-te a comparar medições que julgas serem de
-serviço em execução e são de configuração em disco.
+The practical consequence is the one from §1.1 — confirm `systemctl
+is-active` before each `--live` scan, or you risk comparing measurements you
+think are of a running service when they're actually of on-disk
+configuration.
 
-A consequência conceptual interessa mais: **a configuração ser válida e o
-serviço estar a correr são propriedades independentes**, e o CASPAR avalia a
-primeira. Um caso concreto surgiu durante a preparação deste guia — uma
-degradação deliberada com `SSLProtocol +SSLv3` produziu configuração que o
-OpenSSL 3.0 do Ubuntu 22.04 recusa carregar (`SSLv3 not supported by this
-version of OpenSSL`): o Apache não arrancava, mas a configuração continuava a
-ser avaliável e a pontuar. Note-se ainda que `apache2ctl configtest` devolver
-`Syntax OK` também não garante arranque — a validação de cifras só acontece na
-inicialização real do módulo SSL.
+The conceptual consequence matters more: **configuration being valid and the
+service being running are independent properties**, and CASPAR evaluates the
+first. A concrete case came up while preparing this guide — a deliberate
+degradation with `SSLProtocol +SSLv3` produced configuration that Ubuntu
+22.04's OpenSSL 3.0 refuses to load (`SSLv3 not supported by this version of
+OpenSSL`): Apache wouldn't start, but the configuration remained assessable
+and scoreable. Note also that `apache2ctl configtest` returning `Syntax OK`
+doesn't guarantee startup either — cipher validation only happens when the
+SSL module actually initializes.
 
-### 1.4 Introduzir vulnerabilidades de forma controlada
+### 1.4 Introducing vulnerabilities in a controlled way
 
-**Faz cópia de segurança primeiro.** Vais editar configuração de um serviço
-real:
+**Back up first.** You're about to edit a real service's configuration:
 
 ```bash
 sudo cp /etc/apache2/apache2.conf /etc/apache2/apache2.conf.orig
@@ -154,14 +158,13 @@ sudo cp /etc/apache2/conf-available/security.conf \
         /etc/apache2/conf-available/security.conf.orig
 ```
 
-O Ubuntu põe as directivas de segurança do Apache em
-`conf-available/security.conf`. Degrada-as uma a uma, para veres cada uma
-mover o score:
+Ubuntu puts Apache's security directives in `conf-available/security.conf`.
+Degrade them one at a time, so you can watch each one move the score:
 
 ```bash
 sudo tee -a /etc/apache2/conf-available/security.conf >/dev/null <<'EOF'
 
-# --- Degradação deliberada para teste CVM (remover depois) ---
+# --- Deliberate degradation for CVM testing (remove afterward) ---
 ServerTokens Full
 ServerSignature On
 TraceEnable On
@@ -171,32 +174,33 @@ sudo systemctl reload apache2
 caspar scan --live apache2
 ```
 
-> **Se o `reload` disser `apache2.service is not active, cannot reload`** — o
-> serviço já estava em baixo *antes* desta alteração; estas três directivas
-> passam `configtest` sem problema (verificado num Ubuntu 22.04 limpo). O
-> `reload` só recarrega um serviço a correr, e não te diz porque é que ele não
-> está. Diagnostica antes de continuar:
+> **If `reload` says `apache2.service is not active, cannot reload`** — the
+> service was already down *before* this change; these three directives pass
+> `configtest` without issue (verified on a clean Ubuntu 22.04). `reload`
+> only reloads a running service, and won't tell you why it isn't one.
+> Diagnose before continuing:
 >
 > ```bash
-> sudo apache2ctl configtest      # erro de sintaxe? diz o ficheiro e a linha
-> sudo ss -lptn 'sport = :80'     # outro processo (nginx!) na porta 80?
+> sudo apache2ctl configtest      # syntax error? names the file and line
+> sudo ss -lptn 'sport = :80'     # another process (nginx!) on port 80?
 > sudo tail -20 /var/log/apache2/error.log
 > ```
 >
-> As duas causas que apanhámos nesta VM foram (1) `SSLProtocol +SSLv3` num
-> passo anterior — o OpenSSL 3.0 removeu o SSLv3 do código, não o desactivou,
-> logo o `configtest` falha; e (2) o nginx do §1.1 ainda a segurar a porta 80,
-> caso em que o `configtest` diz `Syntax OK` e mesmo assim o arranque falha com
-> `AH00072: could not bind to address [::]:80`. Ver §1.1 e §1.4.
+> The two causes we hit on this VM were (1) `SSLProtocol +SSLv3` from an
+> earlier step — OpenSSL 3.0 removed SSLv3 from the code rather than just
+> disabling it, so `configtest` fails; and (2) nginx from §1.1 still holding
+> port 80, in which case `configtest` says `Syntax OK` and startup still
+> fails with `AH00072: could not bind to address [::]:80`. See §1.1 and
+> §1.4.
 >
-> Depois de corrigir: `sudo systemctl start apache2 && systemctl is-active apache2`.
+> After fixing it: `sudo systemctl start apache2 && systemctl is-active apache2`.
 
-O score tem de subir face a 1.2, e deve aparecer a cadeia
-`info-disclosure-chain`: `ServerTokens` e `ServerSignature` isoladas são
-divulgação de informação; juntas dão ao atacante a versão exacta *e* a
-confirmação do software.
+The score must rise relative to 1.2, and the `info-disclosure-chain` chain
+should appear: `ServerTokens` and `ServerSignature` in isolation are
+information disclosure; together they give the attacker the exact version
+*and* confirmation of the software.
 
-**Segundo passo — permissões e listagem de directórios:**
+**Second step — permissions and directory listing:**
 
 ```bash
 sudo tee -a /etc/apache2/conf-available/security.conf >/dev/null <<'EOF'
@@ -210,7 +214,7 @@ sudo systemctl reload apache2
 caspar scan --live apache2
 ```
 
-**Terceiro passo — TLS obsoleto:**
+**Third step — obsolete TLS:**
 
 ```bash
 sudo a2enmod ssl
@@ -224,43 +228,43 @@ systemctl is-active apache2
 caspar scan --live apache2 --report -f json -o live-degraded
 ```
 
-> **Não uses `SSLProtocol +SSLv3` nem cifras RC4 aqui**, por muito tentador que
-> seja como degradação. O OpenSSL 3.0 do Ubuntu 22.04 removeu-os do código, não
-> apenas os desactivou: o `SSLv3` faz falhar o próprio `configtest`
-> (`SSLv3 not supported by this version of OpenSSL`) e o Apache deixa de
-> arrancar — ficas sem serviço para testar, e os scans `--live` seguintes
-> passam a ler configuração em disco sem to dizerem (§1.3).
+> **Don't use `SSLProtocol +SSLv3` or RC4 ciphers here**, however tempting
+> as a degradation. Ubuntu 22.04's OpenSSL 3.0 removed them from the code
+> entirely, not just disabled them: `SSLv3` makes `configtest` itself fail
+> (`SSLv3 not supported by this version of OpenSSL`) and Apache stops
+> starting — you'd be left with no service to test, and subsequent `--live`
+> scans would silently fall back to reading on-disk configuration (§1.3).
 >
-> `all -SSLv2` deixa TLSv1.0 e TLSv1.1 activos e `AES128-SHA` não tem forward
-> secrecy: continuam a ser más configurações, que é o que o teste precisa, mas
-> arrancam.
+> `all -SSLv2` leaves TLSv1.0 and TLSv1.1 enabled, and `AES128-SHA` has no
+> forward secrecy: both are still bad configurations, which is what the test
+> needs, but they start.
 
-### 1.5 O mesmo alvo, dois modos
+### 1.5 The same target, two modes
 
-Compara o modo `--live` com o modo ficheiro sobre a mesma configuração:
+Compare `--live` mode with file mode over the same configuration:
 
 ```bash
-caspar scan /etc/apache2/apache2.conf --report -f json -o modo-ficheiro
-caspar scan --live apache2             --report -f json -o modo-live
-caspar diff modo-ficheiro/*.json modo-live/*.json
+caspar scan /etc/apache2/apache2.conf --report -f json -o file-mode
+caspar scan --live apache2             --report -f json -o live-mode
+caspar diff file-mode/*.json live-mode/*.json
 ```
 
-Espera diferenças, e são informativas: o modo `--live` segue os `Include` do
-Apache (portanto vê o `security.conf` que degradaste) e conhece a versão em
-execução, o que activa o cruzamento com CVEs. O modo ficheiro vê só o ficheiro
-que lhe deste.
+Expect differences, and they're informative: `--live` mode follows Apache's
+`Include`s (so it sees the `security.conf` you degraded) and knows the
+running version, which enables CVE cross-referencing. File mode only sees
+the file you gave it.
 
 ### 1.6 NGINX
 
 ```bash
 sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.orig
 sudo sed -i 's/# server_tokens off;/server_tokens on;/' /etc/nginx/nginx.conf
-sudo nginx -t                      # valida a sintaxe antes de recarregar
+sudo nginx -t                      # validate syntax before reloading
 caspar scan /etc/nginx/nginx.conf
 ```
 
-Este scan é em modo ficheiro, portanto não precisa do NGINX a correr. Se
-quiseres também o modo `--live`, troca os serviços primeiro (§1.1):
+This scan is in file mode, so it doesn't need NGINX running. If you also want
+`--live` mode, swap the services first (§1.1):
 
 ```bash
 sudo systemctl stop apache2 && sudo systemctl start nginx
@@ -268,156 +272,159 @@ systemctl is-active nginx
 caspar scan --live nginx
 ```
 
-### 1.7 Restaurar (não saltes este passo)
+### 1.7 Restore (don't skip this step)
 
 ```bash
 sudo cp /etc/apache2/apache2.conf.orig /etc/apache2/apache2.conf
 sudo cp /etc/apache2/conf-available/security.conf.orig \
         /etc/apache2/conf-available/security.conf
 sudo cp /etc/nginx/nginx.conf.orig /etc/nginx/nginx.conf
-sudo a2dismod ssl                   # só se o activaste no terceiro passo
+sudo a2dismod ssl                   # only if you enabled it in the third step
 sudo apache2ctl configtest && sudo systemctl restart apache2
-systemctl is-active apache2         # confirma antes de medir (§1.3)
-caspar scan --live apache2          # tem de voltar ao valor de 1.2
+systemctl is-active apache2         # confirm before measuring (§1.3)
+caspar scan --live apache2          # must return to the §1.2 value
 ```
 
-O regresso ao valor inicial é, ele próprio, uma verificação: confirma que o
-score reflecte a configuração e não estado acumulado. **Só é uma verificação
-válida com o serviço `active`** — a comparar com o serviço parado, estarias a
-medir outra coisa e a obter um número parecido na mesma.
+Returning to the initial value is itself a check: it confirms the score
+reflects configuration, not accumulated state. **It's only a valid check
+with the service `active`** — comparing against the stopped service, you'd
+be measuring something else and still getting a similar number.
 
-Se testaste também o NGINX, repõe o estado que preferires para a máquina:
+If you also tested NGINX, restore whichever state you prefer for the
+machine:
 
 ```bash
-sudo systemctl start nginx          # implica parar o apache2 (§1.1)
+sudo systemctl start nginx          # implies stopping apache2 (§1.1)
 ```
 
 ---
 
-## Parte 2 — Comandos de avaliação
+## Part 2 — Evaluation commands
 
-### 2.1 `scan` — os quatro modos
-
-```bash
-caspar demo                                        # gera alvos de exemplo
-caspar scan caspar-demo/apache-vulnerable.conf     # ficheiro
-caspar scan caspar-demo/                           # directório (recursivo)
-caspar scan --live apache2                         # serviço instalado
-caspar scan docker://httpd:2.4                     # imagem de container
-```
-
-### 2.2 Formatos de relatório
-
-`-o` é uma **pasta**, não um ficheiro:
+### 2.1 `scan` — the four modes
 
 ```bash
-caspar scan caspar-demo/apache-vulnerable.conf --report -f html      -o relatorios
-caspar scan caspar-demo/apache-vulnerable.conf --report -f dashboard -o relatorios
-caspar scan caspar-demo/apache-vulnerable.conf --report -f json      -o relatorios
-caspar scan caspar-demo/apache-vulnerable.conf --report -f sarif     -o relatorios
-ls relatorios/
+caspar demo                                        # generates example targets
+caspar scan caspar-demo/apache-vulnerable.conf     # file
+caspar scan caspar-demo/                           # directory (recursive)
+caspar scan --live apache2                         # installed service
+caspar scan docker://httpd:2.4                     # container image
 ```
 
-O SARIF é o formato que o GitHub Code Scanning consome; o `dashboard` é o
-relatório visual de infraestrutura.
+### 2.2 Report formats
 
-### 2.3 Portões de CI
+`-o` is a **folder**, not a file:
+
+```bash
+caspar scan caspar-demo/apache-vulnerable.conf --report -f html      -o reports
+caspar scan caspar-demo/apache-vulnerable.conf --report -f dashboard -o reports
+caspar scan caspar-demo/apache-vulnerable.conf --report -f json      -o reports
+caspar scan caspar-demo/apache-vulnerable.conf --report -f sarif     -o reports
+ls reports/
+```
+
+SARIF is the format GitHub Code Scanning consumes; `dashboard` is the visual
+infrastructure report.
+
+### 2.3 CI gates
 
 ```bash
 caspar scan caspar-demo/apache-hardened.conf --threshold 1.0 >/dev/null 2>&1
-echo "saída: $?"     # 1 — 4.7 excede o limite de 1.0
+echo "exit: $?"     # 1 — 4.7 exceeds the 1.0 threshold
 
 caspar scan caspar-demo/apache-hardened.conf --threshold 5.0 >/dev/null 2>&1
-echo "saída: $?"     # 0 — 4.7 está abaixo de 5.0
+echo "exit: $?"     # 0 — 4.7 is below 5.0
 
 caspar scan caspar-demo/apache-vulnerable.conf --threshold 8.0 >/dev/null 2>&1
-echo "saída: $?"     # 1 — 8.7 excede o limite de 8.0
+echo "exit: $?"     # 1 — 8.7 exceeds the 8.0 threshold
 
 caspar scan caspar-demo/apache-vulnerable.conf --exit-code >/dev/null 2>&1
-echo "saída: $?"     # 0 — 8.7 é HIGH, não CRITICAL
+echo "exit: $?"     # 0 — 8.7 is HIGH, not CRITICAL
 ```
 
-> **Não uses `| tail` nem `| grep` para ler o código de saída.** Num pipe, `$?`
-> é o código do *último* comando da cadeia, não o do `caspar` — vais ver sempre
-> 0. Redirecciona para `/dev/null` como acima.
+> **Don't use `| tail` or `| grep` to read the exit code.** In a pipe, `$?`
+> is the code of the *last* command in the chain, not `caspar`'s — you'll
+> always see 0. Redirect to `/dev/null` as above.
 
-`--threshold` devolve 1 se o score global exceder o limite. `--exit-code`
-acrescenta um patamar: devolve 2 quando o resultado é CRITICAL.
+`--threshold` returns 1 if the global score exceeds the limit. `--exit-code`
+adds a tier: it returns 2 when the result is CRITICAL.
 
-Com a base de conhecimento canónica (logo após o seed, sem `refresh` nem
-`fetch-exploits`) nenhuma das configurações de demonstração chega a CRITICAL,
-pelo que `--exit-code` devolve 0 em todas — usa `--threshold` para ver o portão
-a reprovar. Depois de enriquecer a base com dados de exploração pública os
-scores sobem e `--exit-code` passa a disparar.
+With the canonical knowledge base (right after seeding, before `refresh` or
+`fetch-exploits`) none of the demo configurations reaches CRITICAL, so
+`--exit-code` returns 0 for all of them — use `--threshold` to see the gate
+fail. After enriching the base with public exploitation data, scores rise and
+`--exit-code` starts triggering.
 
-Repara também que o portão reprova por um **finding individual**, nunca por uma
-cadeia: o score global vem sempre do pior finding e as cadeias não entram nele.
-A configuração Apache vulnerável dispara 4 cadeias, uma delas cotada em 10.0,
-sem que isso mexa no score. Se quiseres um portão sensível à composição, lê a
-secção `ATTACK CHAINS TRIGGERED` do output em vez do código de saída.
+Note also that the gate fails on an **individual finding**, never on a
+chain: the global score always comes from the worst finding, and chains don't
+factor into it. The vulnerable Apache configuration triggers 4 chains, one of
+them rated at 10.0, without that moving the score. If you want a gate
+sensitive to composition, read the `ATTACK CHAINS TRIGGERED` section of the
+output instead of the exit code.
 
-### 2.4 Versão do serviço e exploits
+### 2.4 Service version and exploits
 
 ```bash
 caspar scan caspar-demo/apache-vulnerable.conf --service-version 2.4.49
 ```
 
-A 2.4.49 tem CVEs conhecidos (path traversal, CVE-2021-41773). Compara com uma
-versão recente para ver a amplificação temporal em acção.
+2.4.49 has known CVEs (path traversal, CVE-2021-41773). Compare with a recent
+version to see temporal amplification in action.
 
-### 2.5 Directivas desconhecidas (requer Ollama)
+### 2.5 Unknown directives (requires Ollama)
 
 ```bash
 caspar scan caspar-demo/apache-vulnerable.conf --show-uncovered
 caspar scan caspar-demo/apache-vulnerable.conf --assess-unknown
 ```
 
-O primeiro lista o que a base não cobre; o segundo pede a um LLM local que o
-avalie. Sem Ollama, o segundo falha — e é assim que deve ser: o caminho
-determinístico nunca depende de rede nem de modelo.
+The first lists what the base doesn't cover; the second asks a local LLM to
+assess it. Without Ollama, the second fails — and that's how it should be:
+the deterministic path never depends on the network or a model.
 
 ---
 
-## Parte 3 — Estado e ciclo de vida
+## Part 3 — State and lifecycle
 
-### 3.1 `suppress` — aceitar um risco conhecido
+### 3.1 `suppress` — accepting a known risk
 
 ```bash
-caspar suppress ServerTokens -r "Mitigado no WAF à frente do servidor"
+caspar suppress ServerTokens -r "Mitigated by the WAF in front of the server"
 caspar suppress --list
-caspar scan caspar-demo/apache-vulnerable.conf     # o finding desapareceu
+caspar scan caspar-demo/apache-vulnerable.conf     # the finding is gone
 caspar suppress --remove ServerTokens
 caspar suppress --list
 ```
 
-A supressão fica num ficheiro `.caspar-suppress.json` na pasta actual, com o
-motivo e a data — é uma decisão auditável, não um silenciamento.
+The suppression lives in a `.caspar-suppress.json` file in the current
+folder, with the reason and the date — it's an auditable decision, not a
+silencing.
 
-### 3.2 `fix` — remediação
+### 3.2 `fix` — remediation
 
 ```bash
-caspar fix caspar-demo/apache-vulnerable.conf --dry-run    # só mostra o diff
-caspar fix caspar-demo/apache-vulnerable.conf              # escreve .fixed
+caspar fix caspar-demo/apache-vulnerable.conf --dry-run    # just shows the diff
+caspar fix caspar-demo/apache-vulnerable.conf              # writes .fixed
 diff caspar-demo/apache-vulnerable.conf caspar-demo/apache-vulnerable.conf.fixed
-caspar scan caspar-demo/apache-vulnerable.conf.fixed       # o score desceu?
+caspar scan caspar-demo/apache-vulnerable.conf.fixed       # did the score drop?
 ```
 
-O `--in-place` reescreve o original. Testa-o só numa cópia.
+`--in-place` rewrites the original. Test it only on a copy.
 
 ### 3.3 `history`, `trend`, `diff`
 
 ```bash
 caspar history -n 20
 caspar trend -n 20
-caspar scan caspar-demo/apache-vulnerable.conf --report -f json -o antes
-caspar scan caspar-demo/apache-hardened.conf   --report -f json -o depois
-caspar diff antes/*.json depois/*.json
+caspar scan caspar-demo/apache-vulnerable.conf --report -f json -o before
+caspar scan caspar-demo/apache-hardened.conf   --report -f json -o after
+caspar diff before/*.json after/*.json
 ```
 
-O `diff` mostra problemas resolvidos, problemas novos e a variação do score —
-é o que sustenta a afirmação de que o CVM mede evolução, não só estado.
+`diff` shows resolved issues, new issues, and the score change — it's what
+backs the claim that the CVM measures evolution, not just state.
 
-### 3.4 `explain` e `badge`
+### 3.4 `explain` and `badge`
 
 ```bash
 caspar explain ServerTokens -t apache-httpd
@@ -425,9 +432,9 @@ caspar badge caspar-demo/apache-vulnerable.conf
 caspar badge caspar-demo/apache-vulnerable.conf --url-only
 ```
 
-O `explain` mostra a proveniência completa de uma regra — secção do benchmark,
-CCE, justificação — sem precisar de scan. É o mecanismo de auditoria da base
-de conhecimento.
+`explain` shows a rule's full provenance — benchmark section, CCE,
+justification — without needing a scan. It's the knowledge base's audit
+mechanism.
 
 ### 3.5 `doctor`
 
@@ -436,87 +443,87 @@ caspar doctor
 caspar doctor --strict
 ```
 
-### 3.6 `watch` — monitorização contínua
+### 3.6 `watch` — continuous monitoring
 
-Numa sessão de terminal:
+In one terminal session:
 
 ```bash
 caspar watch caspar-demo/apache-vulnerable.conf -i 10 --log watch.log
 ```
 
-Noutra, edita o ficheiro e observa o alerta aparecer:
+In another, edit the file and watch the alert appear:
 
 ```bash
 echo "ServerTokens Prod" >> caspar-demo/apache-vulnerable.conf
 ```
 
-Termina com `Ctrl-C`. O `watch` só pára com interrupção — a pausa e a paragem
-existem apenas através da API e da consola, uma assimetria deliberada.
+Finish with `Ctrl-C`. `watch` only stops on interrupt — pause and stop only
+exist via the API and the console, a deliberate asymmetry.
 
 ---
 
-## Parte 4 — Base de conhecimento
+## Part 4 — Knowledge base
 
-### 4.1 Inspeccionar
+### 4.1 Inspecting
 
 ```bash
-caspar targets            # 12 alvos com regras
-caspar targets --all      # inclui os que não têm regras construídas
+caspar targets            # 12 targets with rules
+caspar targets --all      # includes ones without built rules
 ```
 
 ### 4.2 `plugin`
 
 ```bash
-caspar plugin --help          # subcomandos: add, fetch, manual
+caspar plugin --help          # subcommands: add, fetch, manual
 caspar plugin fetch --help
 caspar plugin manual --help
 ```
 
-Não existe `plugin list` — a listagem de alvos instalados é o `caspar targets`
-acima. O `plugin add` instala um alvo novo a partir de um PDF de benchmark
-(requer Ollama, ver §4.3); o `plugin fetch` descarrega benchmarks de fontes
-públicas; o `plugin manual` acrescenta documentação do serviço à base RAG de um
-plugin já instalado.
+There's no `plugin list` — the listing of installed targets is the
+`caspar targets` above. `plugin add` installs a new target from a benchmark
+PDF (requires Ollama, see §4.3); `plugin fetch` downloads benchmarks from
+public sources; `plugin manual` adds service documentation to an already-
+installed plugin's RAG base.
 
-### 4.3 Construção (requer Ollama, demora horas)
+### 4.3 Building (requires Ollama, takes hours)
 
-**Não corras isto a meio de uma validação** — muda a base de conhecimento e
-invalida a comparação de scores com os passos anteriores.
+**Don't run this in the middle of a validation** — it changes the knowledge
+base and invalidates comparing scores with the previous steps.
 
 ```bash
-caspar build --benchmark <ficheiro.pdf> --target <nome> --dry-run
+caspar build --benchmark <file.pdf> --target <name> --dry-run
 ```
 
-O `--dry-run` mostra o plano sem escrever. É a forma segura de verificar que o
-caminho de build funciona sem esperar horas.
+`--dry-run` shows the plan without writing. It's the safe way to verify the
+build path works without waiting hours.
 
-### 4.4 Enriquecimento por rede
+### 4.4 Network-based enrichment
 
-Mesma advertência: muda os scores.
+Same warning: it changes the scores.
 
 ```bash
 caspar refresh --target apache-httpd --dry-run
 caspar fetch-exploits --product apache-httpd
 ```
 
-Depois de um `refresh` real, os findings sobem — a base canónica traz `GEL:L
-GRL:H` (valores por omissão) e o enriquecimento substitui-os por dados reais
-do NVD e do CISA KEV. Confirma comparando a linha `reproducible:` antes e
-depois: o `kb sha256` **tem** de mudar.
+After a real `refresh`, findings rise — the canonical base ships with
+`GEL:L GRL:H` (default values) and enrichment replaces them with real NVD and
+CISA KEV data. Confirm by comparing the `reproducible:` line before and
+after: the `kb sha256` **must** change.
 
 ---
 
-## Parte 5 — API REST
+## Part 5 — REST API
 
 ```bash
 caspar serve
 ```
 
-Na imagem Docker e no `install-native.sh` as dependências da API já vêm
-instaladas. Só num `pip install -e .` feito à mão é que precisas do extra:
-`pip install -e ".[api]"`.
+In the Docker image and in `install-native.sh` the API's dependencies are
+already installed. Only with a manual `pip install -e .` do you need the
+extra: `pip install -e ".[api]"`.
 
-Noutra sessão:
+In another session:
 
 ```bash
 curl -s 127.0.0.1:2027/api/v1/health | python3 -m json.tool
@@ -527,131 +534,137 @@ curl -s -X POST 127.0.0.1:2027/api/v1/scans \
      | python3 -m json.tool | head -30
 ```
 
-A especificação completa está em `http://127.0.0.1:2027/docs` — 44 operações
-sobre 38 caminhos.
+The full spec is at `http://127.0.0.1:2027/docs` — 44 operations across 38
+paths.
 
-**Autenticação**, activa só quando a variável está definida:
+**Authentication**, active only when the variable is set:
 
 ```bash
-CASPAR_API_KEY=segredo caspar serve
+CASPAR_API_KEY=secret caspar serve
 curl -s 127.0.0.1:2027/api/v1/scans                       # 401
-curl -s -H 'X-API-Key: segredo' 127.0.0.1:2027/api/v1/scans   # 200
+curl -s -H 'X-API-Key: secret' 127.0.0.1:2027/api/v1/scans   # 200
 ```
 
-**Verificação que interessa à tese** — o CLI e a API têm de produzir o mesmo
-score para o mesmo input:
+**Check that matters for the thesis** — the CLI and the API must produce the
+same score for the same input:
 
 ```bash
 caspar scan caspar-demo/apache-vulnerable.conf --report -f json -o via-cli
-# compara o global_temporal_score do JSON com o devolvido pelo POST acima
+# compare the JSON's global_temporal_score with the one returned by the POST above
 ```
 
 ---
 
-## Parte 6 — Consola de gestão Web
+## Part 6 — Web management console
 
-### 6.1 Arrancar a consola
+### 6.1 Starting the console
 
-**Não há nada a instalar nem a construir.** A consola vem pronta nas duas formas
-de instalação, e nenhuma delas precisa de Node na tua máquina:
+**There's nothing to install or build.** The console comes ready in both
+installation methods, and neither needs Node on your machine:
 
-- **Docker** — a imagem constrói a consola durante a build, numa etapa própria;
-- **Nativa** (`install-native.sh`) — `frontend/dist` está versionado no
-  repositório, portanto um `git clone` já o traz construído.
+- **Docker** — the image builds the console during the build, in its own
+  stage;
+- **Native** (`install-native.sh`) — `frontend/dist` is versioned in the
+  repository, so a `git clone` already brings it built.
 
 ```bash
 caspar serve
 ```
 
-O arranque imprime os URLs da API (`/docs`) e da consola CVM (`/app`). Se a
-consola faltar — só acontece num source tree a que alguém apagou o `dist` — a
-linha do `/app` é substituída por um aviso explícito, em vez de te dar um
-endereço que responde 404. Nesse caso: `git checkout frontend/dist`.
+Startup prints the API URL (`/docs`) and the CVM console URL (`/app`). If the
+console is missing — only happens on a source tree where someone deleted
+`dist` — the `/app` line is replaced by an explicit warning, instead of
+giving you an address that returns 404. In that case: `git checkout
+frontend/dist`.
 
-> Só precisas de Node se fores **editar** o código React (`frontend/src`). Aí
-> corres `npm install && npm run build` para regenerar o `dist` — que deve ser
-> commitado, senão a consola versionada fica desactualizada face ao código.
+> You only need Node if you're going to **edit** the React code
+> (`frontend/src`). Then you run `npm install && npm run build` to
+> regenerate `dist` — which must be committed, otherwise the versioned
+> console falls out of sync with the code.
 
-### 6.2 Percorrer as oito páginas
+### 6.2 Going through the eight pages
 
-Abre `http://127.0.0.1:2027/app/` (sem a barra final, o servidor responde 307 para ela).
+Open `http://127.0.0.1:2027/app/` (without the trailing slash, the server
+responds 307 to it).
 
-| Página | O que verificar |
+| Page | What to check |
 |---|---|
-| **Dashboard** | score global, findings por severidade, cadeias activas, scans recentes |
-| **Assessment** | correr um scan (upload e caminho de servidor), histórico, comparação, Remediate |
-| **Knowledge Base** | navegar alvos, regras e cadeias; a proveniência de cada regra |
-| **Plugins** | plugins instalados |
-| **Build** | formulário de construção com registo de execução ao vivo |
-| **Watch** | sessões activas, pausar, retomar, parar |
-| **Reports** | gerar e descarregar relatórios |
-| **Settings** | tema, preferências, riscos aceites (suppressions), saúde da base |
+| **Dashboard** | global score, findings by severity, active chains, recent scans |
+| **Assessment** | run a scan (upload and server path), history, comparison, Remediate |
+| **Knowledge Base** | browse targets, rules, and chains; each rule's provenance |
+| **Plugins** | installed plugins |
+| **Build** | build form with a live execution log |
+| **Watch** | active sessions, pause, resume, stop |
+| **Reports** | generate and download reports |
+| **Settings** | theme, preferences, accepted risks (suppressions), base health |
 
-**Verificações específicas:**
+**Specific checks:**
 
-1. **Remediate mostra mas não aplica.** Em Assessment → Remediate, gera a
-   pré-visualização do patch. O ficheiro no disco **não pode** mudar — a
-   escrita por HTTP é deliberadamente inexistente.
-2. **Suppressions em Settings → Accepted risks.** Cria uma, confirma que
-   aparece no ficheiro; remove-a, confirma que desaparece.
-3. **Watch tem pausa e paragem** que o CLI não tem — ver §6.3, que é um
-   procedimento completo e não um item de lista.
-4. **Tema claro e escuro** com o selector.
-5. **Detalhe de um finding.** Clica numa linha da tabela de findings (no
-   Dashboard ou no resultado de um scan). Abre um painel com a descrição, o
-   impacto potencial, o cenário de exploração, a remediação e a justificação
-   de **cada métrica CCSS**. É a mesma informação que a Knowledge Base mostra
-   para a regra correspondente.
+1. **Remediate shows but doesn't apply.** In Assessment → Remediate, generate
+   the patch preview. The file on disk **must not** change — writing via
+   HTTP is deliberately nonexistent.
+2. **Suppressions in Settings → Accepted risks.** Create one, confirm it
+   appears in the file; remove it, confirm it disappears.
+3. **Watch has pause and stop**, which the CLI doesn't — see §6.3, which is a
+   full procedure, not a list item.
+4. **Light and dark theme** with the selector.
+5. **Finding detail.** Click a row in the findings table (on the Dashboard or
+   in a scan result). Opens a panel with the description, the potential
+   impact, the exploitation scenario, the remediation, and the justification
+   for **each CCSS metric**. It's the same information the Knowledge Base
+   shows for the corresponding rule.
 
-> A consola em `/app` é a única interface Web. O dashboard Jinja2 que existia
-> em `/dashboard` foi removido — se encontrares essa referência em notas
-> antigas, o endereço responde 404.
+> The console at `/app` is the only Web interface. The Jinja2 dashboard that
+> used to exist at `/dashboard` has been removed — if you find a reference to
+> it in old notes, that address returns 404.
 
 ---
 
-### 6.3 Testar o modo `watch` na consola
+### 6.3 Testing `watch` mode in the console
 
-O `watch` é o que mais custa a testar, porque três coisas diferentes se
-parecem todas com "o painel não mexe". Este procedimento separa-as.
+`watch` is the hardest thing to test, because three different things all
+look like "the panel isn't moving." This procedure separates them.
 
-#### Passo 0 — a armadilha: o serviço tem de estar a correr
+#### Step 0 — the trap: the service has to be running
 
-Isto derrubou duas VMs de validação. O Apache e o NGINX arrancam ambos
-automaticamente e disputam o porto 80; o NGINX costuma ganhar, e o Apache fica
-em `failed`. O `--live` continua a dar um score — lê a configuração em disco,
-de propósito — e a leitura fácil é que o CVM não reage.
+This has brought down two validation VMs. Apache and NGINX both start
+automatically and compete for port 80; NGINX usually wins, and Apache ends
+up `failed`. `--live` still returns a score — it reads the on-disk
+configuration, on purpose — and the easy misreading is that the CVM isn't
+reacting.
 
 ```bash
-systemctl is-active apache2 nginx     # tem de dizer "active" duas vezes
-sudo ss -lptn 'sport = :80'           # só o apache2 aqui
+systemctl is-active apache2 nginx     # must say "active" twice
+sudo ss -lptn 'sport = :80'           # only apache2 here
 ```
 
-Se o NGINX estiver com o porto 80, aplica o §1.1 (move-o para 8080) — parar o
-NGINX só resolve até ao reboot seguinte. Desde a versão actual, um scan a um
-serviço parado **avisa** em vez de devolver um score em silêncio.
+If NGINX is holding port 80, apply §1.1 (move it to 8080) — stopping NGINX
+only holds until the next reboot. As of the current version, a scan against
+a stopped service **warns** instead of silently returning a score.
 
-#### Passo 1 — usar a configuração de demonstração, não o serviço
+#### Step 1 — use the demo configuration, not the service
 
-Para ver o mecanismo a funcionar, usa a configuração preparada para isso:
+To see the mechanism work, use the configuration prepared for it:
 
 ```bash
 python3 scripts/watch_demo.py --prepare
 ```
 
-Cria `.watch_demo/httpd.conf` e imprime o caminho a vigiar. Copiar o teu
-`/etc/apache2/apache2.conf` **também funciona, mas costuma não mostrar nada** —
-ver o aviso do Passo 3.
+Creates `.watch_demo/httpd.conf` and prints the path to watch. Copying your
+own `/etc/apache2/apache2.conf` **also works, but usually shows nothing** —
+see the Step 3 warning.
 
-> **O nome do ficheiro importa.** A escolha do plugin é feita pelo nome — um
-> `demo.conf` não corresponde a plugin nenhum e a sessão morre com
-> "No registered plugin can handle input". Mantém `apache2.conf`,
+> **The filename matters.** Plugin selection is done by name — a
+> `demo.conf` doesn't match any plugin, and the session dies with
+> "No registered plugin can handle input". Keep `apache2.conf`,
 > `nginx.conf`, `sshd_config`, etc.
 
-#### Passo 2 — iniciar a sessão pela consola
+#### Step 2 — start the session from the console
 
-Em **Watch → Start session**, indica o caminho (`/home/<user>/watch-demo/apache2.conf`)
-e um intervalo curto (2 segundos) para não esperares. O equivalente por API,
-útil para confirmar o que a consola está a fazer:
+In **Watch → Start session**, give the path
+(`/home/<user>/watch-demo/apache2.conf`) and a short interval (2 seconds) so
+you don't have to wait. The API equivalent, useful for confirming what the
+console is doing:
 
 ```bash
 curl -s -X POST 127.0.0.1:2027/api/v1/watch \
@@ -659,64 +672,65 @@ curl -s -X POST 127.0.0.1:2027/api/v1/watch \
      -d '{"path": "'$HOME'/watch-demo/apache2.conf", "interval": 2}'
 ```
 
-A resposta traz o `watch_session`. Ao fim de poucos segundos deve aparecer na
-lista com `live: true` e `runner_state: "running"`.
+The response carries the `watch_session`. Within a few seconds it should
+appear in the list with `live: true` and `runner_state: "running"`.
 
-#### Passo 3 — provocar a mudança
+#### Step 3 — triggering the change
 
-> **Porque é que "editei e não mudou nada".** Esta é a confusão número um do
-> `watch`, e quase nunca é uma avaria. O score global é o **pior achado
-> individual**. Se editares uma directiva cujo achado fica *abaixo* desse
-> máximo, o CVM regista o problema novo — o número de issues sobe — mas o
-> **score não se mexe**, porque o topo continua onde estava. Pior ainda:
-> directivas como `Timeout` não têm regra nenhuma (numa instalação normal
-> ~12 directivas ficam sem cobertura), e mexer-lhes não muda rigorosamente
-> nada. Editar um `/etc/apache2/apache2.conf` de origem cai quase sempre num
-> destes dois casos, e parece que o watch está morto.
+> **Why "I edited it and nothing changed."** This is the number-one `watch`
+> confusion, and it's almost never a malfunction. The global score is the
+> **worst individual finding**. If you edit a directive whose finding is
+> *below* that maximum, the CVM records the new issue — the issue count goes
+> up — but the **score doesn't move**, because the top stays where it was.
+> Worse still: directives like `Timeout` have no rule at all (in a normal
+> install ~12 directives go uncovered), and touching them changes absolutely
+> nothing. Editing a source `/etc/apache2/apache2.conf` almost always lands
+> in one of these two cases, and it looks like watch is dead.
 
-Noutro terminal, aplica os degraus preparados:
+In another terminal, apply the prepared steps:
 
 ```bash
-python3 scripts/watch_demo.py --auto      # todos, com 8s de intervalo
-python3 scripts/watch_demo.py --step 1    # ou um de cada vez
+python3 scripts/watch_demo.py --auto      # all of them, 8s apart
+python3 scripts/watch_demo.py --step 1    # or one at a time
 ```
 
-Cada degrau remedeia o achado que está no topo, deixando o seguinte à vista.
-Medido nesta fixture (reconfirma com `--verify`):
+Each step remediates whichever finding is on top, exposing the next one.
+Measured on this fixture (reconfirm with `--verify`):
 
-| Degrau | Alteração | Score global |
+| Step | Change | Global score |
 |---|---|---|
-| — | estado inicial | **8.7** |
+| — | initial state | **8.7** |
 | 1 | `User root` → `www-data` | **7.9** |
 | 2 | `Group root` → `www-data` | **7.1** |
 | 3 | `ServerTokens Full` → `Prod` | **6.0** |
 | 4 | `ServerSignature On` → `Off` | 6.0 |
 | 5 | `TraceEnable On` → `Off` | 6.0 |
 
-Os degraus 1–3 fazem o número descer no painel. **Os degraus 4 e 5 não** — e
-isso é o comportamento correcto, não uma falha: a partir dos 6.0 o topo passa
-a ser um achado `Header` que estes degraus não tocam. A lista de problemas
-encurta, o score fica. Vale a pena ver os dois casos, porque é exactamente a
-diferença que faz o `watch` parecer partido quando não está.
+Steps 1–3 make the number drop in the panel. **Steps 4 and 5 don't** — and
+that's the correct behavior, not a failure: from 6.0 on, the top finding
+becomes a `Header` finding these steps don't touch. The issue list gets
+shorter, the score stays. Worth seeing both cases, because it's exactly the
+difference that makes `watch` look broken when it isn't.
 
-Confirmação por API (`events` tem de crescer a cada degrau):
+API confirmation (`events` must grow with each step):
 
 ```bash
 curl -s 127.0.0.1:2027/api/v1/watch/$S | python3 -m json.tool | head -20
 ```
 
-Latência medida: **~2 segundos** entre gravar o ficheiro e o evento novo, com
-`interval=2`.
+Measured latency: **~2 seconds** between writing the file and the new event,
+with `interval=2`.
 
-Para repor e repetir:
+To reset and repeat:
 
 ```bash
 python3 scripts/watch_demo.py --reset
 ```
 
-#### Passo 4 — pausar, retomar, parar
+#### Step 4 — pause, resume, stop
 
-São capacidades que o CLI não tem. Testadas pelos botões da consola ou:
+These are capabilities the CLI doesn't have. Tested via the console's
+buttons or:
 
 ```bash
 S=<watch_session>
@@ -725,24 +739,24 @@ curl -s -X POST 127.0.0.1:2027/api/v1/watch/$S/resume
 curl -s -X POST 127.0.0.1:2027/api/v1/watch/$S/stop
 ```
 
-O `runner_state` deve percorrer `running → paused → running → stopped`.
+`runner_state` should go through `running → paused → running → stopped`.
 
-> **Porque é que `live` continua `true` numa sessão em pausa?** São dois
-> sinais independentes: `live` vem do batimento, e uma sessão em pausa
-> continua a bater de propósito. Quem manda no rótulo é o `runner_state`.
-> Uma sessão iniciada pelo `caspar watch` no terminal não tem `runner_state`
-> (este processo não é dono dela) e é lida só pelo batimento.
+> **Why does `live` stay `true` on a paused session?** They're two
+> independent signals: `live` comes from the heartbeat, and a paused session
+> keeps beating on purpose. `runner_state` is what drives the label. A
+> session started by `caspar watch` in the terminal has no `runner_state`
+> (this process doesn't own it) and is read only by the heartbeat.
 
-#### Passo 5 — só agora, o serviço real
+#### Step 5 — only now, the real service
 
-Com o mecanismo já confirmado, repete contra o serviço, que é o cenário da
-dissertação:
+With the mechanism already confirmed, repeat against the service, which is
+the dissertation's scenario:
 
 ```bash
 sudo cp /etc/apache2/conf-available/security.conf /tmp/security.conf.bak
 sudo tee -a /etc/apache2/conf-available/security.conf >/dev/null <<'EOF'
 
-# --- Degradação deliberada para teste CVM (remover depois) ---
+# --- Deliberate degradation for CVM testing (remove afterward) ---
 ServerTokens Full
 ServerSignature On
 TraceEnable On
@@ -750,88 +764,90 @@ EOF
 sudo apache2ctl configtest && sudo systemctl reload apache2
 ```
 
-O `reload` tem de dizer que correu. Se disser `apache2.service is not active,
-cannot reload`, volta ao Passo 0 — as alterações **não estão em vigor** e o
-score que estás a ver não é o do serviço a correr.
+`reload` must say it ran. If it says `apache2.service is not active, cannot
+reload`, go back to Step 0 — the changes **are not in effect** and the score
+you're seeing isn't the running service's.
 
-Restaurar no fim:
+Restore at the end:
 
 ```bash
 sudo cp /tmp/security.conf.bak /etc/apache2/conf-available/security.conf
 sudo systemctl reload apache2
 ```
 
-#### Se o painel não mexer — por esta ordem
+#### If the panel doesn't move — in this order
 
-| Sintoma | Causa provável | Confirmação |
+| Symptom | Likely cause | Confirmation |
 |---|---|---|
-| **Score não muda mas os issues sobem** | **normal** — o achado editado está abaixo do topo | compara `total_issues` entre eventos: se cresce, o watch está a funcionar |
-| **Score não muda e os issues também não** | directiva sem regra na base de conhecimento | `caspar scan <ficheiro> --show-uncovered` |
-| Sessão desaparece logo a seguir a criar | nome do ficheiro não corresponde a plugin | log do servidor: "No registered plugin can handle input" |
-| Score não muda depois de editar | ficheiro editado ≠ ficheiro vigiado | compara o `path` da sessão com o que editaste |
-| Score não muda com o serviço | `reload` falhou; serviço parado | `systemctl is-active apache2` |
-| Lista só mostra sessões paradas | sessões antigas de execuções anteriores | a consola abre na sessão viva; `runner_state` diz qual |
-| Nada aparece na lista | sessão nunca chegou a correr | `tail` ao terminal do `caspar serve` |
-| Ecrã escuro ao voltar a uma página | erro de render (corrigido) | consola do browser (F12) |
+| **Score doesn't change but issues go up** | **normal** — the edited finding is below the top one | compare `total_issues` between events: if it grows, watch is working |
+| **Neither score nor issues change** | directive has no rule in the knowledge base | `caspar scan <file> --show-uncovered` |
+| Session disappears right after creation | filename doesn't match a plugin | server log: "No registered plugin can handle input" |
+| Score doesn't change after editing | edited file ≠ watched file | compare the session's `path` with what you edited |
+| Score doesn't change with the service | `reload` failed; service stopped | `systemctl is-active apache2` |
+| List shows only stopped sessions | old sessions from previous runs | the console opens on the live session; `runner_state` tells which |
+| Nothing shows up in the list | session never actually ran | `tail` the `caspar serve` terminal |
+| Dark screen when returning to a page | render error (fixed) | browser console (F12) |
 
-As duas primeiras linhas cobrem a esmagadora maioria dos casos de "o watch não
-mexe". Antes de suspeitares do mecanismo, confirma que a directiva que editaste
-**tem regra** e que o achado dela **é o mais alto** do ficheiro.
+The first two rows cover the vast majority of "watch isn't moving" cases.
+Before suspecting the mechanism, confirm that the directive you edited **has
+a rule** and that its finding **is the highest** in the file.
 
 ---
 
-### 6.4 Imagens Docker vulneráveis
+### 6.4 Vulnerable Docker images
 
-Uma imagem deliberadamente insegura é a forma mais limpa de testar: não mexe no
-sistema, dá sempre o mesmo resultado e não precisa de `sudo`. O CVM lê a
-configuração de dentro da imagem através do esquema `docker://`.
+A deliberately insecure image is the cleanest way to test: it doesn't touch
+the system, always gives the same result, and doesn't need `sudo`. The CVM
+reads the configuration from inside the image via the `docker://` scheme.
 
-O repositório traz duas:
+The repository ships two:
 
 ```bash
 docker build -t caspar-vuln-apache:test -f tests/docker_fixtures/Dockerfile.vulnerable tests/docker_fixtures/
 docker build -t caspar-vuln-nginx:test docker/nginx-vulnerable/
 ```
 
-Avaliar (não é preciso ter o contentor a correr — basta a imagem existir):
+Evaluate (no need for the container to be running — the image just has to
+exist):
 
 ```bash
 caspar scan docker://caspar-vuln-apache:test
 caspar scan docker://caspar-vuln-nginx:test
 ```
 
-Valores medidos nesta versão:
+Values measured in this version:
 
-| Imagem | Score | Achado mais alto | Cadeias |
+| Image | Score | Highest finding | Chains |
 |---|---|---|---|
 | `caspar-vuln-apache:test` | **8.7 HIGH** | `User root` (8.7) | 9 |
 | `caspar-vuln-nginx:test` | **7.5 HIGH** | — | 3 |
 
-A imagem Apache é a mesma configuração que o `watch_demo.py` usa, o que a torna
-útil para comparar os dois caminhos: o scan pontual da imagem e a sessão de
-watch sobre o ficheiro devem dar o mesmo score de partida (8.7).
+The Apache image is the same configuration `watch_demo.py` uses, which makes
+it useful for comparing the two paths: the one-off scan of the image and the
+watch session over the file should give the same starting score (8.7).
 
-Estas imagens servem também a página **Assessment** da consola: constrói-as,
-avalia por `docker://`, e o resultado aparece no histórico como qualquer outro.
+These images also serve the console's **Assessment** page: build them,
+evaluate via `docker://`, and the result shows up in the history like any
+other.
 
-> Para testar o `--live` contra um serviço realmente a correr dentro de um
-> contentor (em vez da configuração em disco), o contentor tem de estar activo
-> e a configuração acessível — ver §1.3 sobre o que o `--live` observa.
+> To test `--live` against a service actually running inside a container
+> (instead of the on-disk configuration), the container has to be active and
+> the configuration accessible — see §1.3 on what `--live` observes.
 
 ---
 
-## Parte 7 — Suite de testes
+## Part 7 — Test suite
 
 ```bash
 pip install -e ".[dev]"
 python3 -m pytest tests/ -q
 ```
 
-O critério é **zero falhas e zero erros**. O total varia com os ficheiros-fonte
-presentes (ver [INSTALL.md §5](../INSTALL.md)); `passed` acompanhado de
-`skipped` é um resultado válido.
+The criterion is **zero failures and zero errors**. The total varies with
+which source files are present (see [INSTALL.md §5](../INSTALL.md));
+`passed` alongside `skipped` is a valid result.
 
-Para ver o motivo de cada skip:
+To see the reason for each skip:
 
 ```bash
 python3 -m pytest tests/ -q -rs 2>&1 | grep SKIPPED | sort | uniq -c
@@ -839,34 +855,34 @@ python3 -m pytest tests/ -q -rs 2>&1 | grep SKIPPED | sort | uniq -c
 
 ---
 
-## Parte 8 — Registo de resultados
+## Part 8 — Recording results
 
-Preenche à medida que avanças. É esta tabela que sustenta a secção de
-validação da dissertação.
+Fill in as you go. This is the table that backs the dissertation's
+validation section.
 
-| # | Verificação | Esperado | Obtido | ✓/✗ |
+| # | Check | Expected | Obtained | ✓/✗ |
 |---|---|---|---|---|
-| 1 | `caspar targets` | 12 alvos | | |
-| 2 | Apache por omissão (`--live`) | score de referência | | |
-| 3 | Após degradação 1 (info disclosure) | score sobe, cadeia activa | | |
-| 4 | Após degradação 2 (permissões) | score sobe | | |
-| 5 | Após degradação 3 (TLS) | score sobe | | |
-| 6 | Após restauro | volta ao valor de #2 | | |
-| 7 | Determinismo (5 scans) | hash idêntico | | |
-| 8 | Os quatro formatos de relatório | 4 ficheiros gerados | | |
-| 9 | `--threshold` / `--exit-code` | saída 1 / 2 | | |
-| 10 | `suppress` cria e remove | finding desaparece e volta | | |
-| 11 | `fix --dry-run` não escreve | ficheiro intacto | | |
-| 12 | `diff` entre vulnerável e endurecido | delta negativo | | |
-| 13 | API: score igual ao CLI | valores idênticos | | |
-| 14 | API: `X-API-Key` | 401 sem chave, 200 com | | |
-| 15 | Consola: as 8 páginas carregam | sem erros de consola | | |
-| 16 | Consola: Remediate não escreve | ficheiro intacto | | |
-| 16a | Consola: detalhe de um finding (§6.2.5) | impacto, remediação e justificação por métrica | | |
-| 16b | Watch na consola (§6.3) | score sobe após editar; `running→paused→running→stopped` | | |
-| 16c | Watch: sessão inválida | aparece como "Failed" com o motivo | | |
-| 17 | Suite de testes | 0 falhas, 0 erros | | |
+| 1 | `caspar targets` | 12 targets | | |
+| 2 | Default Apache (`--live`) | reference score | | |
+| 3 | After degradation 1 (info disclosure) | score rises, chain active | | |
+| 4 | After degradation 2 (permissions) | score rises | | |
+| 5 | After degradation 3 (TLS) | score rises | | |
+| 6 | After restore | returns to #2's value | | |
+| 7 | Determinism (5 scans) | identical hash | | |
+| 8 | The four report formats | 4 files generated | | |
+| 9 | `--threshold` / `--exit-code` | exit 1 / 2 | | |
+| 10 | `suppress` creates and removes | finding disappears and returns | | |
+| 11 | `fix --dry-run` doesn't write | file untouched | | |
+| 12 | `diff` between vulnerable and hardened | negative delta | | |
+| 13 | API: score matches CLI | identical values | | |
+| 14 | API: `X-API-Key` | 401 without key, 200 with | | |
+| 15 | Console: all 8 pages load | no console errors | | |
+| 16 | Console: Remediate doesn't write | file untouched | | |
+| 16a | Console: finding detail (§6.2.5) | impact, remediation, and per-metric justification | | |
+| 16b | Watch in the console (§6.3) | score rises after editing; `running→paused→running→stopped` | | |
+| 16c | Watch: invalid session | shows as "Failed" with the reason | | |
+| 17 | Test suite | 0 failures, 0 errors | | |
 
-**Ambiente:** distribuição, versão do Python, método de instalação (pip ou
-Docker) e a linha `reproducible:` de um scan. Sem isso, os números não são
-comparáveis entre máquinas.
+**Environment:** distribution, Python version, installation method (pip or
+Docker), and the `reproducible:` line from a scan. Without it, the numbers
+aren't comparable across machines.

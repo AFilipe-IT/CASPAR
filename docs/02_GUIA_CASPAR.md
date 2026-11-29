@@ -1,210 +1,210 @@
-# CASPAR — Guia Comprensivo e Demonstração Prática
+# CASPAR — Comprehensive Guide and Practical Demonstration
 
-> **Estado: Agosto de 2026, anterior ao release 1.0.0 (`542286d`, 2026-08-12) e ao
-> alinhamento dos coeficientes GEL/GRL com o NISTIR 7502 §3.2.2 (`ec42921`,
-> 2026-09-12).** A arquitectura e os comandos mantêm-se válidos; números soltos
-> — contagens de regras, de testes, portas, digests da base — podem estar
-> desactualizados face ao que a dissertação publica. A referência executável
-> actual é [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
-> que confere os dez pares do corpus contra os valores publicados. Cabeçalho
-> acrescentado a 2026-11-15.
+> **Status: August 2026, prior to release 1.0.0 (`542286d`, 2026-08-12) and the
+> alignment of the GEL/GRL coefficients with NISTIR 7502 §3.2.2 (`ec42921`,
+> 2026-09-12).** The architecture and commands remain valid; standalone
+> numbers — rule counts, test counts, ports, DB digests — may be outdated
+> relative to what the dissertation publishes. The current executable
+> reference is [`assets/reproducao/verificar.sh`](../assets/reproducao/verificar.sh),
+> which checks the ten corpus pairs against the published values. Header
+> added 2026-11-15.
 
-> Documento de leitura única para **perceber o que o CASPAR faz, porquê, e como usá-lo do zero**.
-> É o **guia 02** do roteiro (ver [README.md](../README.md)). Complementa o
-> [05_GUIA_TECNICO.md](05_GUIA_TECNICO.md) (orientado à arquitectura interna) e o
-> [README.md](../README.md) (referência de comandos). Aqui o foco é *entender e demonstrar*.
+> Single-read document to **understand what CASPAR does, why, and how to use it from scratch**.
+> It is **guide 02** of the roadmap (see [README.md](../README.md)). It complements
+> [05_GUIA_TECNICO.md](05_GUIA_TECNICO.md) (oriented to internal architecture) and the
+> [README.md](../README.md) (command reference). Here the focus is *understanding and demonstrating*.
 
-**Índice**
+**Table of contents**
 
-*Fundamentos:* 1. [O que é](#1-o-que-é-o-caspar-em-duas-frases) · 2. [O problema](#2-o-problema-que-resolve) ·
-3. [As duas metades](#3-as-duas-metades-do-sistema-a-decisão-de-design-central) ·
-4. [Como o score é calculado](#4-como-o-score-é-calculado-ccss-resumido)
+*Fundamentals:* 1. [What it is](#1-what-caspar-is-in-two-sentences) · 2. [The problem](#2-the-problem-it-solves) ·
+3. [The two halves](#3-the-two-halves-of-the-system-the-central-design-decision) ·
+4. [How the score is calculated](#4-how-the-score-is-calculated-ccss-summarized)
 
-*Utilização:* 5. [Modos de scan](#5-os-quatro-modos-de-scan) · 6. [Formatos de relatório](#6-os-quatro-formatos-de-relatório) ·
-7. [`add` vs `fetch`](#7-dois-modos-de-instalar-um-plugin-add-vs-fetch) ·
-8. [Demonstração prática](#8-demonstração-prática) · 9. [Docker](#9-demonstração-via-docker-máquina-limpa-sem-clonar-o-repo) ·
-**10. [Guião de validação na VM](#10-guião-de-validação-na-máquina-de-teste)** · 11. [Fontes dos benchmarks](#11-de-onde-vêm-os-benchmarks-plugin-fetch)
+*Usage:* 5. [Scan modes](#5-the-four-scan-modes) · 6. [Report formats](#6-the-four-report-formats) ·
+7. [`add` vs `fetch`](#7-two-ways-to-install-a-plugin-add-vs-fetch) ·
+8. [Practical demonstration](#8-practical-demonstration) · 9. [Docker](#9-demonstration-via-docker-clean-machine-no-repo-clone) ·
+**10. [VM validation script](#10-validation-script-on-the-test-machine)** · 11. [Benchmark sources](#11-where-the-benchmarks-come-from-plugin-fetch)
 
-*Aprofundamento:* 12. [Números do projeto](#12-números-do-projeto-a-base-de-conhecimento) ·
-13. [Requisitos e tempos](#13-requisitos-de-sistema-e-tempos-esperados) · 14. [Attack chains em detalhe](#14-attack-chains-em-detalhe-exemplo-real) ·
-15. [CI/CD](#15-integração-cicd-github-actions) · 16. [Comandos de produtividade](#16-comandos-de-produtividade) ·
-17. [Directivas desconhecidas](#17-deteção-de-directivas-desconhecidas) ·
-17-B. [Engenharia do `watch`](#17-b-engenharia-do-watch--problemática--solução--como-se-resolveu) ·
-18. [Criar um plugin do zero](#18-criar-um-plugin-do-zero-utilizadores-avançados) ·
-19. [Troubleshooting](#19-troubleshooting--erros-comuns) · 20. [vs outras ferramentas](#20-posicionamento-vs-outras-ferramentas) ·
-21. [Roadmap](#21-roadmap--trabalho-futuro)
+*Deep dive:* 12. [Project numbers](#12-project-numbers-the-knowledge-base) ·
+13. [Requirements and expected times](#13-system-requirements-and-expected-times) · 14. [Attack chains in detail](#14-attack-chains-in-detail-real-example) ·
+15. [CI/CD](#15-cicd-integration-github-actions) · 16. [Productivity commands](#16-productivity-commands) ·
+17. [Unknown directive detection](#17-unknown-directive-detection) ·
+17-B. [`watch` engineering](#17-b-watch-engineering--problem--solution--how-it-was-solved) ·
+18. [Creating a plugin from scratch](#18-creating-a-plugin-from-scratch-advanced-users) ·
+19. [Troubleshooting](#19-troubleshooting--common-errors) · 20. [vs other tools](#20-positioning-vs-other-tools) ·
+21. [Roadmap](#21-roadmap--future-work)
 
-*Referência:* 22. [Onde mexer](#22-onde-mexer-mapa-rápido) · 23. [Resumo](#23-resumo-executivo)
-
----
-
-## 1. O que é o CASPAR, em duas frases
-
-CASPAR — a implementação de referência do **CVM** (*Configuration Vulnerability Meter*) — lê a configuração de um
-serviço — um ficheiro, um directório, um serviço instalado, ou uma imagem Docker — e atribui a cada
-problema de configuração um **score de risco de 0 a 10**, com CVEs reais, narrativa técnica e cadeias
-de ataque. O score baseia-se no **CCSS (Common Configuration Scoring System, NISTIR 7502)**, o
-equivalente do CVSS mas para *misconfigurations* em vez de vulnerabilidades de código.
-
-**A ideia-chave:** um benchmark de segurança (CIS ou DISA STIG) diz *"o quê"* está mal; o CASPAR
-acrescenta *"quão grave"*, de forma **determinística e reproduzível** — o mesmo input dá sempre o
-mesmo score.
+*Reference:* 22. [Where to make changes](#22-where-to-make-changes-quick-map) · 23. [Executive summary](#23-executive-summary)
 
 ---
 
-## 2. O problema que resolve
+## 1. What CASPAR is, in two sentences
 
-Um administrador tem um `nginx.conf`. Sabe que existem benchmarks (CIS, STIG) com centenas de regras.
-Mas:
+CASPAR — the reference implementation of **CVM** (*Configuration Vulnerability Meter*) — reads the configuration of a
+service — a file, a directory, an installed service, or a Docker image — and assigns each
+configuration problem a **risk score from 0 to 10**, with real CVEs, technical narrative, and attack
+chains. The score is based on **CCSS (Common Configuration Scoring System, NISTIR 7502)**, the
+equivalent of CVSS but for *misconfigurations* instead of code vulnerabilities.
 
-- Ler 200 regras à mão e cruzá-las com a config é inviável.
-- Nem todas as regras têm o mesmo peso — algumas são triviais, outras permitem RCE.
-- Os benchmarks não dizem *quanto* risco cada desvio representa, nem se há CVEs/exploits associados.
-
-O CASPAR automatiza isto: pega no benchmark, extrai as regras, e para cada uma calcula um score CCSS
-com base em vector de ataque, autenticação, complexidade, impacto CIA, e maturidade de exploração.
+**The key idea:** a security benchmark (CIS or DISA STIG) says *"what"* is wrong; CASPAR
+adds *"how severe"*, in a **deterministic and reproducible** way — the same input always gives the
+same score.
 
 ---
 
-## 3. As duas metades do sistema (a decisão de design central)
+## 2. The problem it solves
+
+An administrator has an `nginx.conf`. They know benchmarks exist (CIS, STIG) with hundreds of rules.
+But:
+
+- Reading 200 rules by hand and cross-referencing them with the config is unfeasible.
+- Not all rules carry the same weight — some are trivial, others allow RCE.
+- Benchmarks don't say *how much* risk each deviation represents, nor whether there are associated CVEs/exploits.
+
+CASPAR automates this: it takes the benchmark, extracts the rules, and for each one calculates a CCSS
+score based on attack vector, authentication, complexity, CIA impact, and exploit maturity.
+
+---
+
+## 3. The two halves of the system (the central design decision)
 
 ```
-   BUILD TIME  (corre uma vez, por serviço)          RUNTIME  (corre em cada scan)
+   BUILD TIME  (runs once, per service)              RUNTIME  (runs on every scan)
    ┌────────────────────────────────────┐            ┌──────────────────────────────┐
-   │  Benchmark (PDF CIS / XML STIG)     │            │  Config do utilizador        │
+   │  Benchmark (CIS PDF / STIG XML)     │            │  User config                 │
    │        │                            │            │        │                     │
-   │        ▼   extracção (heurística+LLM)│           │        ▼   parser            │
-   │  Misconfigs + valores bad/good      │            │  Directivas detectadas       │
+   │        ▼   extraction (heuristic+LLM)│           │        ▼   parser            │
+   │  Misconfigs + bad/good values       │            │  Detected directives         │
    │        │                            │            │        │                     │
    │        ▼   LLM (Ollama) + NVD/KEV    │            │        ▼   rule engine       │
-   │  Scores CCSS + CVEs + narrativas    │──────DB────▶│  Match + score determinístico│
+   │  CCSS scores + CVEs + narratives    │──────DB────▶│  Match + deterministic score │
    │  + attack chains                    │  (SQLite)  │        │                     │
    └────────────────────────────────────┘            │        ▼                     │
-                                                      │  Relatório (terminal/HTML/…) │
+                                                      │  Report (terminal/HTML/…)    │
                                                       └──────────────────────────────┘
 ```
 
-- **Build time** usa um LLM local (Ollama) e faz lookups de rede (NVD, CISA KEV). Corre **uma vez** e
-  grava tudo numa base de dados SQLite.
-- **Runtime** é **100% determinístico, zero LLM, zero rede**. Lê a DB e a config, faz o match, calcula
-  o score. Scores idênticos para inputs idênticos — sempre. É isto que torna o CASPAR auditável.
+- **Build time** uses a local LLM (Ollama) and does network lookups (NVD, CISA KEV). It runs **once** and
+  saves everything to a SQLite database.
+- **Runtime** is **100% deterministic, zero LLM, zero network**. It reads the DB and the config, matches
+  them, and computes the score. Identical scores for identical inputs — always. This is what makes CASPAR auditable.
 
-Esta separação é o que distingue o CASPAR de "atirar a config a um ChatGPT": o julgamento de risco é
-feito uma vez, revisto, e depois aplicado de forma reprodutível.
+This separation is what distinguishes CASPAR from "throwing the config at ChatGPT": the risk judgment is
+made once, reviewed, and then applied reproducibly.
 
 ---
 
-## 4. Como o score é calculado (CCSS, resumido)
+## 4. How the score is calculated (CCSS, summarized)
 
-Cada misconfiguration tem um **Base Score** derivado de 6 submétricas (NISTIR 7502 §3.2):
+Each misconfiguration has a **Base Score** derived from 6 submetrics (NISTIR 7502 §3.2):
 
-| Métrica | Significado | Valores |
+| Metric | Meaning | Values |
 |---------|-------------|---------|
-| **AV** — Access Vector | de onde se explora | Local / Adjacent / Network |
-| **Au** — Authentication | autenticação necessária | Multiple / Single / None |
-| **AC** — Access Complexity | dificuldade de exploração | High / Medium / Low |
-| **C / I / A** | impacto Confidencialidade / Integridade / Disponibilidade | None / Partial / Complete |
+| **AV** — Access Vector | where it's exploited from | Local / Adjacent / Network |
+| **Au** — Authentication | authentication required | Multiple / Single / None |
+| **AC** — Access Complexity | difficulty of exploitation | High / Medium / Low |
+| **C / I / A** | Confidentiality / Integrity / Availability impact | None / Partial / Complete |
 
-O **Temporal Score** ajusta o base com dois fatores de maturidade:
+The **Temporal Score** adjusts the base with two maturity factors:
 
-- **GEL** (General Exploit Level) — existe exploit? está no catálogo CISA KEV (exploração ativa)?
-- **GRL** (General Remediation Level) — há correção oficial?
+- **GEL** (General Exploit Level) — does an exploit exist? is it in the CISA KEV catalog (active exploitation)?
+- **GRL** (General Remediation Level) — is there an official fix?
 
-Exemplo real (do scan mais abaixo): `keepalive_timeout 65` → Base 5.0, GEL:M GRL:H → Temporal 5.0.
-Directivas com CVE em KEV sobem; directivas com remediação oficial descem ligeiramente.
+Real example (from the scan below): `keepalive_timeout 65` → Base 5.0, GEL:M GRL:H → Temporal 5.0.
+Directives with a CVE in KEV go up; directives with an official remediation go down slightly.
 
-O score global do serviço é o pior dos individuais — mantém-se sempre rastreável a uma directiva
-concreta. As **attack chains** identificam combinações perigosas (ex.: TLS fraco + sem verificação
-de certificado = MITM viável) e têm score próprio, frequentemente acima de qualquer finding
-isolado, mas **não entram no score global**: são reportadas como aviso explícito, para que o
-número continue accionável e a composição continue visível.
+The service's overall score is the worst of the individual ones — it always stays traceable to a specific
+directive. **Attack chains** identify dangerous combinations (e.g.: weak TLS + no certificate
+verification = viable MITM) and have their own score, often above any individual
+finding, but **they do not feed into the global score**: they are reported as an explicit warning, so that the
+number stays actionable and the composition stays visible.
 
 ---
 
-## 5. Os quatro modos de scan
+## 5. The four scan modes
 
 ```bash
-caspar scan /etc/nginx/nginx.conf          # 1. ficheiro único
-caspar scan /etc/nginx/                     # 2. directório (segue Includes)
-caspar scan --live nginx                    # 3. serviço instalado na máquina
-caspar scan docker://nginx:1.25             # 4. imagem Docker (extrai a config)
+caspar scan /etc/nginx/nginx.conf          # 1. single file
+caspar scan /etc/nginx/                     # 2. directory (follows Includes)
+caspar scan --live nginx                    # 3. service installed on the machine
+caspar scan docker://nginx:1.25             # 4. Docker image (extracts the config)
 ```
 
-Opções úteis: `--threshold 7.0` (sai com código 1 se o score exceder — para pipelines),
-`--service-version 1.25` (cruza com CVEs dessa versão específica), `--report` (grava relatório —
-ver §6).
+Useful options: `--threshold 7.0` (exits with code 1 if the score exceeds it — for pipelines),
+`--service-version 1.25` (cross-references CVEs for that specific version), `--report` (saves a report —
+see §6).
 
 ---
 
-## 6. Os quatro formatos de relatório
+## 6. The four report formats
 
-Por omissão o scan imprime no terminal. Com `--report` grava um ficheiro em `reports/`; o formato
-escolhe-se com `-f`:
+By default the scan prints to the terminal. With `--report` it saves a file to `reports/`; the format
+is chosen with `-f`:
 
 ```bash
-caspar scan nginx.conf                              # só terminal
-caspar scan nginx.conf --report                     # + HTML (formato por omissão)
-caspar scan nginx.conf --report -f dashboard        # + dashboard visual
-caspar scan nginx.conf --report -f json             # + JSON estruturado
+caspar scan nginx.conf                              # terminal only
+caspar scan nginx.conf --report                     # + HTML (default format)
+caspar scan nginx.conf --report -f dashboard        # + visual dashboard
+caspar scan nginx.conf --report -f json             # + structured JSON
 caspar scan nginx.conf --report -f sarif            # + SARIF (GitHub / CI)
-caspar scan nginx.conf --report -f dashboard --online   # dashboard com gráficos via CDN
+caspar scan nginx.conf --report -f dashboard --online   # dashboard with charts via CDN
 ```
 
-| Formato | Para quê | Conteúdo |
+| Format | For | Content |
 |---------|----------|----------|
-| **terminal** | inspeção rápida | Compacto, por severidade (Critical→Low): score, barra, CIA, base→temporal, GEL/GRL, CVEs, localização, recomendação. |
-| **html** *(por omissão)* | análise detalhada, partilha | Self-contained, offline, dark mode. Cada issue é **colapsável** com narrativa específica, justificação real de cada submétrica (não "Medium" genérico mas *porquê*), cenário de exploração com exemplo, **snippet da config real** com a linha destacada, CVEs e referências CIS/CCE. Filtros por severidade. |
-| **dashboard** | visão executiva, apresentações | Painel visual com **gauges** (score global, distribuição), **donuts** (severidades, impacto CIA) e gráficos. `--online` usa ECharts via CDN (gráficos mais ricos); sem `--online` é self-contained. |
-| **json** | automação, pipelines | Dump estruturado completo do resultado (todos os campos do modelo). |
-| **sarif** | GitHub Code Scanning | Integra diretamente com o *Security tab* do GitHub e ferramentas CI que falam SARIF 2.1. |
+| **terminal** | quick inspection | Compact, by severity (Critical→Low): score, bar, CIA, base→temporal, GEL/GRL, CVEs, location, recommendation. |
+| **html** *(default)* | detailed analysis, sharing | Self-contained, offline, dark mode. Each issue is **collapsible** with a specific narrative, real justification for each submetric (not a generic "Medium" but *why*), an exploitation scenario with an example, **snippet of the real config** with the line highlighted, CVEs and CIS/CCE references. Filters by severity. |
+| **dashboard** | executive overview, presentations | Visual panel with **gauges** (overall score, distribution), **donuts** (severities, CIA impact) and charts. `--online` uses ECharts via CDN (richer charts); without `--online` it is self-contained. |
+| **json** | automation, pipelines | Complete structured dump of the result (all model fields). |
+| **sarif** | GitHub Code Scanning | Integrates directly with the GitHub *Security tab* and CI tools that speak SARIF 2.1. |
 
-O relatório é gravado em `<projeto>/reports/` por omissão (ou `-o <dir>`). Em WSL2, abre com
+The report is saved to `<project>/reports/` by default (or `-o <dir>`). On WSL2, open it with
 `explorer.exe reports/ccss_*.html`.
 
 ---
 
-## 7. Dois modos de instalar um plugin: `add` vs `fetch`
+## 7. Two ways to install a plugin: `add` vs `fetch`
 
-Antes de fazer scan de um serviço, é preciso um **plugin** para ele. Há dois caminhos, para dois
-cenários diferentes — **não são intermutáveis**:
+Before scanning a service, a **plugin** is needed for it. There are two paths, for two
+different scenarios — **they are not interchangeable**:
 
 | | `caspar plugin add` | `caspar plugin fetch` |
 |---|---|---|
-| **Entrada** | um **ficheiro que já tens** (`--source benchmark.pdf` ou `.xml`) | um **nome de serviço** (`nginx`, `mongodb`, …) |
-| **O que faz** | extrai e instala a partir desse ficheiro | **descobre e descarrega** o benchmark de fonte pública, depois (com `--then-install`) instala |
-| **Precisa de rede?** | Não | Sim (vai buscar ao stigviewer.com) |
-| **Quando usar** | já descarregaste o PDF CIS / STIG à mão, ou tens um benchmark próprio | não queres procurar o ficheiro — deixas o CASPAR encontrá-lo |
+| **Input** | a **file you already have** (`--source benchmark.pdf` or `.xml`) | a **service name** (`nginx`, `mongodb`, …) |
+| **What it does** | extracts and installs from that file | **discovers and downloads** the benchmark from a public source, then (with `--then-install`) installs it |
+| **Needs network?** | No | Yes (fetches from stigviewer.com) |
+| **When to use** | you already downloaded the CIS PDF / STIG by hand, or you have your own benchmark | you don't want to look for the file — let CASPAR find it |
 
 ```bash
-# add — a partir de um ficheiro local (CIS PDF ou DISA STIG XML)
+# add — from a local file (CIS PDF or DISA STIG XML)
 caspar plugin add --source sources/benchmarks/CIS_PostgreSQL_13.pdf
 caspar plugin add --source sources/stigs/U_Redis_Enterprise_6-x_STIG.xml
 
-# fetch — a partir do nome, descoberta automática
-caspar plugin fetch --list                  # ver os 43 alvos disponíveis
-caspar plugin fetch mongodb                  # só descarrega (para inspeção)
-caspar plugin fetch mongodb --then-install   # descarrega + instala num passo
+# fetch — from the name, automatic discovery
+caspar plugin fetch --list                  # see the 43 available targets
+caspar plugin fetch mongodb                  # only downloads (for inspection)
+caspar plugin fetch mongodb --then-install   # downloads + installs in one step
 ```
 
-Na prática, **`fetch --then-install` é o `add` sem teres de arranjar o ficheiro primeiro** — por baixo,
-o `fetch` descarrega o STIG, converte-o para XCCDF, e entrega-o exatamente ao mesmo pipeline do `add`.
-Por isso os dois partilham toda a lógica de extracção; a única diferença é *de onde vem o ficheiro*.
+In practice, **`fetch --then-install` is `add` without you having to get the file first** — under the hood,
+`fetch` downloads the STIG, converts it to XCCDF, and hands it to exactly the same pipeline as `add`.
+That's why the two share all the extraction logic; the only difference is *where the file comes from*.
 
-Flags úteis do `add` (também aplicáveis ao que o `fetch --then-install` corre por baixo):
-`--dry-run` (mostra o que extrairia sem instalar), `--no-llm` (só heurística, sem Ollama),
-`-y` (sem confirmação), `--verbose` (lista todos os controlos extraídos).
+Useful `add` flags (also applicable to what `fetch --then-install` runs underneath):
+`--dry-run` (shows what it would extract without installing), `--no-llm` (heuristics only, no Ollama),
+`-y` (no confirmation), `--verbose` (lists every extracted control).
 
 ---
 
-## 8. DEMONSTRAÇÃO PRÁTICA
+## 8. PRACTICAL DEMONSTRATION
 
-### 8.1 — Cenário: instalar um serviço novo e fazer scan, do zero
+### 8.1 — Scenario: install a new service and scan it, from scratch
 
-Suponhamos que queremos avaliar um MongoDB mas ainda não temos plugin para ele. Historicamente
-teríamos de: encontrar o STIG certo, descarregá-lo, e correr `plugin add` à mão. Com `plugin fetch`,
-é um comando.
+Suppose we want to assess a MongoDB but don't yet have a plugin for it. Historically we
+would have to: find the right STIG, download it, and run `plugin add` by hand. With `plugin fetch`,
+it's one command.
 
-**Passo 1 — ver o que está disponível (43 alvos catalogados):**
+**Step 1 — see what's available (43 catalogued targets):**
 
 ```bash
 caspar plugin fetch --list
@@ -219,17 +219,17 @@ caspar plugin fetch --list
   mongodb         MongoDB Enterprise Advanced 8.x        stigviewer
   rhel9           Red Hat Enterprise Linux 9             stigviewer
   windows-server-2022  Microsoft Windows Server 2022     stigviewer
-  ...  (43 alvos: web/app, bases de dados, contentores, SOs, rede)
+  ...  (43 targets: web/app, databases, containers, OSes, network)
 ```
 
-**Passo 2 — descobrir, descarregar e instalar automaticamente:**
+**Step 2 — discover, download, and install automatically:**
 
 ```bash
 caspar plugin fetch mongodb --then-install
 ```
 
-Nos bastidores: descarrega o STIG do MongoDB de `stigviewer.com/stigs/mongodb_enterprise_advanced_8x/export/json`,
-converte para XCCDF, extrai as ~55 regras (heurística + LLM Ollama), gera o plugin e popula a DB.
+Behind the scenes: it downloads the MongoDB STIG from `stigviewer.com/stigs/mongodb_enterprise_advanced_8x/export/json`,
+converts it to XCCDF, extracts the ~55 rules (heuristics + Ollama LLM), generates the plugin, and populates the DB.
 
 ```
 Fetching benchmark for 'mongodb'...
@@ -245,11 +245,11 @@ Plugin 'mongodb' installed successfully.
   Misconfigs: 16 | Chains: 2 | Narratives: 16/16
 ```
 
-> O nº de misconfigs/chains depende do modelo LLM: `qwen2.5:14b` (por omissão) extrai mais e gera
-> chains; um modelo leve como `qwen2.5:1.5b` extrai menos e pode gerar 0 chains (bom para testar
-> o fluxo depressa, não para produção).
+> The number of misconfigs/chains depends on the LLM model: `qwen2.5:14b` (default) extracts more and
+> generates chains; a light model like `qwen2.5:1.5b` extracts fewer and may generate 0 chains (good for
+> testing the flow quickly, not for production).
 
-**Passo 3 — confirmar que ficou disponível:**
+**Step 3 — confirm it's available:**
 
 ```bash
 caspar targets
@@ -261,24 +261,24 @@ caspar targets
   apache-httpd   2.4       CIS Apache HTTP Server 2.4 Benchmark v2.3.0
   nginx          3.0       CIS NGINX Benchmark v3.0.0
   ...
-  mongodb        1.0       U mongodb enterprise advanced 8x V1R1 STIG   ← novo
+  mongodb        1.0       U mongodb enterprise advanced 8x V1R1 STIG   ← new
 ```
 
-**Passo 4 — fazer scan de uma config MongoDB (com relatório):**
+**Step 4 — scan a MongoDB config (with a report):**
 
 ```bash
-caspar scan /etc/mongod.conf                          # resultado no terminal
-caspar scan /etc/mongod.conf --report -f dashboard    # + painel visual em reports/
+caspar scan /etc/mongod.conf                          # result in the terminal
+caspar scan /etc/mongod.conf --report -f dashboard    # + visual panel in reports/
 ```
 
-### 8.2 — Um scan real, comentado (nginx)
+### 8.2 — A real, annotated scan (nginx)
 
-Correndo `caspar scan test_nginx.conf` sobre uma config nginx propositadamente vulnerável:
+Running `caspar scan test_nginx.conf` over a deliberately vulnerable nginx config:
 
 ```
   5.7/10  [Medium]  [file]  test_nginx.conf
   █████████████████░░░░░░░░░░░░░
-  AV:N=Network  Au:N=None  ·  16 directivas
+  AV:N=Network  Au:N=None  ·  16 directives
 
   ISSUES  7 Medium
 
@@ -295,261 +295,261 @@ Correndo `caspar scan test_nginx.conf` sobre uma config nginx propositadamente v
        → Set 'keepalive_timeout' to 10 seconds or less. E.g. 'keepalive_timeout 10;'
 ```
 
-Como ler cada bloco:
-- **`5.7`** — score temporal (a barra é visual). **`[Medium]`** — categoria de severidade.
-- **`C:P I:P A:N`** — impacto: Confidencialidade Partial, Integridade Partial, Disponibilidade None.
-- **`Base 6.4 → Temporal 5.7`** — o ajuste temporal (GEL:L GRL:W) baixou ligeiramente o base.
-- **A localização** (`test_nginx.conf:12 [http]`) aponta a linha e o contexto exatos.
-- **`→`** é a recomendação de remediação acionável.
+How to read each block:
+- **`5.7`** — temporal score (the bar is visual). **`[Medium]`** — severity category.
+- **`C:P I:P A:N`** — impact: Confidentiality Partial, Integrity Partial, Availability None.
+- **`Base 6.4 → Temporal 5.7`** — the temporal adjustment (GEL:L GRL:W) slightly lowered the base.
+- **The location** (`test_nginx.conf:12 [http]`) points to the exact line and context.
+- **`→`** is the actionable remediation recommendation.
 
-### 8.3 — Gerar os relatórios (os quatro formatos, ver §6)
+### 8.3 — Generating the reports (the four formats, see §6)
 
 ```bash
-caspar scan test_nginx.conf --report -f html         # HTML rico (colapsável) → reports/
-caspar scan test_nginx.conf --report -f dashboard    # painel visual com gauges/donuts
+caspar scan test_nginx.conf --report -f html         # rich (collapsible) HTML → reports/
+caspar scan test_nginx.conf --report -f dashboard    # visual panel with gauges/donuts
 caspar scan test_nginx.conf --report -f sarif        # GitHub Code Scanning / CI
-caspar scan test_nginx.conf --threshold 7.0          # falha o pipeline se score > 7
+caspar scan test_nginx.conf --threshold 7.0          # fail the pipeline if score > 7
 ```
 
-Abre o HTML ou o dashboard no browser para ver as narrativas completas, os cenários de exploração e
-os gráficos. Em WSL2: `explorer.exe reports/ccss_test_nginx.conf_*.html`.
+Open the HTML or the dashboard in the browser to see the full narratives, the exploitation scenarios, and
+the charts. On WSL2: `explorer.exe reports/ccss_test_nginx.conf_*.html`.
 
 ---
 
-## 9. Demonstração via Docker (máquina limpa, sem clonar o repo)
+## 9. Demonstration via Docker (clean machine, no repo clone)
 
-Ideal para uma máquina de testes: um comando instala tudo (imagens + wrapper).
+Ideal for a test machine: one command installs everything (images + wrapper).
 
 ```bash
-# 1. instalar
+# 1. install
 curl -fsSL https://raw.githubusercontent.com/AFilipe-IT/CASPAR/master/install.sh | sh
 
-# 2. instalar um alvo (usa Ollama embutido na imagem :full)
+# 2. install a target (uses the Ollama bundled in the :full image)
 caspar plugin fetch mongodb --then-install
 
-# 3. prova de persistência — um container NOVO continua a ver o plugin
-caspar targets                     # mongodb aparece
+# 3. proof of persistence — a NEW container still sees the plugin
+caspar targets                     # mongodb shows up
 
 # 4. scan
-caspar scan /caminho/para/mongod.conf --report -f html
+caspar scan /path/to/mongod.conf --report -f html
 ```
 
-**Persistência:** os plugins instalados e a base de dados vivem no volume Docker `caspar_data`,
-por isso sobrevivem entre execuções apesar de cada container correr com `--rm`. Na primeira vez a DB
-é semeada a partir da versão canónica embutida na imagem.
+**Persistence:** installed plugins and the database live in the Docker volume `caspar_data`,
+so they survive across runs even though each container runs with `--rm`. The first time, the DB
+is seeded from the canonical version embedded in the image.
 
-**Modelo LLM:** o `--then-install` corre extracção por LLM. Por omissão usa `qwen2.5:14b` (o mesmo
-modelo validado na dissertação — qualidade alta, mas lento em CPU e ~9 GB de download na primeira
-utilização; pode levar minutos a horas conforme o nº de regras). Para testes rápidos:
+**LLM model:** `--then-install` runs LLM-based extraction. By default it uses `qwen2.5:14b` (the same
+model validated in the dissertation — high quality, but slow on CPU and ~9 GB download on first
+use; it can take from minutes to hours depending on the number of rules). For quick tests:
 
 ```bash
 CASPAR_MODEL=qwen2.5:1.5b caspar plugin fetch mongodb --then-install
 ```
 
-(Modelo leve = mais rápido, mas menos misconfigs/chains extraídas — bom para validar o fluxo, não
-para produção.)
+(Light model = faster, but fewer misconfigs/chains extracted — good for validating the flow, not
+for production.)
 
 ---
 
-## 10. Guião de validação na máquina de teste
+## 10. Validation script on the test machine
 
-Um roteiro para confirmar, numa máquina limpa, que **cada** funcionalidade funciona
-*end-to-end*. Cada passo indica o **critério de sucesso**. Só precisas de Docker.
+A script to confirm, on a clean machine, that **every** feature works
+*end-to-end*. Each step states the **success criterion**. You only need Docker.
 
-**0 — Instalar** (imagens + wrapper `caspar` no PATH; sem clonar o repo):
+**0 — Install** (images + `caspar` wrapper on the PATH; no repo clone needed):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AFilipe-IT/CASPAR/master/install.sh | sh
 ```
-✓ *Sucesso:* `caspar --help` lista os comandos (scan, targets, plugin, diff, badge, explain, history, suppress, watch).
+✓ *Success:* `caspar --help` lists the commands (scan, targets, plugin, diff, badge, explain, history, suppress, watch).
 
-**1 — Scan básico + relatórios.** O wrapper monta o directório **atual** como `/workspace`, por isso
-o ficheiro a analisar tem de estar no cwd (ou usa `--live <serviço>` para um serviço instalado):
+**1 — Basic scan + reports.** The wrapper mounts the **current** directory as `/workspace`, so
+the file to analyze has to be in the cwd (or use `--live <service>` for an installed service):
 
 ```bash
-caspar scan --live apache2                          # serviço instalado (não precisa de ficheiro)
-# ou, para um ficheiro no directório atual:
+caspar scan --live apache2                          # installed service (no file needed)
+# or, for a file in the current directory:
 cp /etc/nginx/nginx.conf .  &&  caspar scan nginx.conf
-caspar scan --live apache2 --report -f dashboard    # painel visual → volume caspar_reports
+caspar scan --live apache2 --report -f dashboard    # visual panel → caspar_reports volume
 
-# obter o relatório do volume para o host (é um volume Docker, não um path direto):
+# getting the report from the volume to the host (it's a Docker volume, not a direct path):
 docker run --rm -v caspar_reports:/r -v "$PWD":/out --entrypoint cp \
   alfilipe/caspar:latest -r /r/. /out/
-ls *.html                                           # abre no browser
+ls *.html                                           # opens in the browser
 ```
-✓ *Sucesso:* score 0–10 com issues por severidade; o dashboard aparece em `/reports/…` (no volume) e
-copia-se para o host com o comando acima. *(Se scan de um ficheiro der `Not found`, confirma que ele
-está no directório de onde corres o `caspar`.)*
+✓ *Success:* score 0–10 with issues by severity; the dashboard appears in `/reports/…` (on the volume) and
+is copied to the host with the command above. *(If scanning a file gives `Not found`, confirm it
+is in the directory you're running `caspar` from.)*
 
-**2 — Deteção de directivas desconhecidas** (determinístico). No mesmo scan:
+**2 — Unknown directive detection** (deterministic). In the same scan:
 
-✓ *Sucesso:* aparece o painel `UNCOVERED DIRECTIVES` com as directivas sem regra; as arriscadas
-(ex. `listen 0.0.0.0`, `debug ... on`) vêm marcadas `⚠ suspicious`. O score **não** as inclui.
+✓ *Success:* the `UNCOVERED DIRECTIVES` panel appears with directives that have no rule; risky ones
+(e.g. `listen 0.0.0.0`, `debug ... on`) are marked `⚠ suspicious`. The score does **not** include them.
 
-**3 — Descoberta e catálogo (`fetch`).**
+**3 — Discovery and catalog (`fetch`).**
 
 ```bash
-caspar plugin fetch --list                 # 43 alvos
+caspar plugin fetch --list                 # 43 targets
 caspar plugin fetch --search postgres      # fuzzy → postgresql, epas
 ```
-✓ *Sucesso:* a lista mostra 43 alvos; a busca sugere os relevantes.
+✓ *Success:* the list shows 43 targets; the search suggests the relevant ones.
 
-**4 — Instalar um plugin + persistência** (a prova decisiva):
-
-```bash
-CASPAR_MODEL=qwen2.5:1.5b caspar plugin fetch mongodb --then-install   # modelo leve p/ testar
-caspar targets                                                         # noutro container
-```
-✓ *Sucesso:* o `mongodb` aparece em `caspar targets` — instalado num container, visível noutro,
-porque persiste no volume `caspar_data`. (Sem `--then-install`, o fetch só descarrega.)
-
-**5 — Comandos de produtividade.**
+**4 — Install a plugin + persistence** (the decisive proof):
 
 ```bash
-caspar explain keepalive_timeout --target nginx    # origem da regra, sem scan
-caspar scan nginx.conf --report -f json -o antes
-# … edita o nginx.conf …
-caspar scan nginx.conf --report -f json -o depois
-caspar diff antes/ccss_*.json depois/ccss_*.json  # o que mudou + delta
-caspar badge depois/ccss_*.json                    # markdown para README
-caspar history                                     # scores ao longo do tempo
+CASPAR_MODEL=qwen2.5:1.5b caspar plugin fetch mongodb --then-install   # light model for testing
+caspar targets                                                         # in another container
 ```
-✓ *Sucesso:* `explain` mostra CCSS/CVEs/narrativa; `diff` mostra resolvidas/novas/delta;
-`badge` imprime markdown shields.io; `history` lista os scans anteriores.
+✓ *Success:* `mongodb` shows up in `caspar targets` — installed in one container, visible in another,
+because it persists in the `caspar_data` volume. (Without `--then-install`, fetch only downloads.)
 
-**6 — Avaliação LLM de directivas desconhecidas** (opt-in, precisa de Ollama → imagem `:full`):
+**5 — Productivity commands.**
 
 ```bash
-caspar scan nginx.conf --assess-unknown   # RAG recupera o conhecimento ingerido no build-time
+caspar explain keepalive_timeout --target nginx    # rule origin, without a scan
+caspar scan nginx.conf --report -f json -o before
+# … edit nginx.conf …
+caspar scan nginx.conf --report -f json -o after
+caspar diff before/ccss_*.json after/ccss_*.json  # what changed + delta
+caspar badge after/ccss_*.json                    # markdown for the README
+caspar history                                     # scores over time
 ```
-✓ *Sucesso:* as directivas `UNCOVERED` ganham um veredicto LLM de **baixa confiança** (separado,
-nunca no score).
+✓ *Success:* `explain` shows CCSS/CVEs/narrative; `diff` shows resolved/new/delta;
+`badge` prints shields.io markdown; `history` lists previous scans.
 
-> **Notas:** o volume `caspar_data` guarda DB+plugins e `caspar_ollama_models` guarda o modelo (o
-> `install.sh` monta-os). Usa `qwen2.5:1.5b` para testes rápidos; `qwen2.5:14b` (por omissão) para
-> qualidade — é o mesmo modelo validado na dissertação. Se algo falhar, vê a §19 (Troubleshooting).
+**6 — LLM assessment of unknown directives** (opt-in, needs Ollama → `:full` image):
+
+```bash
+caspar scan nginx.conf --assess-unknown   # RAG retrieves the knowledge ingested at build time
+```
+✓ *Success:* `UNCOVERED` directives get an LLM verdict with **low confidence** (separate,
+never in the score).
+
+> **Notes:** the `caspar_data` volume holds the DB+plugins, and `caspar_ollama_models` holds the model (the
+> `install.sh` mounts both). Use `qwen2.5:1.5b` for quick tests; `qwen2.5:14b` (default) for
+> quality — it's the same model validated in the dissertation. If something fails, see §19 (Troubleshooting).
 
 ---
 
-## 11. De onde vêm os benchmarks (`plugin fetch`)
+## 11. Where the benchmarks come from (`plugin fetch`)
 
-O CASPAR descobre benchmarks a partir do **stigviewer.com**, que expõe cada STIG como JSON estruturado
-em `/stigs/<slug>/export/json`. O fetcher converte esse JSON num ficheiro XCCDF (o formato DISA STIG
-padrão), que o `plugin add` já sabe consumir — por isso `fetch` e `add` partilham todo o pipeline de
-extracção.
+CASPAR discovers benchmarks from **stigviewer.com**, which exposes each STIG as structured JSON
+at `/stigs/<slug>/export/json`. The fetcher converts that JSON into an XCCDF file (the standard DISA STIG
+format), which `plugin add` already knows how to consume — that's why `fetch` and `add` share the whole
+extraction pipeline.
 
-O catálogo (`config_assessment/fetch/catalog.json`) mapeia um nome amigável (`mongodb`) ao slug do
-stigviewer, e cobre **43 alvos** em 5 categorias: web/app servers, bases de dados, contentores, sistemas
-operativos e equipamento de rede. Alguns têm **fonte de fallback** (se a primária falhar, tenta a
-seguinte). O stigviewer tem 400+ STIGs no total — adicionar mais é só acrescentar `{ "slug": "..." }`
-ao catálogo.
+The catalog (`config_assessment/fetch/catalog.json`) maps a friendly name (`mongodb`) to the stigviewer
+slug, and covers **43 targets** across 5 categories: web/app servers, databases, containers, operating
+systems, and network equipment. Some have a **fallback source** (if the primary fails, it tries the
+next). stigviewer has 400+ STIGs in total — adding more is just adding `{ "slug": "..." }`
+to the catalog.
 
-> Nota sobre outras fontes investigadas: o `ComplianceAsCode/content` (GitHub) só tem conteúdo ao nível
-> de SO, e o `public.cyber.mil` é uma SPA JavaScript sem links estáticos — por isso o stigviewer é a
-> única fonte fiável *por serviço*.
+> Note on other sources investigated: `ComplianceAsCode/content` (GitHub) only has OS-level content,
+> and `public.cyber.mil` is a JavaScript SPA with no static links — that's why stigviewer is the
+> only reliable *per-service* source.
 
 ---
 
-## 12. Números do projeto (a base de conhecimento)
+## 12. Project numbers (the knowledge base)
 
-Há **duas** bases a não confundir. A que a dissertação mede é a que o
-`caspar init` materializa a partir do pacote 1.0.0 (514 regras, 32 chains,
-12 alvos, `kb sha256:83b3ee01f415`). O ficheiro `data/ccss_canonical.sql` deste
-repositório — usado pela imagem Docker e pelo reseed — ficou na geração anterior
-(488 regras, 27 chains, `kb sha256:37087229989b`). Medido a 2026-11-15: as duas
-dão os **mesmos** dez pares do corpus (10.0 · 9.4 · 9.0 · 8.5 · 8.5 · 8.5 · 7.5
-· 5.8 · 5.0 · 5.0) e as mesmas contrapartes a 0.0; diferem nas 26 regras e 5
-chains que não tocam o corpus — e, por isso, no digest. Quem comparar **digests**
-tem de usar a base do `caspar init`, não a semeada.
+There are **two** knowledge bases, not to be confused. The one the dissertation measures is the one
+`caspar init` materializes from the 1.0.0 package (514 rules, 32 chains,
+12 targets, `kb sha256:83b3ee01f415`). The `data/ccss_canonical.sql` file in this
+repository — used by the Docker image and the reseed — stayed at the previous generation
+(488 rules, 27 chains, `kb sha256:37087229989b`). Measured on 2026-11-15: the two
+give the **same** ten corpus pairs (10.0 · 9.4 · 9.0 · 8.5 · 8.5 · 8.5 · 7.5
+· 5.8 · 5.0 · 5.0) and the same counterparts at 0.0; they differ in the 26 rules and 5
+chains that don't touch the corpus — and, because of that, in the digest. Anyone comparing **digests**
+has to use the `caspar init` base, not the seeded one.
 
-| Métrica | `data/ccss_canonical.sql` (seed) | `caspar init` 1.0.0 (dissertação) |
+| Metric | `data/ccss_canonical.sql` (seed) | `caspar init` 1.0.0 (dissertation) |
 |---------|---------------------------------|-----------------------------------|
-| Plugins com regras (`caspar targets`) | 11 (sem postgresql) | **12** |
-| Misconfigurations catalogadas | 488 | **514** |
+| Plugins with rules (`caspar targets`) | 11 (no postgresql) | **12** |
+| Catalogued misconfigurations | 488 | **514** |
 | Attack chains | 27 | **32** |
-| `kb sha256` no manifesto | `37087229989b` | **`83b3ee01f415`** |
-| Version-exploits pré-computados | 19 | 19 (mapeamento versão → CVEs/exploits) |
-| Alvos disponíveis via `plugin fetch` | 43 | 43 (stigviewer.com) |
-| Versão da DB base (para o reseed) | 2 | 2 (`base_db_version` nos metadados) |
-| Testes automatizados | 647 (então) | por re-medir |
+| `kb sha256` in the manifest | `37087229989b` | **`83b3ee01f415`** |
+| Precomputed version-exploits | 19 | 19 (version → CVEs/exploits mapping) |
+| Targets available via `plugin fetch` | 43 | 43 (stigviewer.com) |
+| Base DB version (for reseed) | 2 | 2 (`base_db_version` in the metadata) |
+| Automated tests | 647 (back then) | to be re-measured |
 
-Distribuição das 514 misconfigs pelos 12 targets com regras: **azure-iac 220 · docker 57 ·
+Distribution of the 514 misconfigs across the 12 targets with rules: **azure-iac 220 · docker 57 ·
 tomcat 49 · redis 36 · apache-httpd 35 · postgresql 26 · mysql 23 · nginx 18 · ubuntu 18 ·
-ssh 17 · kubernetes 10 · dockerfile 5**. Estes números são **verificáveis** — inspeciona a DB com
+ssh 17 · kubernetes 10 · dockerfile 5**. These numbers are **verifiable** — inspect the DB with
 `sqlite3 ccss.db "SELECT target_name, COUNT(*) FROM misconfigurations GROUP BY target_name"`.
 
 ---
 
-## 13. Requisitos de sistema e tempos esperados
+## 13. System requirements and expected times
 
-O **runtime** (scan) é leve; o **build-time** (extração por LLM) é que pesa, por causa do Ollama.
+The **runtime** (scan) is light; the **build-time** (LLM extraction) is the heavy part, because of Ollama.
 
-**Requisitos:**
+**Requirements:**
 
-| Recurso | Necessário |
+| Resource | Needed |
 |---------|-----------|
-| Scan (runtime) | Python 3.11+, ~100 MB RAM. Determinístico, sem GPU, sem rede. |
-| Build com LLM (`plugin add`/`fetch --then-install`) | Ollama + modelo. `qwen2.5:14b` (por omissão) ⇒ **~10 GB RAM** (menos = swap lento); `mistral:7b`, mais leve, ⇒ ~5 GB. GPU acelera muito mas não é obrigatória. |
-| Imagem Docker `:latest` | **~545 MB** |
-| Imagem Docker `:full` (Ollama embutido) | **~4.5 GB** + o modelo (`qwen2.5:14b` ≈ 9 GB, descarregado automaticamente no 1º uso para o volume) |
+| Scan (runtime) | Python 3.11+, ~100 MB RAM. Deterministic, no GPU, no network. |
+| Build with LLM (`plugin add`/`fetch --then-install`) | Ollama + model. `qwen2.5:14b` (default) ⇒ **~10 GB RAM** (less = slow swapping); `mistral:7b`, lighter, ⇒ ~5 GB. A GPU speeds things up a lot but isn't required. |
+| Docker image `:latest` | **~545 MB** |
+| Docker image `:full` (Ollama bundled) | **~4.5 GB** + the model (`qwen2.5:14b` ≈ 9 GB, downloaded automatically on first use into the volume) |
 
-**Tempos esperados (ordem de grandeza, em CPU):**
+**Expected times (order of magnitude, on CPU):**
 
-| Operação | Tempo |
+| Operation | Time |
 |----------|-------|
-| `caspar scan` | **~100–500 ms** (determinístico; escala com o nº de directivas) |
-| Seed da DB canónica (1º arranque Docker) | **< 1 s** |
-| `plugin fetch <svc>` (só download) | **~1–3 s** |
-| `plugin fetch --then-install`, 1ª vez | **+10–20 min** (pull do modelo Ollama, ~9 GB) **+ minutos a horas** de extração (1 chamada LLM por regra; ~40–70 s/regra em CPU com `qwen2.5:14b`) |
-| O mesmo com `CASPAR_MODEL=qwen2.5:1.5b` | **muito mais rápido** (~min), menos regras/chains extraídas — para testar o fluxo |
+| `caspar scan` | **~100–500 ms** (deterministic; scales with the number of directives) |
+| Canonical DB seed (1st Docker start) | **< 1 s** |
+| `plugin fetch <svc>` (download only) | **~1–3 s** |
+| `plugin fetch --then-install`, 1st time | **+10–20 min** (Ollama model pull, ~9 GB) **+ minutes to hours** of extraction (1 LLM call per rule; ~40–70 s/rule on CPU with `qwen2.5:14b`) |
+| Same with `CASPAR_MODEL=qwen2.5:1.5b` | **much faster** (~min), fewer rules/chains extracted — for testing the flow |
 
-> Regra prática: em CPU, um STIG de 50 regras com `qwen2.5:14b` demora facilmente **>1 h**. Usa o modelo
-> leve para validar o fluxo e o `qwen2.5:14b` (por omissão) só quando queres a qualidade final e
-> validada na dissertação. O `scan` em si é sempre instantâneo — o custo é uma vez, no build.
+> Rule of thumb: on CPU, a 50-rule STIG with `qwen2.5:14b` easily takes **>1 h**. Use the light
+> model to validate the flow and `qwen2.5:14b` (default) only when you want the final quality
+> validated in the dissertation. The `scan` itself is always instant — the cost is paid once, at build time.
 
 ---
 
-## 14. Attack chains em detalhe (exemplo real)
+## 14. Attack chains in detail (real example)
 
-Uma *attack chain* é um conjunto de misconfigs que, **combinadas**, valem mais do que a soma das
-partes: o score da chain é amplificado por um fator. Exemplo real da DB (chain
-`directory-traversal-chain`, target apache-httpd):
+An *attack chain* is a set of misconfigs that, **combined**, are worth more than the sum of the
+parts: the chain's score is amplified by a factor. Real example from the DB (chain
+`directory-traversal-chain`, apache-httpd target):
 
 ```
-Chain: directory-traversal-chain            amplificação ×1.5
+Chain: directory-traversal-chain            amplification ×1.5
 ├─ Options FollowSymLinks     [Base 5.8]  AV:N Au:N AC:M
 └─ AllowOverride All          [Base 5.8]  AV:N Au:N AC:M
-   Justificação: AllowOverride All deixa um .htaccess controlado pelo
-   utilizador sobrepor a config, e Options FollowSymLinks/Indexes alarga
-   o que essa config alcança — traversal por symlink + listagem. Chegar a
-   RCE depende de que handlers o .htaccess pode ativar (risco forte de
-   exposição/override, não RCE garantido).
+   Justification: AllowOverride All lets a user-controlled .htaccess
+   override the config, and Options FollowSymLinks/Indexes widens
+   what that config can reach — traversal via symlink + listing. Reaching
+   RCE depends on which handlers the .htaccess can activate (strong risk of
+   exposure/override, not guaranteed RCE).
 ```
 
-Isoladamente, cada directiva é um Medium (~5.8). Juntas, a chain aplica ×1.5 porque uma habilita a
-exploração da outra. O relatório mostra o score amplificado, não o multiplicador solto.
+Individually, each directive is a Medium (~5.8). Together, the chain applies ×1.5 because one enables
+exploitation of the other. The report shows the amplified score, not the raw multiplier.
 
-**Cap por tipo de impacto (determinístico).** A amplificação é gerada por LLM, mas a **severidade tem
-um tecto auditável**: uma chain cujo impacto combinado é só Confidencialidade (info-disclosure /
-fingerprinting, sem Integridade nem Disponibilidade) é **capada em High (8.9)** — a banda Critical
-reserva-se a chains que podem adulterar ou negar serviço (RCE, DoS). Por isso a `info-disclosure-chain`
-(ServerTokens + ServerSignature) é 8.9 e não 9.9, enquanto a `webdav-rce-chain` (tem I e A) pode ser
-Critical. É uma regra, não julgamento por-chain — se um avaliador perguntar "porque não é Critical?",
-a resposta é o critério de impacto (ver `ccss.impact_capped_score`).
+**Cap by impact type (deterministic).** The amplification is LLM-generated, but the **severity has
+an auditable ceiling**: a chain whose combined impact is only Confidentiality
+(info-disclosure / fingerprinting, no Integrity or Availability) is **capped at High (8.9)** — the Critical
+band is reserved for chains that can tamper with or deny service (RCE, DoS). That's why
+`info-disclosure-chain` (ServerTokens + ServerSignature) is 8.9 and not 9.9, while
+`webdav-rce-chain` (has I and A) can be Critical. It's a rule, not a per-chain judgment call — if an
+evaluator asks "why isn't this Critical?", the answer is the impact criterion (see `ccss.impact_capped_score`).
 
-**Score global explicado.** Como o global é `max(issue, chain)`, um overall alto pode vir de uma
-*chain*, não de uma issue individual. O relatório mostra **Highest Issue / Highest Chain / Overall
-(from issue|chain)** — no terminal e no dashboard — para o número de topo ser sempre explicado.
+**Overall score explained.** Since the overall is `max(issue, chain)`, a high overall can come from a
+*chain*, not an individual issue. The report shows **Highest Issue / Highest Chain / Overall
+(from issue|chain)** — in the terminal and in the dashboard — so the top-line number is always explained.
 
-As 32 chains da DB são geradas no build-time por LLM, revistas e curadas num `chains.json` por plugin
-(o *ground truth* humano). As justificações das chains do apache foram moderadas para não afirmarem
-impactos sem evidência (ex.: nenhuma "privilege escalation" de um mero status+root).
+The DB's 32 chains are generated at build time by LLM, then reviewed and curated in a per-plugin
+`chains.json` (the human *ground truth*). The Apache chains' justifications were moderated so they don't
+claim impacts without evidence (e.g.: no "privilege escalation" from a mere status+root).
 
 ---
 
-## 15. Integração CI/CD (GitHub Actions)
+## 15. CI/CD integration (GitHub Actions)
 
-O formato SARIF integra diretamente com o *Security tab* do GitHub. Exemplo de workflow:
+The SARIF format integrates directly with the GitHub *Security tab*. Example workflow:
 
 ```yaml
 name: CASPAR Config Scan
@@ -560,96 +560,96 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run CASPAR (falha se score > 7.0)
+      - name: Run CASPAR (fails if score > 7.0)
         run: |
           docker run --rm -v "$PWD:/workspace:ro" -w /workspace \
             alfilipe/caspar:latest \
             scan nginx.conf --report -f sarif --threshold 7.0 -o /workspace/reports
 
-      - name: Upload SARIF para o GitHub Security
-        if: always()                        # envia mesmo se o threshold falhar
+      - name: Upload SARIF to GitHub Security
+        if: always()                        # upload even if the threshold fails
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: reports/
 ```
 
-Notas: `--threshold 7.0` faz o job **falhar** (exit 1) se o score exceder — usa `if: always()` no
-upload para o SARIF ir à mesma. O `-o /workspace/reports` grava dentro do repositório montado (a
-imagem monta `/workspace` read-only, por isso aponta o output para lá explicitamente). Para JSON
-programático em vez de SARIF, troca por `-f json`.
+Notes: `--threshold 7.0` makes the job **fail** (exit 1) if the score exceeds it — use `if: always()` on
+the upload step so the SARIF is still sent. `-o /workspace/reports` writes inside the mounted repository
+(the image mounts `/workspace` read-only, so the output path has to be pointed there explicitly). For
+programmatic JSON instead of SARIF, swap in `-f json`.
 
 ---
 
-## 16. Comandos de produtividade
+## 16. Productivity commands
 
-Além do `scan`, o CASPAR tem comandos que operam sobre os resultados — úteis em CI, hardening
-iterativo e gestão de risco.
+Beyond `scan`, CASPAR has commands that operate on the results — useful in CI, iterative
+hardening, and risk management.
 
-**`fix` — remediação assistida (detetar → corrigir).** Gera as correções de config a partir do
-`good_value` que já está na DB. Só aplica valores **literais e seguros** (ex.: `keepalive_timeout 65`
-→ `10`); orientações em prosa e regras de ausência ficam como passos manuais — nunca corrompe a config.
+**`fix` — assisted remediation (detect → fix).** Generates config fixes from the
+`good_value` already in the DB. It only applies **literal, safe** values (e.g.: `keepalive_timeout 65`
+→ `10`); prose guidance and absence rules stay as manual steps — it never corrupts the config.
 
 ```bash
-caspar fix nginx.conf --dry-run     # mostra o diff, não escreve
-caspar fix nginx.conf               # escreve nginx.conf.fixed (original intacto)
+caspar fix nginx.conf --dry-run     # shows the diff, doesn't write
+caspar fix nginx.conf               # writes nginx.conf.fixed (original untouched)
 caspar fix nginx.conf --in-place
 ```
 
-**`promote` — ensinar directivas novas ao CASPAR.** Corre a avaliação LLM das directivas desconhecidas
-(§17, Camada 3) e **promove** as candidatas a regras permanentes na DB, para scans futuros as
-detetarem deterministicamente. O impacto estimado pelo LLM alimenta as métricas; o score é depois
-calculado pelas fórmulas CCSS normais. Marca a regra como promovida (revê o `good_value` a seguir).
+**`promote` — teach CASPAR new directives.** Runs the LLM assessment of unknown directives
+(§17, Layer 3) and **promotes** confirmed candidates to permanent rules in the DB, so future scans
+detect them deterministically. The LLM's estimated impact feeds the metrics; the score is then
+computed with the normal CCSS formulas. It marks the rule as promoted (review the `good_value` afterward).
 
 ```bash
-caspar promote nginx.conf           # promove as candidatas confirmadas
-caspar promote nginx.conf -d flag   # só uma directiva
+caspar promote nginx.conf           # promotes the confirmed candidates
+caspar promote nginx.conf -d flag   # a single directive only
 ```
 
-**`report` — resumo executivo de vários scans.** Junta vários JSON (ex.: todos os serviços de um host)
-numa vista única: pior ofensor, scores por target, totais.
+**`report` — executive summary of multiple scans.** Merges several JSON files (e.g.: all the services
+on one host) into a single view: worst offender, scores per target, totals.
 
 ```bash
 caspar report reports/*.json
 ```
 
-**`watch` — auditoria contínua (alerta de drift).** Vigia um ficheiro (ou diretório) de configuração e,
-sempre que o conteúdo muda, imprime **uma linha de alerta** com o novo score e o que mudou — **vermelho
-se o risco piorou**, verde se melhorou. Não repete o relatório completo (para isso, `caspar scan`). Corre
-em 2º plano com o terminal livre; deteção determinística por hash de conteúdo (Linux nativo, WSL2 e
-volumes Docker). Aceita `--profile` como o `scan`. Pára com `Ctrl-C` (ou `docker stop caspar-watch`).
+**`watch` — continuous audit (drift alert).** Watches a config file (or directory) and,
+whenever the content changes, prints **one alert line** with the new score and what changed — **red
+if risk got worse**, green if it improved. It doesn't repeat the full report (use `caspar scan` for that).
+Runs in the background with the terminal free; deterministic content-hash detection (native Linux, WSL2,
+and Docker volumes). Accepts `--profile` like `scan`. Stops with `Ctrl-C` (or `docker stop caspar-watch`).
 
-Aceita **ficheiro, diretório ou serviço** como alvo:
-
-```bash
-caspar watch /etc/nginx/nginx.conf              # um ficheiro
-caspar watch /etc/apache2/ --profile production # um DIRETÓRIO inteiro (alerta se qualquer ficheiro mudar)
-caspar watch --live apache2                      # SERVIÇO: descobre a config e vigia-a (como scan --live)
-caspar watch nginx.conf --log watch.log &        # 2º plano, terminal LIVRE; lê com: cat watch.log
-```
-
-- **Diretório:** não precisas de apontar a um ficheiro específico — dá a pasta (`/etc/apache2/`) e o
-  CASPAR vigia-a recursivamente; qualquer alteração em qualquer ficheiro dispara a re-auditoria.
-- **`--live <serviço>`:** nem precisas de saber o caminho — o CASPAR resolve a pasta de config do serviço
-  (mesmo mapa do `scan --live`) e vigia-a. Serviços: apache2, nginx, sshd, mysql, …
-- **`--notify`:** além da linha no terminal do watch, transmite os agravamentos como **notificação de
-  sistema**, para quem estiver a editar a config **noutro terminal** receber o aviso. Três camadas
-  best-effort: `notify-send` (popup desktop) → `wall` (broadcast util-linux, servidor Linux/SSH) →
-  **escrita direta nos `/dev/pts/*`** (fallback que funciona onde o `wall` fica mudo: WSL2, contentores,
-  sistemas sem `utmp`). (Em Docker, o wrapper partilha `/dev/pts` + `utmp` do host.)
+Accepts **a file, a directory, or a service** as the target:
 
 ```bash
-caspar watch ~/demo/apache2.conf --notify &   # alerta salta em qualquer terminal teu
+caspar watch /etc/nginx/nginx.conf              # a single file
+caspar watch /etc/apache2/ --profile production # an entire DIRECTORY (alerts if any file changes)
+caspar watch --live apache2                      # SERVICE: discovers the config and watches it (like scan --live)
+caspar watch nginx.conf --log watch.log &        # background, terminal FREE; read with: cat watch.log
 ```
 
-Com `--log`, os alertas são **anexados** ao ficheiro (sem cor, prontos a `grep`) e o terminal fica livre —
-o modo recomendado para background. Sem `--log`, os alertas saem coloridos no próprio terminal.
+- **Directory:** you don't need to point to a specific file — give it the folder (`/etc/apache2/`) and
+  CASPAR watches it recursively; any change to any file triggers a re-audit.
+- **`--live <service>`:** you don't even need to know the path — CASPAR resolves the service's config
+  folder (same mapping as `scan --live`) and watches it. Services: apache2, nginx, sshd, mysql, …
+- **`--notify`:** besides the line in the watch's own terminal, it broadcasts worsening changes as a
+  **system notification**, so whoever is editing the config **in another terminal** gets the warning. Three
+  best-effort layers: `notify-send` (desktop popup) → `wall` (util-linux broadcast, Linux/SSH server) →
+  **direct write to `/dev/pts/*`** (fallback that works where `wall` stays silent: WSL2, containers,
+  systems without `utmp`). (In Docker, the wrapper shares `/dev/pts` + `utmp` with the host.)
 
-> **Docker:** usa um caminho **relativo** para `--log` (ex.: `--log watch.log`, corrido de dentro da
-> pasta que estás a analisar). O wrapper monta a pasta atual no container, por isso `watch.log` aparece
-> na tua pasta no host. Um caminho absoluto como `~/watch.log` **não** funciona dentro do container
-> (o `~` do host não está montado) — o CASPAR avisa-te com uma mensagem clara se tentares.
+```bash
+caspar watch ~/demo/apache2.conf --notify &   # the alert pops up in any of your terminals
+```
 
-Exemplo de saída (config limpa que passa a ter uma misconfiguration e depois é corrigida):
+With `--log`, alerts are **appended** to the file (no color, grep-friendly) and the terminal stays free —
+the recommended mode for background use. Without `--log`, alerts print colored in the terminal itself.
+
+> **Docker:** use a **relative** path for `--log` (e.g.: `--log watch.log`, run from inside the
+> folder you're analyzing). The wrapper mounts the current folder inside the container, so `watch.log`
+> shows up in your folder on the host. An absolute path like `~/watch.log` does **not** work inside the
+> container (the host's `~` isn't mounted) — CASPAR warns you with a clear message if you try.
+
+Example output (a clean config that develops a misconfiguration and is then fixed):
 
 ```
 [02:00:40] ○ watching httpd.conf — baseline 0.0/10 [None]
@@ -657,111 +657,111 @@ Exemplo de saída (config limpa que passa a ter uma misconfiguration e depois é
 [02:00:45] ✓ httpd.conf  8.9 → 0.0  [None]  -1 issue
 ```
 
-**`doctor` — integridade da base de dados.** Valida regras órfãs, chains a apontar para directivas
-inexistentes, scores fora de gama, metadata de reseed. Com `--strict`, audita também as narrativas que
-afirmam impacto forte (RCE, escalada de privilégios…) **sem** linguagem condicional — para revisão
-humana, nunca reescreve.
+**`doctor` — database integrity.** Validates orphan rules, chains pointing to nonexistent
+directives, out-of-range scores, reseed metadata. With `--strict`, it also audits narratives that
+claim strong impact (RCE, privilege escalation…) **without** conditional language — for human
+review, it never rewrites anything.
 
 ```bash
-caspar doctor            # integridade estrutural (exit 1 se houver erro)
-caspar doctor --strict   # + auditoria de narrativas exageradas
+caspar doctor            # structural integrity (exit 1 if there's an error)
+caspar doctor --strict   # + audit of overstated narratives
 ```
 
-**`--profile` — baseline por ambiente de deployment.** No `scan`, ajusta a exposição (Access Vector)
-usada no scoring: `production`=Network (por omissão), `internal`=Adjacent, `dev`=Local. Um serviço
-interno pontua menos que um exposto à internet (ex.: nginx 5.7 production / 4.2 internal / 3.2 dev).
+**`--profile` — baseline per deployment environment.** On `scan`, it adjusts the exposure (Access Vector)
+used in scoring: `production`=Network (default), `internal`=Adjacent, `dev`=Local. An internal
+service scores lower than one exposed to the internet (e.g.: nginx 5.7 production / 4.2 internal / 3.2 dev).
 
 ```bash
 caspar scan nginx.conf --profile internal
 ```
 
-**`diff` — comparar dois scans no tempo.** Reutiliza o JSON; mostra resolvidas, novas e o delta de
-score. Sai com código 1 se o score **piorou** (bom para bloquear PRs que degradam a config):
+**`diff` — compare two scans over time.** Reuses the JSON; shows resolved, new, and the score
+delta. Exits with code 1 if the score **got worse** (good for blocking PRs that degrade the config):
 
 ```bash
-caspar scan nginx.conf --report -f json -o antes/
-# … alterações ao nginx.conf …
-caspar scan nginx.conf --report -f json -o depois/
-caspar diff antes/ccss_*.json depois/ccss_*.json
-#   Score: 5.7 → 6.9  ▲ 1.2      ← a última alteração piorou 1.2 pontos
+caspar scan nginx.conf --report -f json -o before/
+# … changes to nginx.conf …
+caspar scan nginx.conf --report -f json -o after/
+caspar diff before/ccss_*.json after/ccss_*.json
+#   Score: 5.7 → 6.9  ▲ 1.2      ← the last change made it 1.2 points worse
 #   Resolved: 1   New: 3
 ```
 
-**`suppress` — aceitar um risco conhecido.** Marca uma misconfig como aceite (com justificação
-obrigatória); scans futuros escondem-na com `--suppress-file` (ou `.caspar-suppress.json` no cwd):
+**`suppress` — accept a known risk.** Marks a misconfig as accepted (justification is
+mandatory); future scans hide it with `--suppress-file` (or `.caspar-suppress.json` in the cwd):
 
 ```bash
-caspar suppress keepalive_timeout -r "Aprovado por arquitetura em 2026-06-15"
+caspar suppress keepalive_timeout -r "Approved by architecture on 2026-06-15"
 caspar suppress --list
-caspar scan nginx.conf --suppress-file .caspar-suppress.json   # keepalive escondido
+caspar scan nginx.conf --suppress-file .caspar-suppress.json   # keepalive hidden
 ```
 
-**`explain` — a origem completa de uma regra, sem correr scan.** Secção do benchmark, submétricas
-CCSS, CVEs e narrativa:
+**`explain` — a rule's complete origin, without running a scan.** Benchmark section,
+CCSS submetrics, CVEs and narrative:
 
 ```bash
 caspar explain keepalive_timeout --target nginx
 ```
 
-**`history` — evolução do score.** Cada scan é gravado na DB; consulta o histórico:
+**`history` — score evolution.** Every scan is saved to the DB; query the history:
 
 ```bash
-caspar history                     # todos os scans recentes
+caspar history                     # all recent scans
 caspar history nginx.conf --last 5
 ```
 
-**`trend` — drift de configuração, quantificado.** O `history` lista scans; o `trend` mostra a
-**direção**: uma sparkline por input, primeiro→último score e o veredicto (risco subiu/desceu/estável):
+**`trend` — quantified configuration drift.** `history` lists scans; `trend` shows the
+**direction**: a sparkline per input, first→last score, and the verdict (risk went up/down/stable):
 
 ```bash
-caspar trend            # todos os inputs com 2+ scans
-caspar trend nginx      # só inputs que contenham 'nginx'
+caspar trend            # all inputs with 2+ scans
+caspar trend nginx      # only inputs containing 'nginx'
 ```
 ```
   ▂▄▆█▆▄▂▁  9.1 → 2.3   ▼ 6.8  (risk reduced)
       8 scans · 2026-06-20 → 2026-07-04 · /etc/nginx/nginx.conf
 ```
 
-**`promote --stats` — medir o ciclo de aprendizagem.** As regras promovidas (candidata→regra via
-`promote`) ficam **marcadas na justificação**, por isso a base sabe responder: quanto do conhecimento
-veio do ciclo, e quanto ainda espera revisão (sem `good_value`)? É a métrica de avaliação empírica do
-ciclo humano-no-loop:
+**`promote --stats` — measuring the learning cycle.** Rules promoted (candidate→rule via
+`promote`) get **marked in the justification**, so the base can answer: how much of the knowledge
+came from the cycle, and how much is still awaiting review (no `good_value`)? It's the empirical
+evaluation metric for the human-in-the-loop cycle:
 
 ```bash
 caspar promote --stats
 ```
 
-**Manifesto de reprodutibilidade.** Cada scan grava no resultado (rodapé do terminal + relatório JSON)
-a versão do CASPAR, o SHA-256 da base de conhecimento e o nº de regras do target. **Manifesto igual +
-config igual ⇒ scores iguais, por construção** — qualquer pessoa audita a afirmação de determinismo a
-partir do próprio relatório, sem confiar em quem o gerou:
+**Reproducibility manifest.** Every scan records in the result (terminal footer + JSON
+report) the CASPAR version, the knowledge base's SHA-256, and the target's rule count. **Same manifest +
+same config ⇒ same scores, by construction** — anyone can audit the determinism claim directly
+from the report itself, without trusting whoever generated it:
 
 ```
   reproducible: caspar 1.0.0 · kb sha256:83b3ee01f415 · 18 rules (nginx)
 ```
 
-**`watch` — auditoria contínua de drift (alerta em tempo real).** Vigia um ficheiro, um diretório ou um
-serviço e, sempre que a config muda, imprime **uma linha de alerta** com o novo score e o que mudou —
-**vermelho se o risco piorou**, verde se melhorou. Deteção determinística por hash de conteúdo (Linux
-nativo, WSL2 e volumes Docker). Corre em 2º plano com o terminal livre; pára com `Ctrl-C` (ou
-`docker stop caspar-watch`). Ver a §17-B para a engenharia por trás.
+**`watch` — continuous drift audit (real-time alert).** Watches a file, a directory, or a
+service and, whenever the config changes, prints **one alert line** with the new score and what changed —
+**red if risk got worse**, green if it improved. Deterministic content-hash detection (native Linux,
+WSL2, and Docker volumes). Runs in the background with the terminal free; stops with `Ctrl-C` (or
+`docker stop caspar-watch`). See §17-B for the engineering behind it.
 
-Três alvos:
-
-```bash
-caspar watch /etc/nginx/nginx.conf              # um ficheiro
-caspar watch /etc/apache2/ --profile production # um DIRETÓRIO inteiro (alerta se qualquer ficheiro mudar)
-caspar watch --live apache2                      # SERVIÇO: descobre a config e vigia-a (como scan --live)
-```
-
-Duas formas de entrega (background):
+Three targets:
 
 ```bash
-caspar watch nginx.conf --log watch.log &        # alertas para ficheiro (sem cor, grep-áveis); terminal limpo
-caspar watch apache2.conf --notify &             # notificação de sistema — chega a QUALQUER terminal do utilizador
+caspar watch /etc/nginx/nginx.conf              # a single file
+caspar watch /etc/apache2/ --profile production # an entire DIRECTORY (alerts if any file changes)
+caspar watch --live apache2                      # SERVICE: discovers the config and watches it (like scan --live)
 ```
 
-Exemplo (config limpa que passa a ter misconfigs e depois é corrigida):
+Two delivery modes (background):
+
+```bash
+caspar watch nginx.conf --log watch.log &        # alerts to a file (no color, grep-able); clean terminal
+caspar watch apache2.conf --notify &             # system notification — reaches ANY of the user's terminals
+```
+
+Example (clean config that develops misconfigs and is then fixed):
 
 ```
 [02:00:40] ○ watching apache2.conf — baseline 0.0/10 [None]
@@ -770,60 +770,60 @@ Exemplo (config limpa que passa a ter misconfigs e depois é corrigida):
 [02:00:49] ✓ apache2.conf  10.0 → 0.0 [None]      -2 issues
 ```
 
-**`badge` — badge de score para README** (estilo shields.io):
+**`badge` — score badge for README** (shields.io style):
 
 ```bash
-caspar badge reports/ccss_nginx.json          # markdown para colar no README
+caspar badge reports/ccss_nginx.json          # markdown to paste into the README
 # ![CASPAR Score](https://img.shields.io/badge/CASPAR-5.7%2F10-yellow)
 ```
 
-**`plugin fetch --search` — busca fuzzy no catálogo** (evita adivinhar o slug):
+**`plugin fetch --search` — fuzzy search in the catalog** (avoids guessing the slug):
 
 ```bash
-caspar plugin fetch --search postgres         # sugere postgresql, epas
+caspar plugin fetch --search postgres         # suggests postgresql, epas
 ```
 
-**Exit codes diferenciados (CI).** `--exit-code` no scan dá **2** se houver Critical, **1** se acima
-do `--threshold`, **0** caso contrário — controlo fino para pipelines:
+**Differentiated exit codes (CI).** `--exit-code` on scan gives **2** if there's a Critical, **1** if above
+the `--threshold`, **0** otherwise — fine-grained control for pipelines:
 
 ```bash
 caspar scan nginx.conf --exit-code --threshold 7.0
 ```
 
-**Automáticos (Docker, sem flags).** Três comportamentos que o wrapper/imagem tratam sozinhos:
+**Automatic (Docker, no flags).** Three behaviors the wrapper/image handle on their own:
 
-- **Versão no modo `--live`** — o container é isolado e não tem o binário do serviço, por isso o
-  wrapper corre `apache2 -v` / `nginx -v` **no host** e injeta `--service-version`, para o
-  cross-reference de CVEs/exploits funcionar (`🔎 Versão detetada no host: apache2 2.4.xx`).
-- **Relatórios no host** — com `--report`, os ficheiros vão para `./reports/` do teu directório atual
-  (não para um volume Docker), por isso aparecem logo ao teu lado.
-- **Reseed versionado** — quando puxas uma imagem nova, a DB base do teu volume `caspar_data` é
-  atualizada automaticamente no próximo comando (justificações corrigidas, novas regras built-in),
-  **preservando** os plugins que instalaste. Sem `docker volume rm`, sem perder nada.
+- **Version in `--live` mode** — the container is isolated and doesn't have the service binary, so the
+  wrapper runs `apache2 -v` / `nginx -v` **on the host** and injects `--service-version`, so
+  CVE/exploit cross-referencing works (`🔎 Detected version on host: apache2 2.4.xx`).
+- **Reports on the host** — with `--report`, files go to `./reports/` in your current directory
+  (not to a Docker volume), so they show up right next to you.
+- **Versioned reseed** — when you pull a new image, the base DB in your `caspar_data` volume is
+  updated automatically on the next command (fixed justifications, new built-in rules),
+  **preserving** the plugins you installed. No `docker volume rm`, nothing lost.
 
 ---
 
-## 17. Deteção de directivas desconhecidas
+## 17. Unknown directive detection
 
-**O problema:** o CASPAR só deteta misconfigurations que estão na base de conhecimento (o benchmark).
-Uma directiva nova — introduzida numa versão mais recente do serviço, de um módulo de terceiros, ou
-simplesmente fora do benchmark — não teria regra e seria **invisível** ao scanner. O parser lê-a, mas
-nada a examina.
+**The problem:** CASPAR only detects misconfigurations that are in the knowledge base (the benchmark).
+A new directive — introduced in a newer version of the service, from a third-party module, or
+simply outside the benchmark — would have no rule and would be **invisible** to the scanner. The parser
+reads it, but nothing examines it.
 
-A solução funciona em **três camadas**, desenhadas para **não quebrar o determinismo** do runtime:
+The solution works in **three layers**, designed to **not break the runtime's determinism**:
 
-**Camada 1 — surfacing (determinística, sempre ligada).** Toda a directiva parseada que não tem
-regra na base (nem *value* nem *absence*) é reportada num painel `UNCOVERED DIRECTIVES`. Não é
-pontuada — é uma lacuna de cobertura, tornada visível. Puro conjunto-diferença, sem LLM.
+**Layer 1 — surfacing (deterministic, always on).** Every parsed directive that has no
+rule in the base (neither *value* nor *absence*) is reported in an `UNCOVERED DIRECTIVES` panel. It isn't
+scored — it's a coverage gap, made visible. Pure set-difference, no LLM.
 
-**Camada 2 — triagem heurística (determinística).** Das não-cobertas, marca as *suspeitas* por **14
-padrões de valor** auditáveis + **27 nomes de segurança** + **15 nomes de não-produção**: exposição ampla
-(`*`, `0.0.0.0`, `0.0.0.0/0`, `https://*`), protocolos/cifras obsoletos (`TLSv1.0`, `SSLv3`, `RC4`,
-`MD5`), segredos em claro (`password=`, `api_key=`), shell no valor (`/bin/bash`, `eval`), permissões
-`666`/`777`, caminhos temporários (`/tmp`, `/dev/shm`), valores de não-produção (`trace`, `verbose`,
-`development`), ou uma directiva com nome de segurança (`ssl`, `auth`, `cors`, `privilege`…) posta a
-`off`. Tudo **ancorado ao valor inteiro** para evitar falsos positivos em listas de tokens (ex.:
-`AddLanguage no .no`). Continua sem LLM.
+**Layer 2 — heuristic triage (deterministic).** Among the uncovered ones, it flags *suspicious* ones via **14
+auditable value patterns** + **27 security-related names** + **15 non-production names**: broad exposure
+(`*`, `0.0.0.0`, `0.0.0.0/0`, `https://*`), obsolete protocols/ciphers (`TLSv1.0`, `SSLv3`, `RC4`,
+`MD5`), plaintext secrets (`password=`, `api_key=`), shell in the value (`/bin/bash`, `eval`), `666`/`777`
+permissions, temporary paths (`/tmp`, `/dev/shm`), non-production values (`trace`, `verbose`,
+`development`), or a security-related directive name (`ssl`, `auth`, `cors`, `privilege`…) set to
+`off`. Everything is **anchored to the whole value** to avoid false positives in token lists (e.g.:
+`AddLanguage no .no`). Still no LLM.
 
 ```
 UNCOVERED DIRECTIVES  (5)  3 suspicious
@@ -834,299 +834,299 @@ UNCOVERED DIRECTIVES  (5)  3 suspicious
   · worker_connections = 1024
 ```
 
-**Camada 3 — avaliação por LLM + RAG (não-determinística, opt-in via `--assess-unknown`).** Para cada
-directiva desconhecida, o LLM (Ollama) é *grounded* na **base de conhecimento do target** — o benchmark
-do plugin, o manual do serviço ingerido no build-time, e a referência partilhada NISTIR 7502 (CCSS) — e
-estima se é uma misconfiguration, com impacto e justificação. Os resultados são **candidatos de baixa
-confiança, nunca somados ao score CCSS**: aparecem marcados à parte. É essencialmente "gerar uma regra
-candidata em tempo de scan", que podes depois validar e promover à base com `caspar promote`.
+**Layer 3 — LLM + RAG assessment (non-deterministic, opt-in via `--assess-unknown`).** For each
+unknown directive, the LLM (Ollama) is *grounded* in the **target's knowledge base** — the plugin's
+benchmark, the service's manual ingested at build time, and the shared NISTIR 7502 (CCSS) reference — and
+estimates whether it's a misconfiguration, with impact and justification. The results are **low-confidence
+candidates, never added to the CCSS score**: they appear marked separately. It's essentially "generating a
+candidate rule at scan time", which you can then validate and promote to the base with `caspar promote`.
 
-**O conhecimento constrói-se uma vez, consulta-se sempre.** Este é o ponto-chave do modelo RAG do CASPAR:
-tu **não** carregas documentos a cada scan. O conhecimento é ingerido no **build-time** — quando adicionas
-o plugin — e fica guardado na pasta do plugin. Depois, em qualquer scan, `_find_knowledge_docs` descobre
-esses documentos **do disco** (resolvendo `apache-httpd`↔`apache_httpd`) e o LLM recupera deles. Nenhuma
-flag é precisa: a RAG já tem o conhecimento que precisa.
+**Knowledge is built once, consulted always.** This is the key point of CASPAR's RAG model:
+you do **not** load documents on every scan. Knowledge is ingested at **build time** — when you add
+the plugin — and is stored in the plugin's folder. Then, on any scan, `_find_knowledge_docs` discovers
+those documents **from disk** (resolving `apache-httpd`↔`apache_httpd`) and the LLM retrieves from them. No
+flag is needed: the RAG already has the knowledge it needs.
 
 ```bash
-# BUILD-TIME — ingerir o conhecimento uma vez, ao adicionar o plugin
+# BUILD-TIME — ingest the knowledge once, when adding the plugin
 caspar plugin add -s CIS_Apache.pdf --manual manual_apache.pdf
 caspar plugin add -s CIS_Apache.pdf --manual https://archive.apache.org/dist/httpd/docs/manual.pdf
 
-# RUNTIME — a Camada 3 já recupera do conhecimento construído, sem passar nada
-caspar scan nginx.conf                    # Camadas 1+2 (determinístico)
-caspar scan nginx.conf --assess-unknown   # + Camada 3 (LLM+RAG, conhecimento do disco)
+# RUNTIME — Layer 3 already retrieves from the built knowledge, nothing passed in
+caspar scan nginx.conf                    # Layers 1+2 (deterministic)
+caspar scan nginx.conf --assess-unknown   # + Layer 3 (LLM+RAG, knowledge from disk)
 ```
 
-O `--manual` aceita **um ficheiro local OU um URL** (o manual do serviço, um STIG, texto ou **PDF** — via
-`pdftotext`, já na imagem; ex. os docs do Apache em `archive.apache.org`). O documento é copiado para a
-pasta do plugin como `manual_*`, *chunked* por estrutura (headings/parágrafos) e indexado por TF-IDF; as
-secções mais relevantes para cada directiva são recuperadas e injetadas no prompt do LLM. O `_CombinedRAG`
-funde todos os índices do target (benchmark + manual + NISTIR), por isso o LLM responde ancorado em todos.
+`--manual` accepts **a local file OR a URL** (the service's manual, a STIG, text, or **PDF** — via
+`pdftotext`, already in the image; e.g. the Apache docs at `archive.apache.org`). The document is copied to
+the plugin's folder as `manual_*`, *chunked* by structure (headings/paragraphs), and indexed by TF-IDF; the
+sections most relevant to each directive are retrieved and injected into the LLM prompt. `_CombinedRAG`
+merges all the target's indexes (benchmark + manual + NISTIR), so the LLM answers grounded in all of them.
 
-> **Escape hatch:** ainda existe `scan --assess-unknown --docs <doc>` para juntar *pontualmente* um
-> documento extra a um scan, sem o ingerir permanentemente. É a exceção, não o mecanismo principal — o
-> caminho normal é `plugin add --manual`, que constrói a base uma vez.
+> **Escape hatch:** there's still `scan --assess-unknown --docs <doc>` to add an *ad hoc*
+> extra document to a single scan, without ingesting it permanently. It's the exception, not the main
+> mechanism — the normal path is `plugin add --manual`, which builds the base once.
 
-**E para plugins já instalados?** `caspar plugin manual <target> <path|url>` ingere o manual a
-qualquer momento — o caminho retroativo para plugins adicionados antes do manual existir (ou via
-`fetch` sem `--manual`):
+**What about plugins already installed?** `caspar plugin manual <target> <path|url>` ingests the manual at
+any time — the retroactive path for plugins added before the manual existed (or via
+`fetch` without `--manual`):
 
 ```bash
 caspar plugin manual nginx https://nginx.org/en/docs/dirindex.pdf
 caspar plugin manual apache-httpd ./manual_apache.pdf
 ```
 
-> **Fronteira de design (importante para a defesa):** o RAG vive no **build-time** (ingestão) e na
-> **Camada 3 (opt-in)** — **nunca** no scoring determinístico do runtime. Mais conhecimento melhora a
-> *extração de regras* e a *avaliação de desconhecidas*, mas **por design não altera os scores CCSS**
-> (que são aritmética pura, reprodutível). O `CCSS`/NISTIR é a *fórmula*; ingeri-lo na base ajuda o
-> LLM a *justificar* submétricas, não a *calcular* o score.
+> **Design boundary (important for the defense):** RAG lives in **build-time** (ingestion) and in
+> **Layer 3 (opt-in)** — **never** in the deterministic runtime scoring. More knowledge improves
+> *rule extraction* and *assessment of unknowns*, but **by design it does not change the CCSS scores**
+> (which are pure, reproducible arithmetic). `CCSS`/NISTIR is the *formula*; ingesting it into the base helps
+> the LLM *justify* submetrics, not *calculate* the score.
 
-> **Nota de honestidade:** isto **não** é um "detetor de zero-days". Uma directiva desconhecida pode ser
-> nova, de terceiros, um typo, ou perfeitamente benigna — o mecanismo revela *lacunas de cobertura* e,
-> opcionalmente, dá um palpite fundamentado. Nunca promete detetar exploits desconhecidos, e por isso
-> mantém a credibilidade do scoring determinístico: o LLM fica confinado a candidatos claramente
-> rotulados, fora do score.
+> **Honesty note:** this is **not** a "zero-day detector". An unknown directive may be
+> new, third-party, a typo, or perfectly benign — the mechanism reveals *coverage gaps* and,
+> optionally, gives an informed guess. It never promises to detect unknown exploits, and that's why
+> it preserves the credibility of the deterministic scoring: the LLM stays confined to clearly
+> labeled candidates, outside the score.
 
 ---
 
-## 17-B. Engenharia do `watch` — problemática → solução → como se resolveu
+## 17-B. `watch` engineering — problem → solution → how it was solved
 
-Esta secção documenta o percurso da funcionalidade de **auditoria contínua** (`caspar watch`), do
-requisito ao estado final. É deliberadamente narrativa: cada linha é uma decisão de engenharia com o seu
-*porquê*, e a maioria dos problemas só apareceu ao **validar em ambiente real** (a VM de teste), não nos
-testes unitários — que é a lição central.
+This section documents the path of the **continuous audit** feature (`caspar watch`), from
+requirement to final state. It's deliberately narrative: each line is an engineering decision with its
+*why*, and most of the problems only surfaced when **validating in a real environment** (the test VM), not in
+unit tests — which is the central lesson.
 
-### Requisito
+### Requirement
 
-> *"Ativar um modo de auditoria automática: quando uma config muda, disparar um alerta sobre uma possível
-> misconfiguration e o impacto que ela pode ter (conteúdo já na base de dados)."*
+> *"Enable an automatic audit mode: when a config changes, trigger an alert about a possible
+> misconfiguration and the impact it could have (content already in the database)."*
 
-### As decisões de design (problemática → solução)
+### The design decisions (problem → solution)
 
-| # | Problemática | Solução | Como se resolveu |
+| # | Problem | Solution | How it was solved |
 |---|--------------|---------|------------------|
-| 1 | Detetar mudanças sem violar o invariante *runtime determinístico* | Loop de **polling por hash de conteúdo**, não `inotify` | Núcleo só de I/O (`core/watch.py`) que emite `ChangeEvent`; o scoring continua o `runtime.scan` (zero-LLM, zero-rede). Funciona igual em Linux nativo, WSL2 e volumes Docker |
-| 2 | Um relatório completo por cada gravação é ruído | **Uma linha de alerta** compacta: score, delta e a directiva culpada | `_watch_alert_line`: vermelho se o risco *agregado* piorou, verde se melhorou, neutro se igual. Critério único (score global) → defensável |
-| 3 | Em 2º plano o `tail -f` duplicava linhas e "prendia" o prompt | Flag **`--log FILE`**: alertas para ficheiro (sem cor, grep-áveis); terminal só recebe uma linha-ponteiro | Substitui a receita `> log & tail -f`; o daemon fica parável com `docker stop caspar-watch` |
-| 4 | Vigiar um **serviço** exigia saber o caminho da config | Flag **`--live <serviço>`** | Reutiliza o resolvedor do `scan --live` (mapa `apache2 → /etc/apache2/…`); rotula o alerta pelo nome do serviço |
-| 5 | Cobrir configs novas de uma atualização | **Deteção de directivas desconhecidas** (§17) já corre em cada re-scan | Camadas 1+2 determinísticas; o `watch` herda-as automaticamente |
+| 1 | Detect changes without violating the *deterministic runtime* invariant | **Content-hash polling** loop, not `inotify` | I/O-only core (`core/watch.py`) that emits `ChangeEvent`; scoring still goes through `runtime.scan` (zero-LLM, zero-network). Works the same on native Linux, WSL2, and Docker volumes |
+| 2 | A full report on every write is noise | A compact **single alert line**: score, delta, and the culprit directive | `_watch_alert_line`: red if the *aggregate* risk got worse, green if it improved, neutral if unchanged. Single criterion (global score) → defensible |
+| 3 | In the background, `tail -f` duplicated lines and "locked" the prompt | **`--log FILE`** flag: alerts to a file (no color, grep-able); terminal only gets one pointer line | Replaces the `> log & tail -f` recipe; the daemon becomes stoppable with `docker stop caspar-watch` |
+| 4 | Watching a **service** required knowing the config path | **`--live <service>`** flag | Reuses the `scan --live` resolver (`apache2 → /etc/apache2/…` mapping); labels the alert by service name |
+| 5 | Covering new configs from an update | **Unknown directive detection** (§17) already runs on every re-scan | Deterministic Layers 1+2; `watch` inherits them automatically |
 
-### Os 6 bugs de integração Docker (só visíveis a correr na VM)
+### The 6 Docker integration bugs (only visible running on the VM)
 
-O `watch` corre dentro de um container isolado. Cada fronteira host/container revelou um bug que **os
-testes unitários não podiam apanhar** — e cada um foi corrigido com o seu commit:
+`watch` runs inside an isolated container. Every host/container boundary revealed a bug that **unit
+tests couldn't catch** — and each was fixed with its own commit:
 
-| # | Sintoma na VM | Causa raiz | Correção |
+| # | Symptom on the VM | Root cause | Fix |
 |---|---------------|-----------|----------|
-| 1 | `watch /etc/apache2/…` → *"Not found"* | O wrapper só montava `/etc` do host com `--live` | Montar `/etc:ro` também para `watch` (é uma vista *live* → o polling vê as edições) |
-| 2 | `--log ~/w.log` → traceback | O `~` do host não existe dentro do container | Erro limpo com orientação, em vez de traceback |
-| 3 | `--log watch.log` → *"Read-only file system"* | A cwd é montada `:ro` (correto para `scan`) | Montar a cwd `:rw` **apenas** para `watch --log` |
-| 4 | `watch --live apache2` → *"No such option: --service-version"* | O wrapper injeta `--service-version` para todo o `--live`, mas o `watch` não a declarava | `watch` passa a aceitar `--service-version` e a passá-la ao scan |
-| 5 | Só funcionava dentro da pasta da config | O wrapper montava só a cwd | O wrapper deteta o caminho do alvo, monta **a pasta dele** e reescreve o argumento para `/workspace/…`. Funciona de qualquer diretório |
-| 6 | `--notify` mudo em WSL2 | `wall` depende de `utmp`, que o WSL2 não popula | **Fallback**: escrever direto nos `/dev/pts/*` (o que o `wall` faz por baixo, sem `utmp`) → funciona em WSL2, contentores e Linux real |
+| 1 | `watch /etc/apache2/…` → *"Not found"* | The wrapper only mounted the host's `/etc` with `--live` | Mount `/etc:ro` for `watch` too (it's a *live* view → polling sees the edits) |
+| 2 | `--log ~/w.log` → traceback | The host's `~` doesn't exist inside the container | Clean error with guidance, instead of a traceback |
+| 3 | `--log watch.log` → *"Read-only file system"* | The cwd is mounted `:ro` (correct for `scan`) | Mount the cwd `:rw` **only** for `watch --log` |
+| 4 | `watch --live apache2` → *"No such option: --service-version"* | The wrapper injects `--service-version` for every `--live`, but `watch` didn't declare it | `watch` now accepts `--service-version` and passes it to the scan |
+| 5 | Only worked from inside the config's folder | The wrapper only mounted the cwd | The wrapper detects the target's path, mounts **its folder**, and rewrites the argument to `/workspace/…`. Works from any directory |
+| 6 | `--notify` silent on WSL2 | `wall` depends on `utmp`, which WSL2 doesn't populate | **Fallback**: write directly to `/dev/pts/*` (what `wall` does underneath, without `utmp`) → works on WSL2, containers, and real Linux |
 
-### Estado final
+### Final state
 
-Da ideia "auditoria automática" a uma funcionalidade de nível de produto: **3 alvos** (ficheiro /
-diretório / `--live`), **alerta compacto colorido**, **`--log`** e **`--notify`** para background, daemon
-parável, e funciona de qualquer pasta. **16 testes** dedicados; a notificação com três camadas
-(`notify-send` → `wall` → escrita em `/dev/pts`) é robusta e independente do ambiente.
+From the idea "automatic audit" to a production-grade feature: **3 targets** (file /
+directory / `--live`), **compact colored alert**, **`--log`** and **`--notify`** for background use, a
+stoppable daemon, and it works from any folder. **16 dedicated tests**; the three-layer notification
+(`notify-send` → `wall` → write to `/dev/pts`) is robust and environment-independent.
 
-> **Lição para a dissertação:** testes unitários verdes provam a lógica; **só a validação empírica na
-> máquina-alvo revela os problemas de fronteira** (host/container, permissões, ambiente). Os seis bugs
-> acima são exatamente esse tipo de rigor — cada um reproduzido, diagnosticado e corrigido com evidência.
+> **Lesson for the dissertation:** passing unit tests prove the logic; **only empirical validation on
+> the target machine reveals the boundary problems** (host/container, permissions, environment). The six bugs
+> above are exactly that kind of rigor — each reproduced, diagnosed, and fixed with evidence.
 
 ---
 
-## 18. Criar um plugin do zero (utilizadores avançados)
+## 18. Creating a plugin from scratch (advanced users)
 
-Além de `add` (de ficheiro) e `fetch` (descoberta), podes escrever um plugin à mão — útil para um
-serviço não catalogado, um formato de config invulgar, ou um benchmark proprietário. Um plugin é um
-directório em `config_assessment/plugins/<serviço>/` com quatro ficheiros:
+Besides `add` (from a file) and `fetch` (discovery), you can write a plugin by hand — useful for a
+service not in the catalog, an unusual config format, or a proprietary benchmark. A plugin is a
+directory under `config_assessment/plugins/<service>/` with four files:
 
 ```
 config_assessment/plugins/myservice/
-├── __init__.py          # regista o plugin (register_plugin) + metadata
-├── parser.py            # lê a config → lista de Directive(nome, valor, ficheiro, linha, contexto)
-├── rules.py             # infere o SystemProfile (AV/Au) a partir das directivas
-└── build_myservice.py   # ENTRIES: lista de (directiva, bad, good, secção) → popula a DB
+├── __init__.py          # registers the plugin (register_plugin) + metadata
+├── parser.py            # reads the config → list of Directive(name, value, file, line, context)
+├── rules.py             # infers the SystemProfile (AV/Au) from the directives
+└── build_myservice.py   # ENTRIES: list of (directive, bad, good, section) → populates the DB
 ```
 
-Caminho mais rápido — **copiar um plugin existente e adaptar**:
+Fastest path — **copy an existing plugin and adapt it**:
 
 ```bash
 cp -r config_assessment/plugins/nginx config_assessment/plugins/myservice
-# edita:
-#  __init__.py      → muda target_id/service_name/config_filenames
-#  parser.py        → ajusta ao formato da config (key-value, blocos, etc.)
-#  build_*.py       → substitui ENTRIES pelas tuas regras (directiva, bad, good, secção)
-# depois corre o build do plugin para popular a DB a partir das ENTRIES
-caspar targets                                            # confirma que aparece
+# edit:
+#  __init__.py      → change target_id/service_name/config_filenames
+#  parser.py        → adapt to the config format (key-value, blocks, etc.)
+#  build_*.py       → replace ENTRIES with your rules (directive, bad, good, section)
+# then run the plugin's build to populate the DB from the ENTRIES
+caspar targets                                            # confirm it shows up
 ```
 
-O `parser.py` já tem parsers genéricos reutilizáveis (`config_assessment/parsers/`) para formatos
-key-value — na maioria dos casos é só delegar. O `rules.py` define como o serviço é exposto
-(rede/local, autenticação) para o cálculo do AV/Au. Vê `plugins/nginx/` como referência mínima e
-`plugins/apache_httpd/` como exemplo completo (com chains e narrativas).
+`parser.py` already has reusable generic parsers (`config_assessment/parsers/`) for
+key-value formats — in most cases it's just delegating. `rules.py` defines how the service is exposed
+(network/local, authentication) for the AV/Au calculation. See `plugins/nginx/` as a minimal reference and
+`plugins/apache_httpd/` as a complete example (with chains and narratives).
 
 ---
 
-## 19. Troubleshooting — erros comuns
+## 19. Troubleshooting — common errors
 
-| Sintoma | Causa provável | Solução |
+| Symptom | Likely cause | Solution |
 |---------|----------------|---------|
-| `Ollama not reachable at http://localhost:11434 — falling back to stub client` e **0 controls** extraídos | O comando correu sem Ollama disponível (ou na imagem `:latest` em vez da `:full`) | Usa a imagem `:full` (tem Ollama embutido) ou arranca o Ollama; o wrapper encaminha `plugin add`/`fetch --then-install` para `:full` automaticamente. |
-| `model 'X' not found` no Ollama | O modelo pedido não está descarregado | `ollama pull <modelo>`, ou passa `CASPAR_MODEL=<modelo já instalado>`. Na imagem `:full` o entrypoint faz o pull automaticamente. |
-| `plugin fetch` falha com erro de rede / HTTP | stigviewer.com inacessível | Descarrega o STIG à mão e usa `caspar plugin add --source ficheiro.xml`. Alguns alvos têm fonte de fallback automática (apache, mongodb, postgresql, rhel9, sqlserver, windows-server-2022). |
-| `Error: cannot create report directory … Read-only file system` | `-o` a apontar para um caminho sem escrita | Usa um caminho **relativo** ao diretório de onde corres o `caspar` (ex. `-o relatorios`), ou omite o `-o`. |
-| `Warning: '…' is inside the container` | `-o` absoluto (ex. `/tmp/x`): via Docker só o diretório de trabalho está ligado à tua máquina, o resto perde-se no `--rm` | Caminho relativo ao diretório de onde corres o `caspar`. |
-| `attempt to write a readonly database` / `permission denied` no `caspar_data` | Volume stale, criado por uma imagem antiga com outro dono (root) | O CASPAR já **cai automaticamente** para `/tmp` (não-persistente) e avisa. Para restaurar a persistência: `docker volume rm caspar_data` e deixa o entrypoint recriá-lo. |
-| Relatório (`--report`) não aparece na máquina host | Versão antiga escrevia dentro do container (efémero) | Corrigido: os relatórios vão para o volume `caspar_reports` (`CASPAR_REPORTS_DIR=/reports`). Faz `docker pull` da imagem mais recente. Vê o ficheiro com `docker run --rm -v caspar_reports:/r --entrypoint ls alfilipe/caspar:latest /r`. |
-| Plugin instalado mas `caspar targets` **não o mostra** | A DB de scan está fora de sync, ou o plugin foi escrito para dentro do container sem volume | Confirma que corres com `-v caspar_data:/home/caspar/data`; um `plugin add`/`fetch` sem esse volume perde-se no `--rm`. Verifica a DB: `sqlite3 ccss.db "SELECT target_name FROM misconfigurations GROUP BY target_name"`. |
-| `pdftotext: command not found` no `plugin add` de um PDF | Falta o poppler-utils | `sudo apt-get install poppler-utils` (a imagem Docker já o traz). |
+| `Ollama not reachable at http://localhost:11434 — falling back to stub client` and **0 controls** extracted | The command ran without Ollama available (or on the `:latest` image instead of `:full`) | Use the `:full` image (has Ollama bundled) or start Ollama; the wrapper routes `plugin add`/`fetch --then-install` to `:full` automatically. |
+| `model 'X' not found` from Ollama | The requested model isn't downloaded | `ollama pull <model>`, or pass `CASPAR_MODEL=<already installed model>`. In the `:full` image the entrypoint pulls it automatically. |
+| `plugin fetch` fails with a network/HTTP error | stigviewer.com unreachable | Download the STIG by hand and use `caspar plugin add --source file.xml`. Some targets have an automatic fallback source (apache, mongodb, postgresql, rhel9, sqlserver, windows-server-2022). |
+| `Error: cannot create report directory … Read-only file system` | `-o` pointing to a non-writable path | Use a path **relative** to the directory you're running `caspar` from (e.g. `-o reports_dir`), or omit `-o`. |
+| `Warning: '…' is inside the container` | `-o` is absolute (e.g. `/tmp/x`): via Docker only the working directory is connected to your machine, everything else is lost on `--rm` | Use a path relative to the directory you're running `caspar` from. |
+| `attempt to write a readonly database` / `permission denied` on `caspar_data` | Stale volume, created by an older image with a different owner (root) | CASPAR already **falls back automatically** to `/tmp` (non-persistent) and warns. To restore persistence: `docker volume rm caspar_data` and let the entrypoint recreate it. |
+| The report (`--report`) doesn't show up on the host machine | Older version wrote inside the container (ephemeral) | Fixed: reports go to the `caspar_reports` volume (`CASPAR_REPORTS_DIR=/reports`). `docker pull` the latest image. See the file with `docker run --rm -v caspar_reports:/r --entrypoint ls alfilipe/caspar:latest /r`. |
+| Plugin installed but `caspar targets` **doesn't show it** | The scan DB is out of sync, or the plugin was written inside the container without a volume | Confirm you're running with `-v caspar_data:/home/caspar/data`; a `plugin add`/`fetch` without that volume is lost on `--rm`. Check the DB: `sqlite3 ccss.db "SELECT target_name FROM misconfigurations GROUP BY target_name"`. |
+| `pdftotext: command not found` on `plugin add` of a PDF | Missing poppler-utils | `sudo apt-get install poppler-utils` (the Docker image already has it). |
 
 ---
 
-## 20. Posicionamento vs outras ferramentas
+## 20. Positioning vs other tools
 
-> **Nota:** esta tabela é *posicionamento conceptual*, não um benchmark. Reflete o desenho do CASPAR;
-> as colunas de terceiros são a nossa leitura de alto nível, não um teste comparativo. Confirma sempre
-> as capacidades atuais de cada ferramenta na fonte respetiva.
+> **Note:** this table is *conceptual positioning*, not a benchmark. It reflects CASPAR's design;
+> the third-party columns are our high-level reading, not a comparative test. Always confirm
+> each tool's current capabilities at its own source.
 
-| Ferramenta | Abordagem | Scoring quantitativo (CCSS) | Reproduzível |
+| Tool | Approach | Quantitative scoring (CCSS) | Reproducible |
 |------------|-----------|:---:|:---:|
-| **CIS-CAT** | Compliance scanning (pass/fail vs CIS) | Não (pontua % de conformidade) | Sim |
-| **OpenSCAP** | Avaliação XCCDF/OVAL | Não | Sim |
-| **Trivy** | Scanning de vulnerabilidades (CVE) em imagens/IaC | Não (usa CVSS de CVEs, não de config) | Sim |
-| **CASPAR** | **Scoring quantitativo de risco de configuração (CCSS)** | **Sim** | **Sim (build/runtime)** |
+| **CIS-CAT** | Compliance scanning (pass/fail vs CIS) | No (scores % compliance) | Yes |
+| **OpenSCAP** | XCCDF/OVAL assessment | No | Yes |
+| **Trivy** | Vulnerability (CVE) scanning in images/IaC | No (uses CVSS from CVEs, not from config) | Yes |
+| **CASPAR** | **Quantitative configuration risk scoring (CCSS)** | **Yes** | **Yes (build/runtime)** |
 
-A distinção do CASPAR não é "detetar" desvios (várias ferramentas fazem isso bem) mas **quantificar o
-risco** de cada um num score 0–10 comparável, com attack chains e CVEs — e fazê-lo de forma
-determinística e auditável.
-
----
-
-## 21. Roadmap / trabalho futuro
-
-> Visão de direção, sujeita a validação. Não são compromissos.
-
-- **Infrastructure-as-Code:** estender o scan a Terraform, Kubernetes YAML e Dockerfiles (hoje o foco
-  é config de serviços já instalados).
-- **Modo offline para `fetch`:** cache local / mirror dos STIGs para quando o stigviewer.com estiver
-  indisponível (hoje o fallback é manual via `plugin add`, ou automático via fonte secundária).
-- **Score de confiança por misconfig:** expor uma medida de certeza da extracção LLM (ex. consenso
-  entre múltiplas gerações), para transparência sobre o não-determinismo do build.
-- **Exportação OSCAL / GRC:** interoperar com ferramentas de compliance enterprise (Vanta, Drata) via
-  o formato OSCAL do NIST.
-- **Refinamento do scoring:** calibração das submétricas com mais ground truth CCE (hoje só o
-  apache-httpd tem CCE para calibração).
-
-*(Já implementado nesta linha:* `diff`, `suppress`, `history`, `explain`, `badge`, `fetch --search`,
-exit codes diferenciados, `fix` (remediação), `promote` (aprender directivas), `report` (merge),
-`doctor` (integridade + auditoria de narrativas), `--profile` (baseline de ambiente), e o
-**`watch` completo** — auditoria contínua com 3 alvos (ficheiro/diretório/`--live`), alerta compacto,
-`--log` e `--notify` (ver §16 e a engenharia em §17-B). Triagem da Camada 2 reforçada para 14 padrões de
-valor — ver §17.)*
+CASPAR's distinction isn't "detecting" deviations (several tools do that well) but **quantifying the
+risk** of each one on a comparable 0–10 score, with attack chains and CVEs — and doing so in a
+deterministic and auditable way.
 
 ---
 
-## 21-A. IaC Azure — Terraform / Bicep / ARM (mapeamento de vocabulário)
+## 21. Roadmap / future work
 
-O desafio que este target resolve: o CIS Azure escreve controlos em língua de **portal** ("Ensure
-that 'Secure transfer required' is set to 'Enabled'"), mas um `.tf` diz `https_traffic_only_enabled`
-e um `.bicep`/ARM diz `supportsHttpsTrafficOnly`. Extração direta produziria regras que nunca fazem
-match. O build do `azure-iac` (`plugins/azure_iac/build_azure.py`) acrescenta um estágio de
-**mapeamento de vocabulário**: o LLM, ancorado via RAG na secção do benchmark, emite o atributo exato
-em cada linguagem + métricas CCSS → **um controlo = duas regras** (vocabulário terraform + ARM), um
-build serve as três linguagens. Validações honestas: controlos "portal-only" são contados e saltados;
-mapeamentos com impacto C:N/I:N/A:N ou nomes implausíveis são rejeitados (observado com qwen2.5:7b).
+> Directional vision, subject to validation. Not commitments.
+
+- **Infrastructure-as-Code:** extend the scan to Terraform, Kubernetes YAML, and Dockerfiles (today the focus
+  is config of already-installed services).
+- **Offline mode for `fetch`:** local cache / mirror of STIGs for when stigviewer.com is
+  unavailable (today the fallback is manual via `plugin add`, or automatic via a secondary source).
+- **Confidence score per misconfig:** expose a certainty measure for the LLM extraction (e.g. consensus
+  across multiple generations), for transparency about the build's non-determinism.
+- **OSCAL / GRC export:** interoperate with enterprise compliance tools (Vanta, Drata) via
+  NIST's OSCAL format.
+- **Scoring refinement:** calibrate the submetrics with more CCE ground truth (today only
+  apache-httpd has CCE for calibration).
+
+*(Already implemented in this line:* `diff`, `suppress`, `history`, `explain`, `badge`, `fetch --search`,
+differentiated exit codes, `fix` (remediation), `promote` (learning directives), `report` (merge),
+`doctor` (integrity + narrative audit), `--profile` (environment baseline), and the
+**complete `watch`** — continuous audit with 3 targets (file/directory/`--live`), compact alert,
+`--log` and `--notify` (see §16 and the engineering in §17-B). Layer 2 triage strengthened to 14
+value patterns — see §17.)*
+
+---
+
+## 21-A. Azure IaC — Terraform / Bicep / ARM (vocabulary mapping)
+
+The challenge this target solves: CIS Azure writes controls in **portal** language ("Ensure
+that 'Secure transfer required' is set to 'Enabled'"), but a `.tf` says `https_traffic_only_enabled`
+and a `.bicep`/ARM says `supportsHttpsTrafficOnly`. Direct extraction would produce rules that never
+match. The `azure-iac` build (`plugins/azure_iac/build_azure.py`) adds a **vocabulary
+mapping** stage: the LLM, grounded via RAG in the benchmark section, emits the exact attribute
+in each language + CCSS metrics → **one control = two rules** (terraform vocabulary + ARM), one
+build serves all three languages. Honesty checks: "portal-only" controls are counted and skipped;
+mappings with impact C:N/I:N/A:N or implausible names are rejected (observed with qwen2.5:7b).
 
 ```bash
-# build (uma vez, precisa de Ollama):
+# build (once, needs Ollama):
 python -m config_assessment.plugins.azure_iac.build_azure \
-  -b CIS_Microsoft_Azure/CIS_..._Storage_...pdf --model qwen2.5:14b --dry-run  # rever primeiro
-# scan (determinístico, sempre):
-caspar scan main.tf          # deteta azurerm; findings com linha + recurso exatos
+  -b CIS_Microsoft_Azure/CIS_..._Storage_...pdf --model qwen2.5:14b --dry-run  # review first
+# scan (deterministic, always):
+caspar scan main.tf          # detects azurerm; findings with exact line + resource
 caspar scan main.bicep
 caspar scan azuredeploy.json
 ```
 
 Parsers: `parsers/hcl_flat.py` (HCL subset, stdlib), `parsers/bicep_flat.py`, `parsers/arm_json.py`
-— os três aplanam para o mesmo modelo de Directives (nome-folha; pais no contexto). A
-não-determinismo da extração fica confinado ao build (como sempre); a DB congela e o manifesto
-atesta-a.
+— all three flatten to the same Directive model (leaf name; parents in the context). The
+extraction's non-determinism stays confined to the build (as always); the DB freezes it and the
+manifest attests to it.
 
 ---
 
-## 21-B. IaC — Kubernetes e Dockerfile
+## 21-B. IaC — Kubernetes and Dockerfile
 
-O framework generaliza de daemons runtime para **Infrastructure-as-Code** sem tocar no core: dois
-parsers genéricos (`parsers/yaml_flat.py` aplaina manifests YAML em Directives com contexto
-`spec.containers[0].securityContext`; `parsers/dockerfile.py` emite instruções + directivas
-sintéticas como `from_tag=latest`) e dois plugins (`kubernetes`, `dockerfile`) com **regras curadas
-do CIS** e métricas CCSS revistas à mão — build 100% determinístico (`build/curated_build.py`, sem
-LLM em nenhum ponto deste caminho).
+The framework generalizes from runtime daemons to **Infrastructure-as-Code** without touching the core: two
+generic parsers (`parsers/yaml_flat.py` flattens YAML manifests into Directives with context
+`spec.containers[0].securityContext`; `parsers/dockerfile.py` emits instructions + synthetic
+directives such as `from_tag=latest`) and two plugins (`kubernetes`, `dockerfile`) with **curated CIS
+rules** and hand-reviewed CCSS metrics — 100% deterministic build (`build/curated_build.py`, no
+LLM anywhere in this path).
 
 ```bash
 caspar scan deployment.yaml     # privileged, hostNetwork, runAsUser 0, SYS_ADMIN…
-caspar scan Dockerfile          # USER ausente = root por omissão (absence rule!), :latest implícito
+caspar scan Dockerfile          # missing USER = root by default (absence rule!), implicit :latest
 ```
 
-Destaques para a defesa: o `FROM ubuntu` **sem tag** é detetado como `:latest` implícito; a ausência
-de `USER` dispara a máquina de absence rules existente; e a chain curada
-`privileged+hostNetwork → node takeover` mostra a amplificação em IaC. Tudo com linha e contexto
-exatos no relatório.
+Highlights for the defense: `FROM ubuntu` **without a tag** is detected as implicit `:latest`; the
+absence of `USER` triggers the existing absence-rule machinery; and the curated chain
+`privileged+hostNetwork → node takeover` shows the amplification in IaC. All with exact line and context
+in the report.
 
 ---
 
-## 21-C. OS hardening — Ubuntu (subconjunto config-based) + baseline OpenSCAP
+## 21-C. OS hardening — Ubuntu (config-based subset) + OpenSCAP baseline
 
-O target `ubuntu` cobre o **subconjunto config-based** do CIS Ubuntu 22.04 L1 Server: hardening de
-kernel/rede via `sysctl` (`/etc/sysctl.conf`, `sysctl.d/`) e política de passwords via
-`/etc/login.defs`. Curado, determinístico, **separado do plugin `ssh`** (que já cobre o `sshd_config`).
+The `ubuntu` target covers the **config-based subset** of CIS Ubuntu 22.04 L1 Server: kernel/network
+hardening via `sysctl` (`/etc/sysctl.conf`, `sysctl.d/`) and password policy via
+`/etc/login.defs`. Curated, deterministic, **separate from the `ssh` plugin** (which already covers `sshd_config`).
 
 ```bash
-caspar scan /etc/sysctl.conf                       # hardening real da máquina
-caspar scan test_target/ubuntu_demo/sysctl.conf    # fixture de demo
+caspar scan /etc/sysctl.conf                       # real hardening of the machine
+caspar scan test_target/ubuntu_demo/sysctl.conf    # demo fixture
 ```
 
-**Fronteira de escopo (achado da tese):** o OpenSCAP avalia o **estado do sistema vivo** (permissões,
-módulos de kernel, serviços a correr); o CASPAR avalia **ficheiros de configuração**. A comparação
-justa (`scripts/baseline_compare.py --oscap`) é no subconjunto sobreponível — os controlos que ambos
-lêem de um ficheiro. Aí o diferencial do CASPAR (score CCSS reproduzível + narrativa) contrasta com o
-pass/fail binário do OpenSCAP. Nota: correr o OpenSCAP num WSL dá `notapplicable` (os probes OVAL
-precisam de um sistema real); para números pass/fail é preciso uma VM Ubuntu provisionada.
+**Scope boundary (a thesis finding):** OpenSCAP assesses the **live system state** (permissions,
+kernel modules, running services); CASPAR assesses **configuration files**. The fair comparison
+(`scripts/baseline_compare.py --oscap`) is on the overlapping subset — the controls both
+read from a file. There, CASPAR's differential (reproducible CCSS score + narrative) contrasts with
+OpenSCAP's binary pass/fail. Note: running OpenSCAP on WSL gives `notapplicable` (the OVAL probes
+need a real system); for pass/fail numbers a provisioned Ubuntu VM is needed.
 
 ---
 
-## 22. Onde mexer (mapa rápido)
+## 22. Where to make changes (quick map)
 
-| Quero… | Ficheiro |
+| I want to… | File |
 |--------|----------|
-| Adicionar um alvo ao `fetch` | `config_assessment/fetch/catalog.json` (só o slug) |
-| Perceber a lógica de download | `config_assessment/fetch/benchmark_fetcher.py` |
-| Mudar a extracção de benchmarks | `config_assessment/build/benchmark_extractor.py` |
-| RAG: indexar benchmark / manual / CCSS | `config_assessment/build/rag.py` + descoberta/ingestão em `cli/_knowledge.py` |
-| Regras de deteção de directivas desconhecidas | `config_assessment/core/unknown_directives.py` |
-| Mexer nas fórmulas CCSS / cap de impacto das chains | `config_assessment/core/ccss.py` |
-| Perfis de ambiente (production/internal/dev) | `config_assessment/core/runtime.py` (`ENV_PROFILES`) |
-| Remediação assistida (`caspar fix`) | `config_assessment/reports/remediation.py` |
-| Auditoria contínua (`caspar watch`) — loop e alerta | `config_assessment/core/watch.py` + `cli/commands/scan_cmds.py` |
-| Integridade da DB / auditoria de narrativas | `config_assessment/core/db/doctor.py` |
-| Moderar justificações de chains do apache | `config_assessment/plugins/apache_httpd/chains.json` |
-| Adicionar um comando CLI | `cli/commands/*_cmds.py` (+ registo em `cli/main.py`) |
-| Mudar um relatório (HTML/dashboard/SARIF) | `config_assessment/reports/` |
-| Reseed versionado da DB (bump ao mudar o canonical) | `config_assessment/core/db/reseed.py` |
-| Ver a interface de um plugin | `config_assessment/plugins/<serviço>/` |
-| Config do Docker / persistência / versão-no-host | `docker/caspar/` + `install.sh` |
+| Add a target to `fetch` | `config_assessment/fetch/catalog.json` (just the slug) |
+| Understand the download logic | `config_assessment/fetch/benchmark_fetcher.py` |
+| Change benchmark extraction | `config_assessment/build/benchmark_extractor.py` |
+| RAG: index benchmark / manual / CCSS | `config_assessment/build/rag.py` + discovery/ingestion in `cli/_knowledge.py` |
+| Unknown directive detection rules | `config_assessment/core/unknown_directives.py` |
+| Change CCSS formulas / chain impact cap | `config_assessment/core/ccss.py` |
+| Environment profiles (production/internal/dev) | `config_assessment/core/runtime.py` (`ENV_PROFILES`) |
+| Assisted remediation (`caspar fix`) | `config_assessment/reports/remediation.py` |
+| Continuous audit (`caspar watch`) — loop and alert | `config_assessment/core/watch.py` + `cli/commands/scan_cmds.py` |
+| DB integrity / narrative audit | `config_assessment/core/db/doctor.py` |
+| Moderate Apache chain justifications | `config_assessment/plugins/apache_httpd/chains.json` |
+| Add a CLI command | `cli/commands/*_cmds.py` (+ register in `cli/main.py`) |
+| Change a report (HTML/dashboard/SARIF) | `config_assessment/reports/` |
+| Versioned DB reseed (bump when changing the canonical) | `config_assessment/core/db/reseed.py` |
+| See a plugin's interface | `config_assessment/plugins/<service>/` |
+| Docker config / persistence / version-on-host | `docker/caspar/` + `install.sh` |
 
 ---
 
-## 23. Resumo executivo
+## 23. Executive summary
 
-O CASPAR transforma um benchmark de segurança (CIS/STIG) num scanner de configuração com scoring de
-risco reproduzível. A separação **build-time (LLM, uma vez) / runtime (determinístico, sempre)** dá-lhe
-auditabilidade. O comando **`plugin fetch`** fecha o último passo manual: descobre e instala o
-benchmark certo para 43 alvos com um comando, e os plugins persistem em Docker. O resultado é um
-relatório priorizado por risco real — não uma lista de regras, mas *"isto é o que interessa, e porquê"*.
+CASPAR turns a security benchmark (CIS/STIG) into a configuration scanner with reproducible risk
+scoring. The **build-time (LLM, once) / runtime (deterministic, always)** separation gives it
+auditability. The **`plugin fetch`** command closes the last manual step: it discovers and installs the
+right benchmark for 43 targets with one command, and plugins persist in Docker. The result is a
+report prioritized by real risk — not a list of rules, but *"this is what matters, and why"*.

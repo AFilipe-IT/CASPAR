@@ -1,54 +1,69 @@
 # CASPAR
 
-**Configuration Vulnerability Meter — framework genérico de scoring de configurações de segurança baseado em NISTIR 7502 (CCSS)**
+**Configuration Vulnerability Meter — a generic security-configuration scoring framework based on NISTIR 7502 (CCSS)**
 
-O CASPAR é a implementação de referência de um *Configuration Vulnerability Meter* (CVM): uma
-categoria de instrumento de segurança situada entre os scanners de conformidade (veredictos
-binários pass/fail) e os scanners de vulnerabilidades (CVEs conhecidos), que mede quantitativamente
-a vulnerabilidade introduzida pela configuração de um sistema.
+CASPAR is the reference implementation of a *Configuration Vulnerability Meter* (CVM): a
+category of security instrument that sits between compliance scanners (binary pass/fail
+verdicts) and vulnerability scanners (known CVEs), and quantitatively measures the
+vulnerability introduced by a system's configuration.
 
-> **Este documento é a vitrine e referência de comandos — é o "01" do roteiro.** A restante
-> documentação vive em [docs/](docs/), numerada pela ordem de leitura recomendada; os documentos
-> ligados à dissertação estão em [docs/tese-docs/](docs/tese-docs/).
+> **This document is the showcase and command reference — it's "01" in the reading order.** The
+> rest of the documentation lives in [docs/](docs/), numbered in the recommended reading order.
 >
-> | # | Documento | Papel | Lê-o quando… |
+> | # | Document | Role | Read it when… |
 > |---|---|---|---|
-> | 01 | **README.md** (este) | Vitrine + referência de comandos | queres saber o que é e como usar |
-> | — | [INSTALL.md](INSTALL.md) | Instalação validada: clone → instalar → semear → primeiro scan, com resultados esperados e troubleshooting | vais instalar numa máquina limpa |
-> | 02 | [docs/02_GUIA_CASPAR.md](docs/02_GUIA_CASPAR.md) | Guia de utilizador + demonstração | queres perceber e demonstrar, do zero |
-> | 03 | [docs/03_GUIA_VM_UBUNTU22.md](docs/03_GUIA_VM_UBUNTU22.md) | VM Ubuntu 22.04 limpa até à comparação final: instalar, inserir vulnerabilidade, scan+relatório, **todos os comandos do CLI**, Trivy/OpenSCAP | vais testar a ferramenta numa máquina — é o guia principal, ponta a ponta |
-> | 04 | [docs/04_AVALIACAO_FUNCIONAL.md](docs/04_AVALIACAO_FUNCIONAL.md) | Roteiro de recolha de evidência para a tese (detect→fix→re-scan, checklist de artefactos) | já testaste (03) e vais recolher resultados para a dissertação |
-> | 05 | [docs/05_GUIA_TECNICO.md](docs/05_GUIA_TECNICO.md) | Arquitectura interna | vais mexer no código |
-> | 06 | [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) | Plano de validação completo (científica, funcional, fiabilidade, desempenho, tradeoffs) | queres saber como a ferramenta se valida e mede |
-> | — | [DISSERTACAO_REFERENCIA.md](docs/tese-docs/DISSERTACAO_REFERENCIA.md) | Material-fonte consolidado para a tese | vais escrever a dissertação |
-> | — | [HANDOFF.md](docs/HANDOFF.md) | Briefing de estado do projeto (histórico, não sequencial) | retomas o projeto noutra sessão/máquina |
+> | 01 | **README.md** (this one) | Showcase + command reference | you want to know what it is and how to use it |
+> | — | [INSTALL.md](INSTALL.md) | Validated install path: clone → install → seed → first scan, with expected results and troubleshooting | you're installing on a clean machine |
+> | 02 | [docs/02_GUIA_CASPAR.md](docs/02_GUIA_CASPAR.md) | User guide + demo | you want to understand and demo it from scratch |
+> | 03 | [docs/03_GUIA_VM_UBUNTU22.md](docs/03_GUIA_VM_UBUNTU22.md) | Clean Ubuntu 22.04 VM through to the final comparison: install, inject a vulnerability, scan+report, **every CLI command**, Trivy/OpenSCAP | you're testing the tool on a machine — the main end-to-end guide |
+> | 04 | [docs/04_AVALIACAO_FUNCIONAL.md](docs/04_AVALIACAO_FUNCIONAL.md) | Evidence-collection checklist (detect→fix→re-scan, artifact checklist) | you've already tested (03) and need to collect results |
+> | 05 | [docs/05_GUIA_TECNICO.md](docs/05_GUIA_TECNICO.md) | Internal architecture | you're going to touch the code |
+> | 06 | [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) | Full validation plan (scientific, functional, reliability, performance, trade-offs) | you want to know how the tool validates and measures itself |
+> | — | [HANDOFF.md](docs/HANDOFF.md) | Project status briefing (historical, not sequential) | you're picking the project back up on another session/machine |
 
 ---
 
-## O que é
+## What it is
 
-O CASPAR lê uma configuração de serviço (ficheiro, directório, serviço instalado, ou imagem Docker), analisa cada directiva contra o CIS Benchmark usando um LLM local, e atribui um score de segurança CCSS (0–10) a cada problema — com narrativa técnica completa, cenário de exploração, justificação de cada submétrica, recomendação de remediação, enriquecimento por CVE real (NVD + CISA KEV), e detecção de attack chains.
+CASPAR reads a service configuration (file, directory, installed service, or Docker image),
+checks each directive against the CIS Benchmark using a local LLM, and assigns a CCSS security
+score (0–10) to each issue — with a full technical narrative, exploitation scenario,
+justification for each sub-metric, remediation recommendation, enrichment from real CVEs
+(NVD + CISA KEV), and attack-chain detection.
 
-Não é um scanner Apache específico. É uma metodologia replicável para qualquer serviço com **CIS Benchmark (PDF)** ou **DISA STIG (XCCDF XML)** disponível — `caspar plugin add` auto-detecta o formato da fonte. O Apache HTTP Server 2.4 é o target de referência porque é o único com ground truth CCE disponível para calibração.
+It is not an Apache-specific scanner. It's a replicable methodology for any service with a
+**CIS Benchmark (PDF)** or a **DISA STIG (XCCDF XML)** available — `caspar plugin add`
+auto-detects the source format. Apache HTTP Server 2.4 is the reference target because it's the
+only one with CCE ground truth available for calibration.
 
-As fontes vivem em `sources/`: `sources/benchmarks/` (PDFs CIS) e `sources/stigs/` (XML DISA STIG). Os STIGs alargam a cobertura a 50+ produtos sem CIS Benchmark (Redis, Tomcat, MongoDB, Kubernetes, VMware, Splunk, …).
+Sources live in `sources/`: `sources/benchmarks/` (CIS PDFs) and `sources/stigs/` (DISA STIG
+XML). STIGs extend coverage to 50+ products with no CIS Benchmark (Redis, Tomcat, MongoDB,
+Kubernetes, VMware, Splunk, …).
 
 ```bash
 caspar plugin add --source sources/benchmarks/CIS_PostgreSQL_13.pdf       # PDF  (CIS)
 caspar plugin add --source sources/stigs/U_Redis_Enterprise_6-x_STIG.xml  # XCCDF (DISA STIG)
 ```
 
-Para descobrir e descarregar o benchmark automaticamente (sem procurar o ficheiro à mão), usa `caspar plugin fetch`. Descarrega o STIG do serviço a partir de fonte pública (stigviewer.com, via `/stigs/<slug>/export/json`), converte-o para XCCDF e — com `--then-install` — instala o plugin de imediato. `caspar plugin fetch --list` mostra os serviços catalogados (`config_assessment/fetch/catalog.json`).
+To discover and download the benchmark automatically (without hunting for the file by hand), use
+`caspar plugin fetch`. It downloads the service's STIG from a public source (stigviewer.com, via
+`/stigs/<slug>/export/json`), converts it to XCCDF and — with `--then-install` — installs the
+plugin right away. `caspar plugin fetch --list` shows the catalogued services
+(`config_assessment/fetch/catalog.json`).
 
 ```bash
-caspar plugin fetch --list                     # serviços disponíveis
-caspar plugin fetch nginx --then-install       # descarrega + instala
-caspar plugin fetch mysql -o .                 # só descarrega (para o dir atual)
+caspar plugin fetch --list                     # available services
+caspar plugin fetch nginx --then-install       # download + install
+caspar plugin fetch mysql -o .                 # download only (into the current dir)
 ```
 
-#### Base de conhecimento do serviço (RAG build-time)
+#### Service knowledge base (build-time RAG)
 
-Além do benchmark, cada alvo pode ter uma **base de conhecimento** própria — o manual do serviço, um STIG extra, o NISTIR 7502 (CCSS) — usada pela avaliação por LLM de directivas desconhecidas (Camada 3, `scan --assess-unknown`). Esse conhecimento é **ingerido uma vez, no build-time, e recuperado do disco em cada scan** — nunca se passa um documento por scan. Adiciona um manual (ficheiro local **ou** URL) com `--manual`, em qualquer dos caminhos de instalação:
+Besides the benchmark, each target can have its own **knowledge base** — the service's manual, an
+extra STIG, NISTIR 7502 (CCSS) — used by the LLM assessment of unknown directives (Layer 3,
+`scan --assess-unknown`). This knowledge is **ingested once, at build time, and retrieved from
+disk on every scan** — a document is never passed in per scan. Add a manual (local file **or**
+URL) with `--manual`, on either install path:
 
 ```bash
 caspar plugin add -s CIS_Apache.pdf --manual manual_apache.pdf
@@ -56,67 +71,77 @@ caspar plugin add -s CIS_Apache.pdf --manual https://archive.apache.org/dist/htt
 caspar plugin fetch nginx --then-install --manual https://.../nginx-docs.pdf
 ```
 
-O manual é copiado para a pasta do plugin (no volume persistente, em Docker), *chunked* por estrutura e indexado por TF-IDF. Em cada scan, `_find_knowledge_docs` descobre-o do disco — sem flag de runtime. O RAG vive **apenas** no build-time e na Camada 3 (opt-in); **nunca** toca no scoring CCSS determinístico.
+The manual is copied into the plugin's folder (on the persistent volume, in Docker), *chunked* by
+structure and indexed with TF-IDF. On every scan, `_find_knowledge_docs` discovers it from disk —
+no runtime flag needed. RAG lives **only** at build time and in Layer 3 (opt-in); it **never**
+touches the deterministic CCSS scoring.
 
-A referência partilhada **NISTIR 7502 (a especificação CCSS, ~285KB) viaja com o projeto**: está no
-repo e é *baked* na imagem Docker (exceção explícita à exclusão de PDFs), por isso a Camada 3 tem o
-conhecimento CCSS em qualquer máquina, offline, sem passo extra. Os benchmarks CIS grandes continuam
-fora da imagem — chegam via `plugin add`/`fetch` e persistem no volume.
+The shared **NISTIR 7502 reference (the CCSS specification, ~285KB) ships with the project**: it
+lives in the repo and is *baked* into the Docker image (an explicit exception to the PDF
+exclusion), so Layer 3 has the CCSS knowledge on any machine, offline, with no extra step. The
+large CIS benchmarks stay out of the image — they arrive via `plugin add`/`fetch` and persist on
+the volume.
 
-O catálogo cobre **43 alvos**, agrupados por categoria:
+The catalog covers **43 targets**, grouped by category:
 
 - **Web / app servers:** nginx, apache, apache-windows, tomcat, iis, iis-site, jboss
-- **Bases de dados:** mysql, mariadb, postgresql, epas, oracle-db, sqlserver, db2, mongodb, redis
-- **Contentores / orquestração:** kubernetes, openshift, rke2
-- **Sistemas operativos:** rhel8/9, oracle-linux-8/9, ubuntu2004/2204/2404, sles12/15, solaris11, aix, macos-sonoma, windows-server-2019/2022/2025, windows-10/11
-- **Equipamento de rede:** cisco-asa-ndm, cisco-asa-fw, cisco-ios, palo-alto-ndm, juniper-srx-alg, f5-bigip-ndm, arista-ndm
+- **Databases:** mysql, mariadb, postgresql, epas, oracle-db, sqlserver, db2, mongodb, redis
+- **Containers / orchestration:** kubernetes, openshift, rke2
+- **Operating systems:** rhel8/9, oracle-linux-8/9, ubuntu2004/2204/2404, sles12/15, solaris11, aix, macos-sonoma, windows-server-2019/2022/2025, windows-10/11
+- **Network equipment:** cisco-asa-ndm, cisco-asa-fw, cisco-ios, palo-alto-ndm, juniper-srx-alg, f5-bigip-ndm, arista-ndm
 
-Alguns têm **fonte de fallback**: se a primária falhar (ex. HTTP 500), o fetcher passa automaticamente à seguinte. Adicionar um alvo é só acrescentar uma entrada `{ "slug": "..." }` ao catálogo — o slug é o segmento que aparece no URL de stigviewer.com. Corre `caspar plugin fetch --list` para a lista completa e atualizada.
+Some have a **fallback source**: if the primary one fails (e.g. HTTP 500), the fetcher
+automatically falls through to the next. Adding a target is just adding a `{ "slug": "..." }`
+entry to the catalog — the slug is the URL segment on stigviewer.com. Run
+`caspar plugin fetch --list` for the full, current list.
 
-> Nota: `plugin fetch --then-install` corre a extracção por LLM (Ollama), tal como `plugin add`. Na imagem Docker isto é encaminhado automaticamente para `caspar:full` (com Ollama embutido). Fetch só-download (sem `--then-install`) não precisa de LLM.
+> Note: `plugin fetch --then-install` runs the LLM extraction (Ollama), just like `plugin add`.
+> On the Docker image this is automatically routed to `caspar:full` (with Ollama bundled in).
+> Download-only fetch (without `--then-install`) doesn't need an LLM.
 
-A decisão de design central é a separação entre **build time** (LLM + CVE lookup + RAG, corre uma vez) e **runtime** (determinístico, zero LLM, corre em cada scan). Scores idênticos para inputs idênticos — sempre.
+The core design decision is the separation between **build time** (LLM + CVE lookup + RAG, runs
+once) and **runtime** (deterministic, zero LLM, runs on every scan). Identical scores for
+identical inputs — always.
 
 ---
 
-## Estado do projecto
+## Project status
 
-| Fase | Nome | Estado |
+| Phase | Name | Status |
 |---|---|---|
-| **1** | Framework core — abstracções genéricas | ✅ Completo |
-| **2** | Plugin Apache — target de referência | ✅ Completo |
-| **3** | Plugins adicionais — Nginx funcional; SSH/Ubuntu/Docker a seguir | 🔄 Em curso |
-| 4 | Automação (scheduler de refresh, CI/CD) | 🔜 |
-| 5 | Report generator PDF | 🔜 |
-| 6 | Validação científica inter-analista (MAE) | 🔜 |
+| **1** | Core framework — generic abstractions | ✅ Done |
+| **2** | Apache plugin — reference target | ✅ Done |
+| **3** | Additional plugins — Nginx working; SSH/Ubuntu/Docker next | 🔄 In progress |
+| 4 | Automation (refresh scheduler, CI/CD) | 🔜 |
+| 5 | PDF report generator | 🔜 |
+| 6 | Inter-rater scientific validation (MAE) | 🔜 |
 
-**Gate Fase 2→3 passou:** 0% mismatch vs CCE XLS ground truth (limite: ≤20%).
+**Phase 2→3 gate passed:** 0% mismatch vs CCE XLS ground truth (limit: ≤20%).
 
-### Dentro da Fase 2, o que está fechado
+### Within Phase 2, what's closed
 
-| Componente | Estado |
+| Component | Status |
 |---|---|
-| Core genérico (parser, models, ccss.py, runtime) | ✅ |
-| Plugin Apache (parser, rules, 30 misconfigurations) | ✅ |
-| LLM pipeline — Stage 1 (métricas AC/C/I/A) | ✅ |
+| Generic core (parser, models, ccss.py, runtime) | ✅ |
+| Apache plugin (parser, rules, 30 misconfigurations) | ✅ |
+| LLM pipeline — Stage 1 (AC/C/I/A metrics) | ✅ |
 | LLM pipeline — Stage 2 (attack chains) | ✅ |
-| LLM pipeline — Stage 3 (narrativas detalhadas) | ✅ |
+| LLM pipeline — Stage 3 (detailed narratives) | ✅ |
 | CVE enrichment (NVD API v2 + CISA KEV) | ✅ |
-| 4 modos de scan (ficheiro, directório, live, Docker) | ✅ |
-| Relatório terminal compacto | ✅ |
-| Relatório HTML com narrativas completas | ✅ |
-| Relatório SARIF / JSON | ✅ |
-| 823 testes automatizados (+39 de frontend) | ✅ |
-| Consola web de gestão (React, servida em `/app`) | ✅ |
+| 4 scan modes (file, directory, live, Docker) | ✅ |
+| Compact terminal report | ✅ |
+| HTML report with full narratives | ✅ |
+| SARIF / JSON report | ✅ |
+| 823 automated tests (+39 frontend) | ✅ |
+| Web management console (React, served at `/app`) | ✅ |
 
 ---
 
-## Instalação
+## Installation
 
-> **O percurso completo e validado está em [INSTALL.md](INSTALL.md)** — do clone
-> ao primeiro scan, com os resultados esperados transcritos de execuções reais e
-> uma secção de resolução de problemas. O resumo abaixo é para quem já conhece o
-> ecossistema Python.
+> **The full, validated path is in [INSTALL.md](INSTALL.md)** — from clone to first scan, with
+> expected results transcribed from real runs and a troubleshooting section. The summary below is
+> for people who already know the Python ecosystem.
 
 ```bash
 git clone https://github.com/AFilipe-IT/CASPAR.git caspar
@@ -126,206 +151,224 @@ python3 -m venv .venv
 source .venv/bin/activate       # Linux / macOS / WSL2
 # .venv\Scripts\activate        # Windows
 
-pip install --upgrade pip       # o pip de origem do Ubuntu 22.04 não resolve [dev]
+pip install --upgrade pip       # Ubuntu 22.04's stock pip can't resolve [dev]
 pip install -e .
 
-sqlite3 ccss.db < data/ccss_canonical.sql   # base de conhecimento — passo obrigatório
+sqlite3 ccss.db < data/ccss_canonical.sql   # knowledge base — required step
 
 caspar --help
 ```
 
-⚠️ Sem o passo do `sqlite3`, qualquer scan falha com `DB 'ccss.db' not found` e
-sugere `caspar build`, que reconstrói a base com um LLM local e demora ~1h46min.
-A base canónica já vem no repositório e aplica-se em menos de um segundo.
+⚠️ Without the `sqlite3` step, any scan fails with `DB 'ccss.db' not found` and suggests
+`caspar build`, which rebuilds the base with a local LLM and takes ~1h46min. The canonical base
+already ships in the repository and applies in under a second.
 
-Requisitos: Python ≥3.10, `sqlite3`, `pdftotext` (poppler-utils) só para ler o PDF do benchmark, Docker (opcional, só para `caspar scan docker://...`).
+Requirements: Python ≥3.10, `sqlite3`, `pdftotext` (poppler-utils) only for reading the benchmark
+PDF, Docker (optional, only for `caspar scan docker://...`).
 
 ```bash
 sudo apt-get install poppler-utils   # Ubuntu / Debian / WSL2
 ```
 
-### Instalação via Docker (recomendado para máquinas de teste)
+### Docker install (recommended for test machines)
 
-Um one-liner instala as imagens e um wrapper `caspar` no PATH — sem clonar o repo, sem ambiente Python:
+A one-liner installs the images and a `caspar` wrapper on the PATH — no repo clone, no Python
+environment:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AFilipe-IT/CASPAR/master/install.sh | sh
 ```
 
-Existem duas imagens: **`alfilipe/caspar:latest`** (leve, para scan/runtime) e **`alfilipe/caspar:full`** (com Ollama embutido, para build-time: `plugin add` / `plugin fetch --then-install`). O wrapper escolhe a imagem certa consoante o comando.
+There are two images: **`alfilipe/caspar:latest`** (lightweight, for scan/runtime) and
+**`alfilipe/caspar:full`** (with Ollama bundled, for build time: `plugin add` /
+`plugin fetch --then-install`). The wrapper picks the right image depending on the command.
 
-**Persistência.** Plugins instalados via `plugin add` / `plugin fetch --then-install` e a base de dados que eles populam são gravados num volume Docker (`caspar_data`, montado em `/home/caspar/data`), pelo que **sobrevivem entre execuções** apesar do `--rm`. Na primeira utilização a DB é semeada a partir da versão canónica embutida na imagem (idempotente, nunca sobrepõe uma DB existente).
+**Persistence.** Plugins installed via `plugin add` / `plugin fetch --then-install` and the
+database they populate are saved to a Docker volume (`caspar_data`, mounted at
+`/home/caspar/data`), so they **survive between runs** despite `--rm`. On first use the DB is
+seeded from the canonical version baked into the image (idempotent, never overwrites an existing
+DB).
 
 ```bash
-# instalar mongodb (usa o modelo por omissão, qwen2.5:14b)
+# install mongodb (uses the default model, qwen2.5:14b)
 caspar plugin fetch mongodb --then-install
 
-# um container novo e separado continua a ver o plugin instalado
-caspar targets            # mongodb aparece na lista
+# a new, separate container still sees the installed plugin
+caspar targets            # mongodb shows up in the list
 ```
 
-Para acelerar testes (à custa de qualidade de extracção), passa um modelo mais leve:
+To speed up testing (at the cost of extraction quality), pass a lighter model:
 
 ```bash
 CASPAR_MODEL=qwen2.5:1.5b caspar plugin fetch mongodb --then-install
 ```
 
-### Configurar a NVD API key (opcional mas recomendado)
+### Configuring the NVD API key (optional but recommended)
 
 ```bash
 cat > .env << 'EOF'
-NVD_API_KEY=<a-tua-key>
+NVD_API_KEY=<your-key>
 EOF
 ```
 
-Pede uma key gratuita em https://nvd.nist.gov/developers/request-an-api-key — sem ela o CVE enrichment usa 5 req/30s (lento mas funcional); com ela, 50 req/30s. O `.env` está no `.gitignore`, nunca é commitado.
+Request a free key at https://nvd.nist.gov/developers/request-an-api-key — without it, CVE
+enrichment uses 5 req/30s (slow but functional); with it, 50 req/30s. `.env` is in `.gitignore`
+and is never committed.
 
 ---
 
-### Primeiro passo após instalar: `caspar doctor`
+### First step after installing: `caspar doctor`
 
-Verifica a integridade da base de conhecimento antes do primeiro scan — regras órfãs, chains
-a apontar para directivas inexistentes, scores fora de gama. Read-only, sai com 1 se houver erro:
+Checks the integrity of the knowledge base before the first scan — orphan rules, chains pointing
+to non-existent directives, out-of-range scores. Read-only, exits with 1 on error:
 
 ```bash
-caspar doctor            # verificação básica
-caspar doctor --strict   # + auditoria de narrativas (afirmações de impacto sem cautela)
+caspar doctor            # basic check
+caspar doctor --strict   # + narrative audit (impact claims without hedging)
 ```
 
 ---
 
-## Uso rápido — 4 modos de scan
+## Quick usage — 4 scan modes
 
-### Modo 1 — ficheiro único
+### Mode 1 — single file
 
 ```bash
 caspar scan /tmp/httpd.conf
 ```
 
-### Modo 2 — directório completo (segue todos os Includes)
+### Mode 2 — full directory (follows all Includes)
 
 ```bash
 caspar scan /etc/apache2/
 ```
 
-Detecta automaticamente o ponto de entrada (`apache2.conf`, `httpd.conf`) e o parser segue `Include`/`IncludeOptional` recursivamente — `conf-enabled/`, `sites-enabled/`, `mods-enabled/` são todos incluídos.
+Automatically detects the entry point (`apache2.conf`, `httpd.conf`) and the parser follows
+`Include`/`IncludeOptional` recursively — `conf-enabled/`, `sites-enabled/`, `mods-enabled/` are
+all included.
 
-### Modo 3 — serviço instalado na máquina
+### Mode 3 — service installed on the machine
 
 ```bash
 caspar scan --live apache2
 caspar scan --live httpd
 ```
 
-Usa `apache2ctl -V` / `httpd -V` para encontrar o `ServerRoot` e o ficheiro de config real, com fallback para caminhos hard-coded por distro (Debian, RHEL, macOS Homebrew).
+Uses `apache2ctl -V` / `httpd -V` to find the `ServerRoot` and the real config file, falling back
+to hard-coded per-distro paths (Debian, RHEL, macOS Homebrew).
 
-### Modo 4 — imagem Docker
+### Mode 4 — Docker image
 
 ```bash
 caspar scan docker://httpd:2.4
 caspar scan docker://my-custom-apache:latest
 ```
 
-Faz `docker pull` se necessário, cria um container temporário (sem o correr), extrai os ficheiros de configuração via `docker cp`, e remove o container. Não precisa de Docker Desktop a correr no WSL2 só para inspeccionar — mas precisa para `docker create`/`docker cp`.
+Does a `docker pull` if needed, creates a temporary container (without running it), extracts the
+config files via `docker cp`, and removes the container. No need for Docker Desktop running under
+WSL2 just to inspect it — but it does need it for `docker create`/`docker cp`.
 
-### Opções comuns a todos os modos
+### Options common to all modes
 
 ```bash
-# Relatório HTML completo (default)
-caspar scan /etc/apache2/ --report --output ./relatorios/
+# Full HTML report (default)
+caspar scan /etc/apache2/ --report --output ./reports/
 
-# Relatório JSON
+# JSON report
 caspar scan /etc/apache2/ --report --format json
 
-# Relatório SARIF (GitHub Security tab)
+# SARIF report (GitHub Security tab)
 caspar scan /etc/apache2/ --report --format sarif
 
-# Gate CI/CD — exit 1 se score > 7.0
+# CI/CD gate — exit 1 if score > 7.0
 caspar scan /etc/apache2/ --threshold 7.0
 
-# Base de dados alternativa
-caspar --db outra.db scan /etc/apache2/
+# Alternative database
+caspar --db other.db scan /etc/apache2/
 ```
 
 ---
 
-## IaC — Terraform / Bicep / ARM, Kubernetes e Dockerfile (shift-left)
+## IaC — Terraform / Bicep / ARM, Kubernetes and Dockerfile (shift-left)
 
-O mesmo pipeline determinístico avalia **Infrastructure-as-Code antes do deploy**. Nenhuma flag —
-o router de plugins escolhe o target sozinho:
+The same deterministic pipeline assesses **Infrastructure-as-Code before deployment**. No flag
+needed — the plugin router picks the target on its own:
 
 ```bash
-caspar scan main.tf                # Azure/Terraform (deteta pelo provider azurerm)
-caspar scan main.bicep             # Bicep (vocabulário ARM)
-caspar scan azuredeploy.json       # ARM template (deteta pelo $schema)
+caspar scan main.tf                # Azure/Terraform (detected via the azurerm provider)
+caspar scan main.bicep             # Bicep (ARM vocabulary)
+caspar scan azuredeploy.json       # ARM template (detected via $schema)
 caspar scan deployment.yaml        # K8s: privileged, hostNetwork, runAsUser 0, SYS_ADMIN, …
-caspar scan Dockerfile             # USER ausente (root por omissão), :latest implícito, EXPOSE 22
-caspar scan infra/ --report -f sarif  # diretório → SARIF p/ o PR (gate de CI)
+caspar scan Dockerfile             # missing USER (root by default), implicit :latest, EXPOSE 22
+caspar scan infra/ --report -f sarif  # directory → SARIF for the PR (CI gate)
 ```
 
-Os findings apontam a **linha e o contexto exatos** (`main.tf:3 [azurerm_recovery_services_vault.backup]`,
+Findings point to the **exact line and context** (`main.tf:3 [azurerm_recovery_services_vault.backup]`,
 `pod.yaml:13 [spec.containers[0].securityContext]`, `Dockerfile:3 [stage:build]`).
 
-### Azure IaC: extração com mapeamento de vocabulário (build-time, LLM+RAG)
+### Azure IaC: extraction with vocabulary mapping (build time, LLM+RAG)
 
-Os CIS Microsoft Azure Benchmarks falam a língua do **portal** ("Ensure that *'Secure transfer
-required'* is set to *'Enabled'*"); os ficheiros IaC falam `https_traffic_only_enabled` (Terraform)
-ou `supportsHttpsTrafficOnly` (Bicep/ARM). O build do target `azure-iac` resolve isso com um estágio
-de **mapeamento de vocabulário**: o LLM, ancorado via RAG na própria secção do benchmark, mapeia cada
-controlo para o atributo concreto em **ambos** os vocabulários — cada controlo vira duas regras, e um
-único build serve `.tf`, `.bicep` e `.json`. Controlos sem expressão em IaC são declarados
-"portal-only" e contados, não inventados; mapeamentos sem impacto ou com nomes implausíveis são
-rejeitados na validação.
+The CIS Microsoft Azure Benchmarks speak the **portal's** language ("Ensure that *'Secure
+transfer required'* is set to *'Enabled'*"); IaC files speak `https_traffic_only_enabled`
+(Terraform) or `supportsHttpsTrafficOnly` (Bicep/ARM). The `azure-iac` target's build solves this
+with a **vocabulary mapping** stage: the LLM, grounded via RAG in the benchmark's own section,
+maps each control to the concrete attribute in **both** vocabularies — each control becomes two
+rules, and a single build serves `.tf`, `.bicep` and `.json`. Controls with no IaC expression are
+declared "portal-only" and counted, not invented; mappings with no impact or implausible names are
+rejected during validation.
 
 ```bash
 caspar-full python -m config_assessment.plugins.azure_iac.build_azure \
   -b CIS_Microsoft_Azure/CIS_..._Foundations_...pdf -b CIS_..._Storage_...pdf \
-  --model qwen2.5:14b            # uma vez; runtime continua determinístico
+  --model qwen2.5:14b            # once; runtime stays deterministic
 ```
 
-### Kubernetes, Dockerfile e Ubuntu OS: regras curadas
+### Kubernetes, Dockerfile and Ubuntu OS: curated rules
 
-K8s (CIS §5), Dockerfile (CIS Docker) e **Ubuntu** (CIS Ubuntu 22.04 L1 — subconjunto config-based:
-`sysctl` kernel/rede + `/etc/login.defs`) usam regras **curadas à mão** com build 100% determinístico
-(`build/curated_build.py`) — sem LLM nesse caminho. Inclui a chain curada privileged+hostNetwork e a
-absence rule do `USER` (root por omissão).
+K8s (CIS §5), Dockerfile (CIS Docker) and **Ubuntu** (CIS Ubuntu 22.04 L1 — config-based subset:
+kernel/network `sysctl` + `/etc/login.defs`) use **hand-curated** rules with a 100% deterministic
+build (`build/curated_build.py`) — no LLM on that path. Includes the curated privileged+hostNetwork
+chain and the `USER` absence rule (root by default).
 
 ```bash
-caspar scan /etc/sysctl.conf         # Ubuntu OS: hardening de kernel/rede
-caspar scan test_target/ubuntu_demo/sysctl.conf   # fixture de demo
+caspar scan /etc/sysctl.conf         # Ubuntu OS: kernel/network hardening
+caspar scan test_target/ubuntu_demo/sysctl.conf   # demo fixture
 ```
 
-> **Para a defesa:** a base de conhecimento tem **três proveniências** — LLM-extraída
-> (apache/nginx/…/azure-iac), curada (kubernetes/dockerfile/ubuntu) e promovida (ciclo `promote`) —
-> todas a alimentar o mesmo scoring determinístico, e tudo **sem tocar no core** (zero alterações a
-> `runtime.py`).
+> **For the defense:** the knowledge base has **three provenances** — LLM-extracted
+> (apache/nginx/…/azure-iac), curated (kubernetes/dockerfile/ubuntu) and promoted (`promote`
+> cycle) — all feeding the same deterministic scoring, and all **without touching the core**
+> (zero changes to `runtime.py`).
 
 ---
 
-## Avaliação e comparação com baselines
+## Evaluation and baseline comparison
 
-Dois scripts reproduzíveis produzem o material de avaliação (`scripts/`):
+Two reproducible scripts produce the evaluation material (`scripts/`):
 
 ```bash
-python -m scripts.evaluate                  # composição da KB · MAE vs CCE · recall nas fixtures
-python -m scripts.baseline_compare --oscap  # CASPAR vs Trivy (IaC/Docker) e OpenSCAP (Ubuntu OS)
+python -m scripts.evaluate                  # KB composition · MAE vs CCE · recall on fixtures
+python -m scripts.baseline_compare --oscap  # CASPAR vs Trivy (IaC/Docker) and OpenSCAP (Ubuntu OS)
 ```
 
-- **Correção:** MAE vs *ground truth* CCE oficial (Apache) — **0% mismatch (20/20)**.
-- **Deteção:** recall nas fixtures vulneráveis — **100% (14/14)**.
-- **Baselines:** o `baseline_compare` corre o **Trivy** (`.tf`, Dockerfile) e o **OpenSCAP**
-  (Ubuntu OS, subconjunto config-based) no mesmo alvo. O contraste não é "quem encontra mais": ambos
-  detetam misconfigs, mas o CASPAR anexa um **score CCSS reproduzível + narrativa** onde os outros dão
-  um rótulo fixo / pass-fail. (Nota: em WSL o OpenSCAP dá `notapplicable` — precisa de VM Ubuntu para
-  pass/fail reais.)
+- **Correctness:** MAE vs the official CCE *ground truth* (Apache) — **0% mismatch (20/20)**.
+- **Detection:** recall on vulnerable fixtures — **100% (14/14)**.
+- **Baselines:** `baseline_compare` runs **Trivy** (`.tf`, Dockerfile) and **OpenSCAP**
+  (Ubuntu OS, config-based subset) against the same target. The point of the contrast isn't "who
+  finds more": both detect misconfigs, but CASPAR attaches a **reproducible CCSS score +
+  narrative** where the others give a fixed label / pass-fail. (Note: on WSL, OpenSCAP returns
+  `notapplicable` — it needs an Ubuntu VM for real pass/fail.)
 
 ---
 
-## Relatórios
+## Reports
 
 ### Terminal
 
-Por omissão, um **resumo operacional**: painel de score, contagens por severidade, os piores findings, as cadeias disparadas, a recomendação e a cobertura da base de conhecimento. O detalhe completo fica atrás de `--verbose` (cada finding com base→temporal, GEL/GRL, CVEs, localização e recomendação) e `--show-chains`.
+By default, an **operational summary**: score panel, counts by severity, the worst findings, the
+chains triggered, the recommendation and knowledge-base coverage. Full detail sits behind
+`--verbose` (every finding with base→temporal, GEL/GRL, CVEs, location and recommendation) and
+`--show-chains`.
 
 ```
   CASPAR 0.1.0
@@ -358,120 +401,127 @@ Por omissão, um **resumo operacional**: painel de score, contagens por severida
      higher than any single finding.
 ```
 
-O score vem sempre do pior finding individual, pelo que é rastreável a uma directiva corrigível. As cadeias têm score próprio e são reportadas como aviso — ver [Attack chains](#attack-chains-geradas-por-llm-stage-2).
+The score always comes from the worst individual finding, so it's traceable to a fixable
+directive. Chains have their own score and are reported as a warning — see
+[Attack chains](#attack-chains-generated-by-llm-stage-2).
 
-### HTML (relatório completo)
+### HTML (full report)
 
-Self-contained, funciona offline, dark mode automático. Cada issue é colapsável com:
+Self-contained, works offline, automatic dark mode. Each issue is collapsible with:
 
-- **Descrição narrativa** específica à directiva e valor concreto
-- **Scores** (Base e Temporal) com barras visuais
-- **Exploitability** (AV, Au, AC) — cada métrica com a sua justificação real, não genérica
-- **Impact & Temporal** (C, I, A, GEL, GRL) — idem
-- **Potential impact** — lista concreta de consequências
-- **Exploitation scenario** — pré-requisitos, exemplo de código/config real, resultado
-- **Recommendation** em destaque
-- **CVEs e referências CIS/CCE**
-- **Localização com snippet de configuração** — em vez de mostrar apenas `ficheiro:linha`, o relatório lê o ficheiro de configuração real e mostra o bloco de código com a linha da directiva destacada e 2 linhas de contexto acima/abaixo, com números de linha. Funciona em todos os modos, incluindo Docker (o directório temporário só é limpo depois dos relatórios serem escritos)
+- A **narrative description** specific to the directive and the actual value
+- **Scores** (Base and Temporal) with visual bars
+- **Exploitability** (AV, Au, AC) — each metric with its own real justification, not a generic one
+- **Impact & Temporal** (C, I, A, GEL, GRL) — same
+- **Potential impact** — a concrete list of consequences
+- **Exploitation scenario** — prerequisites, a real code/config example, outcome
+- A highlighted **Recommendation**
+- **CVEs and CIS/CCE references**
+- **Location with a configuration snippet** — instead of just showing `file:line`, the report
+  reads the actual config file and shows the code block with the directive's line highlighted
+  and 2 lines of context above/below, with line numbers. Works in every mode, including Docker
+  (the temp directory is only cleaned up after the reports are written)
 
-As attack chains mostram o score amplificado e a severidade, sem expor o multiplicador de amplificação (o factor está embutido no score, não é apresentado como número solto).
+Attack chains show the amplified score and severity, without exposing the amplification
+multiplier (the factor is baked into the score, not shown as a standalone number).
 
-Filtros por severidade no topo. Exemplo de justificação real gerada para `AllowOverride=All`:
+Severity filters at the top. Example of a real justification generated for `AllowOverride=All`:
 
 > AC=M: Exploitation requires write access to the web root directory, which is not trivial but possible through vulnerabilities like misconfigured file permissions.
 
-(não "Medium complexity" genérico — a justificação explica o *porquê* específico a esta directiva).
+(not a generic "Medium complexity" — the justification explains the specific *why* for this
+directive).
 
 ```bash
-caspar scan docker://ccss-test-apache:vulnerable --report --output ~/relatorios/
-explorer.exe ~/relatorios/ccss_*.html   # WSL2
+caspar scan docker://ccss-test-apache:vulnerable --report --output ~/reports/
+explorer.exe ~/reports/ccss_*.html   # WSL2
 ```
 
 ### JSON / SARIF
 
-Disponíveis via `--format json` / `--format sarif`. O JSON inclui o **manifesto de
-reprodutibilidade** (versão do CASPAR, SHA-256 da base de conhecimento, target e nº de regras):
-dois scans com manifesto igual e `input_hash` igual têm, por construção, scores iguais — a
-afirmação de determinismo torna-se auditável a partir do próprio relatório.
+Available via `--format json` / `--format sarif`. The JSON includes a **reproducibility
+manifest** (CASPAR version, knowledge-base SHA-256, target and rule count): two scans with the
+same manifest and the same `input_hash` have, by construction, identical scores — the determinism
+claim becomes auditable straight from the report.
 
-O SARIF integra directamente com o **GitHub Code Scanning** — os findings do CASPAR aparecem
-na Security tab e como anotações nos PRs (*shift-left* para configs versionadas):
+SARIF integrates directly with **GitHub Code Scanning** — CASPAR's findings show up in the
+Security tab and as PR annotations (*shift-left* for versioned configs):
 
 ```yaml
 # .github/workflows/config-audit.yml
 - run: caspar scan configs/nginx.conf --report -f sarif -o out/
 - uses: github/codeql-action/upload-sarif@v3
   with:
-    sarif_file: out/            # apanha o ccss_*.sarif gerado
+    sarif_file: out/            # picks up the generated ccss_*.sarif
 ```
 
 ---
 
-## Acompanhamento contínuo e ciclo de aprendizagem
+## Continuous tracking and learning cycle
 
-O scan pontual é metade da história; a outra metade é **direção e crescimento da base**:
+A one-off scan is half the story; the other half is **the base's direction and growth**:
 
 ```bash
-caspar watch /etc/nginx/ --notify        # vigiar: re-scan a cada alteração, alerta se piorar
-caspar history nginx.conf                # listar scans passados (gravados automaticamente)
-caspar trend                             # drift quantificado: sparkline por input, 1º→último score
-caspar trend nginx                       #   só inputs que contenham 'nginx'
+caspar watch /etc/nginx/ --notify        # watch mode: re-scan on every change, alert if it worsens
+caspar history nginx.conf                # list past scans (saved automatically)
+caspar trend                             # quantified drift: sparkline per input, first→last score
+caspar trend nginx                       #   only inputs containing 'nginx'
 
-caspar scan cfg --assess-unknown         # Camada 3: candidatas (LLM+RAG, nunca no score)
-caspar promote cfg                       # candidata → regra permanente (com revisão)
-caspar promote --stats                   # quanto da base veio do ciclo? o que falta rever?
-caspar plugin manual nginx <pdf|url>     # juntar manual à base de conhecimento RAG (retroativo)
+caspar scan cfg --assess-unknown         # Layer 3: candidates (LLM+RAG, never scored)
+caspar promote cfg                       # candidate → permanent rule (with review)
+caspar promote --stats                   # how much of the base came from the cycle? what's left to review?
+caspar plugin manual nginx <pdf|url>     # add a manual to the RAG knowledge base (retroactively)
 ```
 
-`trend` responde "para onde vai o risco desta config?"; `promote --stats` responde "quanto é
-que o sistema já aprendeu para além do benchmark?" — as regras promovidas ficam marcadas na
-`justification`, por isso a contagem é auditável.
+`trend` answers "where is this config's risk heading?"; `promote --stats` answers "how much has
+the system already learned beyond the benchmark?" — promoted rules are flagged in the
+`justification`, so the count is auditable.
 
 ---
 
-## Arquitectura
+## Architecture
 
 ```
-BUILD TIME (uma vez por target)
+BUILD TIME (once per target)
 ────────────────────────────────────────────────────────────
   CIS Benchmark PDF  +  CCE XLS  +  NISTIR 7502
            │
            ▼
-  RAG (TF-IDF sobre secções do benchmark)
+  RAG (TF-IDF over benchmark sections)
            │
            ▼
-  Stage 1 — LLM atribui AC, C, I, A          (llm_pipeline.py)
+  Stage 1 — LLM assigns AC, C, I, A              (llm_pipeline.py)
            │
            ▼
-  Stage 2 — LLM gera attack chains            (chain_pipeline.py)
-           │            calibradas pelos scores reais das partes
+  Stage 2 — LLM generates attack chains           (chain_pipeline.py)
+           │            calibrated by the parts' real scores
            ▼
-  Stage 3 — LLM gera narrativas detalhadas    (narrative_pipeline.py)
-           │            descrição + impacto + cenário + justificações
+  Stage 3 — LLM generates detailed narratives     (narrative_pipeline.py)
+           │            description + impact + scenario + justifications
            ▼
-  CVE enrichment — NVD API v2 + CISA KEV       (cve_enricher.py)
-           │            GEL/GRL com dados reais de exploração
+  CVE enrichment — NVD API v2 + CISA KEV           (cve_enricher.py)
+           │            GEL/GRL with real exploitation data
            ▼
   ┌──────────────────────────────────────────┐
   │  SQLite                                   │
-  │  30 misconfigurations + narrativas        │
-  │  attack chains geradas por LLM            │
+  │  30 misconfigurations + narratives        │
+  │  LLM-generated attack chains              │
   └──────────────────────────────────────────┘
 
-RUNTIME (cada scan — zero LLM, zero chamadas externas)
+RUNTIME (every scan — zero LLM, zero external calls)
 ────────────────────────────────────────────────────────────
-  input (ficheiro / directório / --live / docker://)
-    → input_resolver.py     → resolve para um path concreto
+  input (file / directory / --live / docker://)
+    → input_resolver.py     → resolves to a concrete path
     → parse_config()        → list[Directive]
-    → get_profile()         → AV, Au (regras determinísticas, worst-case)
-    → lookup DB             → O(1) por (target, directive, bad_value)
-    → ajuste AV/Au          → recomputa scores com perfil do sistema
-    → chain detection       → subset match sobre directivas presentes
-    → aggregate              → score global (pior caso)
+    → get_profile()         → AV, Au (deterministic rules, worst-case)
+    → lookup DB             → O(1) by (target, directive, bad_value)
+    → AV/Au adjustment      → recomputes scores with the system profile
+    → chain detection       → subset match over present directives
+    → aggregate              → global score (worst case)
     → ScanResult              → terminal / HTML / JSON / SARIF
 ```
 
-### Interface de plugin
+### Plugin interface
 
 ```python
 class Target(ABC):
@@ -481,9 +531,9 @@ class Target(ABC):
     def metadata(self) -> TargetMetadata: ...
 ```
 
-**Adicionar um novo target = criar `plugins/<nome>/` com 4 ficheiros. Zero mudanças no core.**
+**Adding a new target = creating `plugins/<name>/` with 4 files. Zero changes to the core.**
 
-### Fórmulas CCSS (NISTIR 7502 §3.2)
+### CCSS formulas (NISTIR 7502 §3.2)
 
 ```
 f_impact  = 10.41 × (1 - (1-C[c]) × (1-C[i]) × (1-C[a]))
@@ -493,7 +543,7 @@ BaseScore     = round(((0.6 × f_impact) + (0.4 × f_exploit) - 1.5) × 1.176, 1
 TemporalScore = round(BaseScore × GEL[gel] × GRL[grl], 1)
 ```
 
-| Métrica | Valores e pesos |
+| Metric | Values and weights |
 |---|---|
 | AV | L=0.395 · A=0.646 · N=1.000 |
 | Au | M=0.450 · S=0.560 · N=0.704 |
@@ -504,63 +554,63 @@ TemporalScore = round(BaseScore × GEL[gel] × GRL[grl], 1)
 
 ---
 
-## Estrutura de ficheiros
+## File structure
 
-> Esquema conceptual, não caminhos literais: `core/`, `plugins/`, `api/` e
-> `fetch/` vivem hoje dentro de `config_assessment/`; `cli/`, `tests/` e
-> `frontend/` são de topo.
+> Conceptual layout, not literal paths: `core/`, `plugins/`, `api/` and
+> `fetch/` currently live inside `config_assessment/`; `cli/`, `tests/` and
+> `frontend/` are top-level.
 
 ```
 ccss_scan/
 │
 ├── core/
-│   ├── target.py                 # Interface abstracta Target
+│   ├── target.py                 # Abstract Target interface
 │   ├── models.py                 # Directive, SystemProfile, Misconfiguration (+ narrative)
-│   ├── ccss.py                   # Fórmulas CCSS
-│   ├── build.py                  # Pipeline build-time skeleton
+│   ├── ccss.py                   # CCSS formulas
+│   ├── build.py                  # Build-time pipeline skeleton
 │   ├── runtime.py                # Scan engine
 │   ├── llm_client.py             # OllamaClient + StubLLMClient
-│   ├── rag.py                    # TF-IDF sobre CIS Benchmark
-│   ├── cve_enricher.py           # NVD API v2 + CISA KEV — GEL/GRL reais
-│   ├── input_resolver.py         # 4 modos de scan (file/dir/live/docker)
-│   ├── report_html.py            # Gerador HTML com narrativas completas
+│   ├── rag.py                    # TF-IDF over the CIS Benchmark
+│   ├── cve_enricher.py           # NVD API v2 + CISA KEV — real GEL/GRL
+│   ├── input_resolver.py         # 4 scan modes (file/dir/live/docker)
+│   ├── report_html.py            # HTML generator with full narratives
 │   └── db/
-│       ├── schema.sql            # 4 tabelas (+ campo narrative)
+│       ├── schema.sql            # 4 tables (+ narrative field)
 │       └── database.py           # Queries, upsert, update_narrative()
 │
 ├── plugins/
-│   ├── dummy/                    # Plugin fictício — valida a interface
+│   ├── dummy/                    # Fictional plugin — validates the interface
 │   └── apache_httpd/
-│       ├── parser.py              # Parser httpd.conf
-│       ├── rules.py               # Rule engine AV/Au
-│       ├── chains.json            # Fallback de attack chains
-│       ├── build_apache.py        # 30 misconfigs hard-coded (fallback)
+│       ├── parser.py              # httpd.conf parser
+│       ├── rules.py               # AV/Au rule engine
+│       ├── chains.json            # Attack-chain fallback
+│       ├── build_apache.py        # 30 hard-coded misconfigs (fallback)
 │       ├── build_llm.py           # Entry point: Stage 1 + Stage 2
-│       ├── llm_pipeline.py        # Stage 1 — métricas via LLM
+│       ├── llm_pipeline.py        # Stage 1 — metrics via LLM
 │       ├── chain_pipeline.py      # Stage 2 — chains via LLM
-│       ├── narrative_pipeline.py  # Stage 3 — narrativas via LLM
+│       ├── narrative_pipeline.py  # Stage 3 — narratives via LLM
 │       ├── build_narratives.py    # Entry point: Stage 3
-│       ├── refresh_cve.py         # CVE enrichment standalone
-│       └── validate_mae.py        # Validação vs CCE XLS
+│       ├── refresh_cve.py         # Standalone CVE enrichment
+│       └── validate_mae.py        # Validation vs CCE XLS
 │
 ├── fetch/
-│   ├── catalog.json             # serviço → STIG (slug stigviewer + fallback)
-│   └── benchmark_fetcher.py     # descarrega STIG e converte para XCCDF
+│   ├── catalog.json             # service → STIG (stigviewer slug + fallback)
+│   └── benchmark_fetcher.py     # downloads STIG and converts to XCCDF
 │
 ├── cli/
 │   └── main.py                   # scan, build, targets, refresh, plugin add/fetch
 │
-├── api/                          # REST /api/v1 (14 routers) — serve a consola
-│   ├── job_runner.py             # trabalhos longos (build/plugin) em threads
+├── api/                          # REST /api/v1 (14 routers) — serves the console
+│   ├── job_runner.py             # long-running jobs (build/plugin) in threads
 │   └── routers/                  # scans, knowledge, watch, builds, jobs, …
 │
-├── frontend/                     # consola web React+TS, servida em /app
-│   ├── src/                      # 8 páginas; `dist/` versionado (sem Node p/ instalar)
-│   └── dist/                     # build pronto — `caspar serve` monta-o
+├── frontend/                     # React+TS web console, served at /app
+│   ├── src/                      # 8 pages; `dist/` is versioned (no Node needed to install)
+│   └── dist/                     # ready-made build — `caspar serve` mounts it
 │
-├── tests/                         # 823 testes — fórmulas CCSS,
-│   ├── test_ccss.py               #   parsers/regras por plugin, pipeline LLM
-│   ├── test_runtime.py            #   (Stage 1/2/3), chains, enrichment CVE/TTP,
+├── tests/                         # 823 tests — CCSS formulas,
+│   ├── test_ccss.py               #   per-plugin parsers/rules, LLM pipeline
+│   ├── test_runtime.py            #   (Stage 1/2/3), chains, CVE/TTP enrichment,
 │   ├── test_apache.py             #   IaC (azure/k8s/dockerfile), CLI, RAG,
 │   ├── test_llm_pipeline.py       #   NISTIR §4 replication, …
 │   ├── test_chain_pipeline.py
@@ -573,58 +623,71 @@ ccss_scan/
 
 ---
 
-## Target Apache HTTP Server 2.4
+## Apache HTTP Server 2.4 target
 
-### Cobertura
+### Coverage
 
-**30 misconfigurations** em 26 secções CIS Benchmark v2.3.0, todas com narrativa completa gerada em Stage 3:
+**30 misconfigurations** across 26 CIS Benchmark v2.3.0 sections, every one with a full narrative
+generated in Stage 3:
 
-| Severidade | Nº | Exemplos |
+| Severity | Count | Examples |
 |---|---|---|
 | Critical (9–10) | 3 | `User=root`, `LoadModule dav_module` |
 | High (7–8.9) | 2 | `Group=root`, `Options=All` |
 | Medium (4–6.9) | 24 | `ServerTokens=Full`, `AllowOverride=All`, `SSLProtocol=All` |
 | Low (0.1–3.9) | 1 | `SSLCompression=On` |
 
-### Attack chains (geradas por LLM, Stage 2)
+### Attack chains (generated by LLM, Stage 2)
 
-O LLM recebe a lista completa de misconfigurations com scores reais e identifica combinações perigosas, calibrando o factor de amplificação pela severidade das partes:
+The LLM receives the full list of misconfigurations with real scores and identifies dangerous
+combinations, calibrating the amplification factor by the severity of the parts:
 
-| Regra de amplificação | Factor |
+| Amplification rule | Factor |
 |---|---|
-| Todas as partes Medium | ×1.2 – ×1.4 |
-| Pelo menos uma High | ×1.4 – ×1.6 |
-| Pelo menos uma Critical | ×1.6 – ×1.8 |
+| All parts Medium | ×1.2 – ×1.4 |
+| At least one High | ×1.4 – ×1.6 |
+| At least one Critical | ×1.6 – ×1.8 |
 
-Exemplos detectados: `privilege-escalation` (User+Group=root, ×1.6), `webdav-rce-chain` (LoadModule dav + AllowOverride All, ×1.7), `directory-traversal-chain` (Options+AllowOverride, ×1.5), `dos-amplification` (Timeout+KeepAliveTimeout+MaxKeepAliveRequests, ×1.4).
+Examples detected: `privilege-escalation` (User+Group=root, ×1.6), `webdav-rce-chain` (LoadModule
+dav + AllowOverride All, ×1.7), `directory-traversal-chain` (Options+AllowOverride, ×1.5),
+`dos-amplification` (Timeout+KeepAliveTimeout+MaxKeepAliveRequests, ×1.4).
 
-O factor de amplificação é um mecanismo interno de cálculo: o score final da chain (`amplified_score = base_da_pior_parte × factor`, cap em 10.0) reflecte-o, mas os relatórios não expõem o multiplicador como número solto — apresentam apenas o score resultante e a severidade. As bandas de amplificação são uma heurística proposta por este trabalho; o NISTIR 7502 define scoring de misconfigurations individuais mas não a sua composição em cadeias, pelo que esta é uma contribuição original que requer fundamentação na tese.
+The amplification factor is an internal calculation mechanism: the chain's final score
+(`amplified_score = worst_part_base × factor`, capped at 10.0) reflects it, but reports don't
+expose the multiplier as a standalone number — only the resulting score and severity are shown.
+The amplification bands are a heuristic proposed by this work; NISTIR 7502 defines scoring for
+individual misconfigurations but not their composition into chains, so this is an original
+contribution that needs to be grounded in the thesis.
 
-Fallback (`chains.json`) usado apenas se o LLM falhar repetidamente.
+Fallback (`chains.json`) used only if the LLM fails repeatedly.
 
 ### CVE enrichment
 
-Estratégia: lookup directo por CVE ID (não keyword search — a NVD não indexa por directiva Apache). Para os ~5 misconfigurations com CVEs já identificados pelo LLM (TraceEnable, SSLProtocol, SSLCompression), faz-se lookup real na NVD para obter CVSS score actualizado e verificar presença na CISA KEV. As restantes ~25 recebem GEL=Low directamente (risco de configuração sem CVE associado — correcto metodologicamente).
+Strategy: direct lookup by CVE ID (not keyword search — the NVD doesn't index by Apache
+directive). For the ~5 misconfigurations with CVEs already identified by the LLM (TraceEnable,
+SSLProtocol, SSLCompression), a real NVD lookup is done to get the updated CVSS score and check
+presence in the CISA KEV. The remaining ~25 receive GEL=Low directly (configuration risk with no
+associated CVE — methodologically correct).
 
 ```bash
-caspar refresh                    # actualiza GEL/GRL com dados NVD + KEV
-caspar refresh --dry-run          # preview sem escrever
+caspar refresh                    # update GEL/GRL with NVD + KEV data
+caspar refresh --dry-run          # preview without writing
 ```
 
 ---
 
-## Target Nginx
+## Nginx target
 
-Plugin da Fase 3, demonstra a extensibilidade da arquitectura para um servidor
-com sintaxe de configuração fundamentalmente diferente (blocos `{}` + `;` em vez
-do estilo chave-valor do Apache), com zero alterações às fórmulas do core.
+A Phase 3 plugin, it demonstrates the architecture's extensibility to a server with a fundamentally
+different configuration syntax (`{}` + `;` blocks instead of Apache's key-value style), with zero
+changes to the core formulas.
 
-### Cobertura
+### Coverage
 
-**8 misconfigurations**, todas ancoradas em secções reais do CIS NGINX Benchmark
-v3.0.0, com narrativa completa gerada em Stage 3:
+**8 misconfigurations**, all anchored to real sections of the CIS NGINX Benchmark v3.0.0, with a
+full narrative generated in Stage 3:
 
-| Directiva | Valor | Secção CIS |
+| Directive | Value | CIS section |
 |---|---|---|
 | `server_tokens` | on | 2.5.1 |
 | `keepalive_timeout` | 65 / 0 | 2.4.3 |
@@ -633,47 +696,47 @@ v3.0.0, com narrativa completa gerada em Stage 3:
 | `ssl_protocols` | TLSv1 TLSv1.1 / SSLv3 | 4.1.4 |
 | `proxy_pass` | http://127.0.0.1:8080 | 2.5.4 |
 
-### Decisões de design (e limitações honestas)
+### Design decisions (and honest limitations)
 
-- **Sem validação CCE/MAE**: ao contrário do Apache, o NGINX não tem ground truth
-  CCE publicado. O Nginx é validado por **revisão manual**; o Apache mantém-se como
-  o caso de validação quantitativa (MAE vs CCE). Contribuições complementares.
-- **Só directivas com secção CIS dedicada**: directivas sem âncora no benchmark
-  (`autoindex`, `ssl_prefer_server_ciphers`) foram excluídas para manter cada
-  misconfiguration rastreável à fonte.
-- **Sem attack chains ainda**: 0 vs 9 do Apache (trabalho futuro).
+- **No CCE/MAE validation**: unlike Apache, NGINX has no published CCE ground truth. Nginx is
+  validated by **manual review**; Apache remains the quantitative validation case (MAE vs CCE).
+  Complementary contributions.
+- **Only directives with a dedicated CIS section**: directives with no anchor in the benchmark
+  (`autoindex`, `ssl_prefer_server_ciphers`) were excluded to keep every misconfiguration
+  traceable to its source.
+- **No attack chains yet**: 0 vs Apache's 9 (future work).
 
-### O que o segundo plugin refinou no core
+### What the second plugin refined in the core
 
-Adicionar o Nginx expôs três acoplamentos implícitos ao formato Apache, todos
-corrigidos — evidência concreta de que a arquitectura é extensível:
+Adding Nginx exposed three implicit couplings to the Apache format, all fixed — concrete evidence
+that the architecture is extensible:
 
-1. **Parser RAG** (`core/rag.py`): o regex de secções só aceitava IDs de 2 níveis
-   (`8.1`); o CIS NGINX usa 3 (`2.5.1`). Generalizado para 2+ níveis.
-2. **Prompt de build e de narrativas**: tinham "Apache HTTP Server" / "httpd.conf"
-   fixos. Passaram a receber o nome do serviço dinamicamente.
+1. **RAG parser** (`core/rag.py`): the section regex only accepted 2-level IDs (`8.1`); CIS NGINX
+   uses 3 (`2.5.1`). Generalized to 2+ levels.
+2. **Build and narrative prompts**: had "Apache HTTP Server" / "httpd.conf" hard-coded. Now
+   receive the service name dynamically.
 
-O build é também **idempotente**: refazer com uma lista de misconfigurations mais
-pequena remove as entradas órfãs em vez de as deixar no banco.
+The build is also **idempotent**: rebuilding with a smaller misconfiguration list removes the
+orphan entries instead of leaving them in the database.
 
-### Build do Nginx
+### Building Nginx
 
 ```bash
-# Stage 1 (métricas) — usa o branch nginx do comando build
+# Stage 1 (metrics) — uses the nginx branch of the build command
 caspar build --target nginx --benchmark plugins/nginx/CIS_NGINX_Benchmark_v3.0.0.pdf
 
-# Stage 3 (narrativas) — pipeline genérico, target nginx
+# Stage 3 (narratives) — generic pipeline, nginx target
 python3 -m plugins.apache_httpd.build_narratives --db ccss.db --target nginx
 
 # Scan
-caspar scan /caminho/para/nginx.conf --report --format dashboard
+caspar scan /path/to/nginx.conf --report --format dashboard
 ```
 
 ---
 
 ## LLM pipeline (build time) — 3 stages
 
-### Instalar Ollama
+### Installing Ollama
 
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh   # Linux / WSL2
@@ -681,121 +744,134 @@ ollama serve
 ollama pull qwen2.5:14b
 ```
 
-| VRAM | Modelo |
+| VRAM | Model |
 |---|---|
 | 16 GB+ | `qwen2.5:32b-instruct-q4_K_M` |
-| 8 GB | `qwen2.5:14b` (usado neste projecto) |
+| 8 GB | `qwen2.5:14b` (used in this project) |
 | < 8 GB | `llama3.1:8b` |
 
-### Stage 1 + Stage 2 — métricas e chains
+### Stage 1 + Stage 2 — metrics and chains
 
 ```bash
 caspar build --benchmark plugins/apache_httpd/Benchmark.pdf --model qwen2.5:14b
 ```
 
-~2 minutos para 30 misconfigs + geração de chains (timeout de chains: 300s, prompt mais longo que métricas individuais).
+~2 minutes for 30 misconfigs + chain generation (chain timeout: 300s, a longer prompt than
+individual metrics).
 
-### Stage 3 — narrativas detalhadas
+### Stage 3 — detailed narratives
 
 ```bash
 python3 -m plugins.apache_httpd.build_narratives --db ccss.db --model qwen2.5:14b
 ```
 
-~70 minutos para 30 narrativas (timeout de 300s por narrativa — prompt mais complexo, pede JSON estruturado com 4 secções). Corre uma vez; o resultado fica gravado no banco e é reutilizado em todos os scans seguintes sem nova chamada LLM.
+~70 minutes for 30 narratives (300s timeout per narrative — a more complex prompt, asking for
+structured JSON with 4 sections). Runs once; the result is saved in the database and reused on
+every subsequent scan without a new LLM call.
 
-**Enforcement de consistência métrica↔texto.** O Stage 3 garante que a justificação textual de cada métrica não contradiz o valor atribuído. O prompt inclui exemplos correctos/incorrectos de alinhamento (ex: AC=L deve descrever um exploit fácil, não "requer perícia"), e uma heurística pós-geração (`_ac_text_contradicts_value`) deteta sinais contraditórios no texto e substitui-os por um fallback determinístico coerente com o valor. Existe ainda um script standalone (`fix_ac_consistency.py`) que reverifica narrativas já gravadas sem re-chamar o LLM.
+**Metric↔text consistency enforcement.** Stage 3 ensures each metric's textual justification
+doesn't contradict its assigned value. The prompt includes correct/incorrect alignment examples
+(e.g. AC=L should describe an easy exploit, not "requires expertise"), and a post-generation
+heuristic (`_ac_text_contradicts_value`) detects contradictory signals in the text and replaces
+them with a deterministic fallback consistent with the value. There's also a standalone script
+(`fix_ac_consistency.py`) that re-checks already-saved narratives without re-calling the LLM.
 
 ```bash
-python3 fix_ac_consistency.py --db ccss.db --dry-run   # ver inconsistências
-python3 fix_ac_consistency.py --db ccss.db              # corrigir
+python3 fix_ac_consistency.py --db ccss.db --dry-run   # see inconsistencies
+python3 fix_ac_consistency.py --db ccss.db              # fix them
 ```
 
-### Modo stub (sem GPU)
+### Stub mode (no GPU)
 
 ```bash
 caspar build --benchmark Benchmark.pdf --stub
 python3 -m plugins.apache_httpd.build_narratives --db ccss.db --stub
 ```
 
-### Validar qualidade
+### Validating quality
 
 ```bash
 python3 -m plugins.apache_httpd.validate_mae --db ccss.db --cce <CCE.xlsx>
 ```
 
-Gate: mismatch rate ≤ 20% — actualmente **0%**.
+Gate: mismatch rate ≤ 20% — currently **0%**.
 
 ---
 
-## Testes
+## Tests
 
 ```bash
-pytest tests/ -v               # todos
-pytest tests/test_ccss.py -v   # só fórmulas
+pytest tests/ -v               # all
+pytest tests/test_ccss.py -v   # formulas only
 ```
 
-| Ficheiro | Testes | Cobre |
+| File | Tests | Covers |
 |---|---|---|
-| `test_ccss.py` | 27 | Fórmulas NISTIR 7502 |
+| `test_ccss.py` | 27 | NISTIR 7502 formulas |
 | `test_runtime.py` | 18 | Models, DB, scan engine |
 | `test_apache.py` | 31 | Parser, rule engine |
-| `test_llm_pipeline.py` | 41 | Stage 1 — RAG, JSON, métricas |
-| `test_chain_pipeline.py` | 33 | Stage 2 — chains, normalização, dedup |
+| `test_llm_pipeline.py` | 41 | Stage 1 — RAG, JSON, metrics |
+| `test_chain_pipeline.py` | 33 | Stage 2 — chains, normalization, dedup |
 | `test_cve_enricher.py` | — | NVD client, KEV, GEL logic (offline, mocked) |
-| **Total** | **150+** | **passing localmente** |
+| **Total** | **150+** | **passing locally** |
 
 ---
 
-## Validação
+## Validation
 
-### 1 — Testes automatizados
+### 1 — Automated tests
 
-Cobre fórmulas, runtime, parser, rule engine, 3 stages do LLM pipeline, CVE enrichment, e determinismo (mesmo input → mesmo score sempre).
+Covers formulas, runtime, parser, rule engine, the LLM pipeline's 3 stages, CVE enrichment, and
+determinism (same input → same score, always).
 
-### 2 — Validação DISA vs CCE XLS
+### 2 — DISA vs CCE XLS validation
 
-| DISA | Range CCSS esperado |
+| DISA | Expected CCSS range |
 |---|---|
 | CAT I (Critical) | 7.0 – 10.0 |
 | CAT II (Medium) | 4.0 – 6.9 |
 | CAT III (Low) | 0.1 – 3.9 |
 
-**0 mismatches em 20 entries cruzados.** Gate: ≤20%.
+**0 mismatches across 20 cross-referenced entries.** Gate: ≤20%.
 
-### 3 — Determinismo runtime
+### 3 — Runtime determinism
 
-O mesmo input produz o mesmo score em qualquer número de runs.
+The same input produces the same score across any number of runs.
 
-### 4 — Validação end-to-end com imagem Docker vulnerável
+### 4 — End-to-end validation with a vulnerable Docker image
 
-`tests/docker_fixtures/` contém uma imagem Apache deliberadamente insegura (`ServerTokens Full`, `User root`, `AllowOverride All`, SSL fraco, etc.) usada para validar os 4 modos de scan e o relatório completo end-to-end. Score obtido: 8.7 High (o pior finding, `User root`), 17 issues, 9 chains — a pior cadeia é cotada a 10.0 mas não entra no score. Confirma detecção correcta de todas as misconfigurations introduzidas deliberadamente.
-
----
-
-## Gaps honestos
-
-| Gap | Detalhe |
-|---|---|
-| Narrativas LLM — consistência mitigada, não garantida | O Stage 3 aplica enforcement de coerência entre o valor da métrica AC e o texto da justificação (prompt com exemplos + heurística de deteção + fallback determinístico). Isto resolve a classe de contradição mais comum, mas não garante ausência total de imprecisões noutras métricas — as narrativas continuam sujeitas a revisão humana antes de uso em produção. |
-| CVE enrichment limitado a CVEs já conhecidos | Não há keyword search eficaz contra a NVD para misconfigurations sem CVE associado — é metodologicamente correcto (GEL=Low), mas significa que novos CVEs não identificados pelo LLM no Stage 1 não são descobertos automaticamente. |
-| 85/105 CCE entries sem match | CCE XLS é da versão Apache 2.2 (2013); o banco cobre CIS v2.4 (2025). Sobreposição de 20 entries é o máximo possível. |
-| Pydantic v2 | Data models usam dataclasses stdlib. Migração é substituir `@dataclass` por `BaseModel`. |
-| PDF report | Disponíveis: HTML, JSON, SARIF. PDF previsto para Fase 5. |
-| Plugins adicionais | Fase 3 — Nginx, SSH, Ubuntu, Docker. Metodologia validada, replicar é criar `plugins/<target>/` com 4 ficheiros. |
+`tests/docker_fixtures/` contains a deliberately insecure Apache image (`ServerTokens Full`,
+`User root`, `AllowOverride All`, weak SSL, etc.) used to validate all 4 scan modes and the full
+report end-to-end. Score obtained: 8.7 High (the worst finding, `User root`), 17 issues, 9 chains
+— the worst chain rates 10.0 but doesn't enter the score. Confirms correct detection of every
+deliberately introduced misconfiguration.
 
 ---
 
-## Stack tecnológica
+## Honest gaps
 
-| Camada | Tecnologia |
+| Gap | Detail |
 |---|---|
-| Linguagem | Python ≥3.10 |
-| Interface plugin | `abc.ABC` |
-| Data models | `dataclasses` stdlib |
-| Base de dados | SQLite |
-| RAG | TF-IDF stdlib |
-| LLM (build time) | Ollama local — qwen2.5:14b |
+| LLM narratives — consistency mitigated, not guaranteed | Stage 3 enforces coherence between the AC metric's value and the justification text (prompt with examples + detection heuristic + deterministic fallback). This fixes the most common contradiction class, but doesn't guarantee a total absence of inaccuracies in other metrics — narratives are still subject to human review before production use. |
+| CVE enrichment limited to already-known CVEs | There's no effective keyword search against the NVD for misconfigurations with no associated CVE — this is methodologically correct (GEL=Low), but means new CVEs not identified by the LLM in Stage 1 aren't discovered automatically. |
+| 85/105 CCE entries unmatched | The CCE XLS is from Apache 2.2 (2013); the database covers CIS v2.4 (2025). A 20-entry overlap is the maximum possible. |
+| Pydantic v2 | Data models use stdlib dataclasses. Migration means swapping `@dataclass` for `BaseModel`. |
+| PDF report | Available: HTML, JSON, SARIF. PDF planned for Phase 5. |
+| Additional plugins | Phase 3 — Nginx, SSH, Ubuntu, Docker. Methodology validated; replicating it means creating `plugins/<target>/` with 4 files. |
+
+---
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python ≥3.10 |
+| Plugin interface | `abc.ABC` |
+| Data models | stdlib `dataclasses` |
+| Database | SQLite |
+| RAG | stdlib TF-IDF |
+| LLM (build time) | Local Ollama — qwen2.5:14b |
 | CVE enrichment | NVD API v2 + CISA KEV (stdlib `urllib`) |
 | CLI | Click |
 | Reports | HTML (self-contained) · JSON · SARIF 2.1.0 |
-| Containers | Docker (modo de scan 4) |
+| Containers | Docker (scan mode 4) |

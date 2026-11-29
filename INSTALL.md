@@ -1,46 +1,45 @@
-# INSTALL — do clone ao primeiro scan
+# INSTALL — from clone to the first scan
 
-Este documento leva uma máquina Linux acabada de instalar até um scan CVM
-reproduzível. É o percurso mínimo: **clone → instalar → semear → scan**.
+This document takes a freshly installed Linux machine through to a reproducible CVM scan. It's
+the minimal path: **clone → install → seed → scan**.
 
-Todos os comandos abaixo foram executados exactamente como estão escritos. Onde
-há um resultado esperado, ele está transcrito da execução real, não parafraseado.
+Every command below was run exactly as written. Where there's an expected result, it's
+transcribed from the real run, not paraphrased.
 
-> **Nomenclatura.** CVM (*Configuration Vulnerability Meter*) é a metodologia;
-> CASPAR é a implementação de referência. Por isso o comando chama-se `caspar` e
-> a base de dados `ccss.db` — os nomes do programa não mudam, mesmo quando a
-> documentação fala de CVM.
+> **Naming.** CVM (*Configuration Vulnerability Meter*) is the methodology; CASPAR is the
+> reference implementation. That's why the command is called `caspar` and the database
+> `ccss.db` — the program's names don't change, even when the documentation talks about CVM.
 
-**Ambientes validados:** Ubuntu 22.04 LTS, Ubuntu 24.04 LTS, Debian 12.
-Ver [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) para a matriz de resultados.
+**Validated environments:** Ubuntu 22.04 LTS, Ubuntu 24.04 LTS, Debian 12.
+See [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) for the results matrix.
 
 ---
 
-## 0. Pré-requisitos
+## 0. Prerequisites
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y python3 python3-venv python3-pip git sqlite3
 ```
 
-| Pacote | Porquê | Obrigatório |
+| Package | Why | Required |
 |---|---|---|
-| `python3` ≥ 3.10 | O `pyproject.toml` exige `>=3.10`. Ubuntu 22.04 traz 3.10, Ubuntu 24.04 traz 3.12 — ambos servem. | sim |
-| `python3-venv` | Instalação isolada, sem tocar no Python do sistema. | sim |
-| `git` | Clonar o repositório. | sim |
-| `sqlite3` | Aplicar a base de conhecimento canónica (passo 3). | sim |
-| `poppler-utils` | Só para `caspar build --benchmark <pdf>` (extrair texto de PDFs). Não é preciso para fazer scans. | não |
-| Docker | Só para `caspar scan docker://...`. Ver [secção 6](#6-caminho-alternativo-docker). | não |
+| `python3` ≥ 3.10 | `pyproject.toml` requires `>=3.10`. Ubuntu 22.04 ships 3.10, Ubuntu 24.04 ships 3.12 — both work. | yes |
+| `python3-venv` | Isolated install, without touching the system Python. | yes |
+| `git` | Clone the repository. | yes |
+| `sqlite3` | Apply the canonical knowledge base (step 3). | yes |
+| `poppler-utils` | Only for `caspar build --benchmark <pdf>` (extracting text from PDFs). Not needed to run scans. | no |
+| Docker | Only for `caspar scan docker://...`. See [section 6](#6-alternative-path-docker). | no |
 
-Confirmar a versão do Python:
+Check the Python version:
 
 ```bash
-python3 --version    # tem de ser 3.10 ou superior
+python3 --version    # must be 3.10 or higher
 ```
 
 ---
 
-## 1. Clonar o repositório
+## 1. Clone the repository
 
 ```bash
 git clone https://github.com/AFilipe-IT/CASPAR.git caspar
@@ -49,7 +48,7 @@ cd caspar
 
 ---
 
-## 2. Instalar
+## 2. Install
 
 ```bash
 python3 -m venv .venv
@@ -58,76 +57,72 @@ pip install --upgrade pip
 pip install -e .
 ```
 
-**Esperado:** termina em poucos segundos com `Successfully installed ... caspar-0.1.0 ...`.
-As dependências base são apenas três (`pydantic`, `click`, `pyyaml`), por isso a
-instalação é rápida.
+**Expected:** finishes in a few seconds with `Successfully installed ... caspar-0.1.0 ...`. There
+are only three base dependencies (`pydantic`, `click`, `pyyaml`), so the install is quick.
 
-Confirmar:
+Confirm:
 
 ```bash
 caspar --help
 ```
 
-**Esperado:** o texto de ajuda. Após a linha `Usage:`, a descrição é
-`CASPAR — Configuration Vulnerability Meter (CVM) reference implementation.`,
-seguida da lista de comandos (`scan`, `build`, `plugin`, `watch`, …).
+**Expected:** the help text. After the `Usage:` line, the description is
+`CASPAR — Configuration Vulnerability Meter (CVM) reference implementation.`, followed by the
+list of commands (`scan`, `build`, `plugin`, `watch`, …).
 
-> Se em vez disso aparecer `CASPAR — Configuration Analysis, Security Posture
-> Assessment and Reporting`, o clone é anterior à uniformização de nomenclatura
-> para CVM (anterior a `66f1159`). Confirma com `git log --oneline -1`: uma
-> versão antiga não tem a correcção de determinismo e pode falhar a verificação
-> da secção 4.
+> If `CASPAR — Configuration Analysis, Security Posture Assessment and Reporting` shows up
+> instead, the clone predates the naming unification to CVM (before `66f1159`). Confirm with
+> `git log --oneline -1`: an old version lacks the determinism fix and may fail the check in
+> section 4.
 
-> ⚠️ **O `pip install --upgrade pip` acima não é decorativo.** Com o pip que
-> vem de origem no Ubuntu 22.04, `pip install -e ".[dev]"` falha com
-> `ResolutionTooDeep`. Com o pip actualizado resolve em segundos. Se
-> encontrares esse erro, actualiza o pip antes de tentar outra coisa.
+> ⚠️ **The `pip install --upgrade pip` above isn't decorative.** With Ubuntu 22.04's stock pip,
+> `pip install -e ".[dev]"` fails with `ResolutionTooDeep`. With an updated pip it resolves in
+> seconds. If you hit that error, upgrade pip before trying anything else.
 
 ---
 
-## 3. Semear a base de conhecimento
+## 3. Seeding the knowledge base
 
-**Este passo é obrigatório.** Sem ele, qualquer scan falha com:
+**This step is mandatory.** Without it, any scan fails with:
 
 ```
 DB 'ccss.db' not found.
 Run: caspar build --benchmark <pdf>
 ```
 
-Essa mensagem aponta para `caspar build`, que reconstrói a base de conhecimento
-com um LLM local e demora cerca de **1h46min** (medido). Não é preciso: o
-repositório já inclui a base de conhecimento canónica, e aplicá-la demora
-menos de um segundo.
+That message points to `caspar build`, which rebuilds the knowledge base with a local LLM and
+takes about **1h46min** (measured). That's not necessary: the repository already includes the
+canonical knowledge base, and applying it takes under a second.
 
 ```bash
 sqlite3 ccss.db < data/ccss_canonical.sql
 ```
 
-Confirmar:
+Confirm:
 
 ```bash
-caspar doctor      # integridade da base de dados
-caspar targets     # tecnologias suportadas
+caspar doctor      # database integrity
+caspar targets     # supported technologies
 ```
 
-**Esperado:** `doctor` termina com `✓ Database is healthy — no issues found.` e
-`targets` lista 13 plugins:
+**Expected:** `doctor` finishes with `✓ Database is healthy — no issues found.` and `targets`
+lists 13 plugins:
 
 ```
   apache-httpd  azure-iac  docker    dockerfile  dummy   kubernetes  mysql
   nginx         postgresql redis     ssh         tomcat  ubuntu
 ```
 
-> A base de conhecimento fica em `ccss.db` **na pasta onde correres o comando**.
-> Para a usar a partir de qualquer sítio, define `export CASPAR_DB=$PWD/ccss.db`
-> ou passa `--db /caminho/para/ccss.db` (nota: as opções globais vêm *antes* do
-> subcomando — `caspar --db X scan f.conf`, nunca `caspar scan f.conf --db X`).
+> The knowledge base lives in `ccss.db` **in the folder where you run the command**. To use it
+> from anywhere, set `export CASPAR_DB=$PWD/ccss.db` or pass `--db /path/to/ccss.db` (note:
+> global options come *before* the subcommand — `caspar --db X scan f.conf`, never
+> `caspar scan f.conf --db X`).
 
 ---
 
-## 4. Primeiro scan
+## 4. First scan
 
-Criar uma configuração Apache deliberadamente vulnerável:
+Create a deliberately vulnerable Apache configuration:
 
 ```bash
 cat > apache.conf <<'EOF'
@@ -139,22 +134,20 @@ EOF
 caspar scan apache.conf
 ```
 
-> **Para um teste mais realista**, `caspar demo` escreve quatro configurações
-> de exemplo — Apache e NGINX, cada uma em versão vulnerável e endurecida — sem
-> precisares de clonar nada:
+> **For a more realistic test**, `caspar demo` writes four sample configurations — Apache and
+> NGINX, each in a vulnerable and a hardened version — with nothing to clone:
 >
 > ```bash
 > caspar demo
-> caspar scan caspar-demo/apache-vulnerable.conf   # 8.7 HIGH,   4 cadeias
-> caspar scan caspar-demo/apache-hardened.conf     # 4.7 MEDIUM, 0 cadeias
+> caspar scan caspar-demo/apache-vulnerable.conf   # 8.7 HIGH,   4 chains
+> caspar scan caspar-demo/apache-hardened.conf     # 4.7 MEDIUM, 0 chains
 > ```
 >
-> O par vulnerável/endurecido mostra o score a mover-se por uma razão
-> conhecida, que é mais informativo do que um número isolado. As três linhas
-> acima servem para o percurso mínimo; o `demo` serve para perceber o que a
-> ferramenta faz.
+> The vulnerable/hardened pair shows the score moving for a known reason, which is more
+> informative than a single isolated number. The three lines above cover the minimal path;
+> `demo` is for understanding what the tool does.
 
-**Esperado** — a identidade CASPAR, o painel de score, e depois:
+**Expected** — the CASPAR identity, the score panel, and then:
 
 ```
   Highest finding 6.0   Highest chain 6.1   Chains triggered 1   → score from findings; chains not scored
@@ -190,39 +183,35 @@ caspar scan apache.conf
   reproducible: caspar 0.1.0 · kb sha256:37087229989b · 35 rules (apache-httpd)
 ```
 
-> Os números exactos dependem dos factores temporais na tua base de
-> conhecimento; o `kb sha256:` no rodapé identifica-a. A saída acima é o resumo
-> operacional — `--verbose` mostra cada finding em detalhe, `--show-chains` a
-> análise completa das cadeias.
+> The exact numbers depend on the temporal factors in your knowledge base; the `kb sha256:` in
+> the footer identifies it. The output above is the operational summary — `--verbose` shows every
+> finding in detail, `--show-chains` the full chain analysis.
 
-**O código de saída é 0.** Por omissão `caspar scan` não falha por encontrar
-problemas — para o usar como gate de CI, passa `--exit-code` (devolve 2 num
-achado Critical) ou `--threshold N` (devolve 1 acima de N).
+**The exit code is 0.** By default `caspar scan` doesn't fail on finding problems — to use it as
+a CI gate, pass `--exit-code` (returns 2 on a Critical finding) or `--threshold N` (returns 1
+above N).
 
-Repara no resultado central da metodologia. O score global (6.0) vem do **pior
-finding individual**, e continua a ser sempre atribuível a uma directiva
-concreta que podes corrigir. Mas a cadeia `info-disclosure-chain` está cotada a
-**6.1** — acima de qualquer finding que a compõe (4.7 + 4.7). `ServerTokens` e
-`ServerSignature` isoladamente são divulgação de informação; combinadas dão ao
-atacante versão exacta *e* confirmação do software.
+Note the methodology's central result. The global score (6.0) comes from the **worst individual
+finding**, and remains always attributable to a concrete directive you can fix. But the
+`info-disclosure-chain` is rated **6.1** — above any finding that composes it (4.7 + 4.7).
+`ServerTokens` and `ServerSignature` in isolation are information disclosure; combined, they give
+the attacker the exact version *and* confirmation of the software.
 
-Essa composição é o que um scanner de conformidade pass/fail não captura, e é a
-contribuição central do CVM. As cadeias são **reportadas mas não somadas ao
-score**: um número que não se consegue rastrear até uma directiva corrigível é
-um número sobre o qual não se consegue agir. A cadeia aparece como aviso
-explícito na recomendação, precisamente para que quem corrige apenas a primeira
-linha da tabela saiba que fica com o problema maior por resolver.
+That composition is what a pass/fail compliance scanner doesn't capture, and it's CVM's central
+contribution. Chains are **reported but not added to the score**: a number that can't be traced
+back to a fixable directive is a number you can't act on. The chain shows up as an explicit
+warning in the recommendation, precisely so that whoever fixes only the table's first line knows
+there's a bigger problem left unresolved.
 
-> **Os scores dependem dos factores temporais** (`GEL`/`GRL`, visíveis com
-> `--verbose`). Logo após o seed reflectem a base canónica; `caspar refresh`
-> (NVD + CISA KEV) e `caspar fetch-exploits` incorporam dados de exploração
-> pública e fazem os mesmos findings subir. **Não corras esses comandos se
-> quiseres comparar com o output acima**: precisam de rede e mudam os valores.
-> O percurso base é deliberadamente offline e determinístico.
+> **Scores depend on the temporal factors** (`GEL`/`GRL`, visible with `--verbose`). Right after
+> seeding they reflect the canonical base; `caspar refresh` (NVD + CISA KEV) and
+> `caspar fetch-exploits` incorporate public exploitation data and push those same findings up.
+> **Don't run those commands if you want to compare against the output above**: they need network
+> access and change the values. The base path is deliberately offline and deterministic.
 
-### Verificar a reprodutibilidade
+### Verifying reproducibility
 
-O mesmo input tem de dar exactamente o mesmo output. Para o confirmar:
+The same input has to produce exactly the same output. To confirm it:
 
 ```bash
 for i in 1 2 3 4 5; do
@@ -246,9 +235,9 @@ for i in range(1, 6):
 EOF
 ```
 
-**Esperado:** as cinco linhas com o mesmo score e o **mesmo hash**. Os campos
-voláteis (data, caminho, id) são excluídos do hash por variarem por construção;
-tudo o resto — scores, findings, cadeias, justificações — tem de ser idêntico.
+**Expected:** the five lines with the same score and the **same hash**. Volatile fields (date,
+path, id) are excluded from the hash since they vary by construction; everything else — scores,
+findings, chains, justifications — has to be identical.
 
 ```
 run 1: score=6.1  sha=c6ec56b851fc812d
@@ -258,92 +247,89 @@ run 4: score=6.1  sha=c6ec56b851fc812d
 run 5: score=6.1  sha=c6ec56b851fc812d
 ```
 
-Se os hashes divergirem, **não continues** — é um problema de reprodutibilidade
-e deve ser registado, não contornado.
+If the hashes diverge, **don't continue** — it's a reproducibility problem and should be
+reported, not worked around.
 
-> O hash acima corresponde à base canónica acabada de semear
-> (`kb sha256:37087229989b`), sem enriquecimento por rede. Se tiveres corrido
-> `refresh` ou `fetch-exploits`, os scores sobem e o hash muda — é esperado. O
-> critério que tem sempre de se verificar é que as cinco linhas sejam **iguais
-> entre si**; o valor absoluto só é comparável entre bases idênticas, e a linha
-> `reproducible:` de cada scan identifica qual foi usada. Este teste não
-> é decorativo: foi ele que expôs uma fonte real de não-determinismo (a ordem
-> das directivas numa cadeia de ataque variava com o `PYTHONHASHSEED` do
-> processo), corrigida em `config_assessment/core/engines/attack_chain.py` e
-> agora coberta por `tests/test_chain_determinism.py`.
+> The hash above matches the canonical base right after seeding (`kb sha256:37087229989b`), with
+> no network enrichment. If you've run `refresh` or `fetch-exploits`, the scores go up and the
+> hash changes — that's expected. The criterion that always has to hold is that the five lines are
+> **identical to each other**; the absolute value is only comparable across identical bases, and
+> each scan's `reproducible:` line identifies which one was used. This test isn't decorative: it's
+> what exposed a real source of non-determinism (the order of directives in an attack chain varied
+> with the process's `PYTHONHASHSEED`), fixed in
+> `config_assessment/core/engines/attack_chain.py` and now covered by
+> `tests/test_chain_determinism.py`.
 
 ---
 
-## 5. (Opcional) Correr a suite de testes
+## 5. (Optional) Running the test suite
 
 ```bash
 pip install -e ".[dev]"
 python3 -m pytest tests/ -q
 ```
 
-**Esperado:** `755 passed, 22 skipped`, sem falhas nem erros de colecção.
+**Expected:** `755 passed, 22 skipped`, with no failures or collection errors.
 
-Os skips são esperados e não indicam problema. A suite adapta-se ao que o
-ambiente tem:
+The skips are expected and don't indicate a problem. The suite adapts to what the environment
+has:
 
-| Cenário | Resultado | Porquê |
+| Scenario | Result | Why |
 |---|---|---|
-| Clone limpo + `[dev]` | `755 passed, 22 skipped` | os skips dependem de ficheiros-fonte que o repositório não redistribui (PDFs dos CIS Benchmarks em `sources/benchmarks/`) |
-| Só `pytest`, sem `[dev]` | `692 passed, 4 skipped` | os 4 módulos da API REST precisam do FastAPI |
-| Com todos os ficheiros-fonte presentes | `777 passed` | nada por exercitar |
+| Clean clone + `[dev]` | `755 passed, 22 skipped` | the skips depend on source files the repository doesn't redistribute (CIS Benchmark PDFs in `sources/benchmarks/`) |
+| Just `pytest`, without `[dev]` | `692 passed, 4 skipped` | the 4 REST API modules need FastAPI |
+| With all source files present | `777 passed` | nothing left to exercise |
 
-Para ver o motivo de cada skip no teu ambiente:
+To see the reason for each skip in your environment:
 
 ```bash
 python3 -m pytest tests/ -q -rs 2>&1 | grep SKIPPED | sort | uniq -c
 ```
 
-O critério de aceitação é **zero falhas e zero erros**, não um número exacto
-de testes. Um `passed` acompanhado de `skipped` é um resultado válido; um
-`failed` ou `error` não é.
+The acceptance criterion is **zero failures and zero errors**, not an exact test count. A
+`passed` alongside some `skipped` is a valid result; a `failed` or `error` is not.
 
-Se isto falhar com `ResolutionTooDeep`, o pip está desactualizado — corre
-`pip install --upgrade pip` e repete (ver secção 2).
+If this fails with `ResolutionTooDeep`, pip is outdated — run `pip install --upgrade pip` and
+repeat (see section 2).
 
 ---
 
-## 6. Caminho alternativo: Docker
+## 6. Alternative path: Docker
 
-Não precisa de Python, nem de clonar o repositório, nem do passo do seed — a
-imagem já traz a base de conhecimento e semeia-a na primeira utilização.
+No Python needed, no repo clone, no seed step — the image already carries the knowledge base and
+seeds it on first use.
 
-**Antes de começar**, confirma que o teu utilizador consegue falar com o Docker:
+**Before starting**, confirm your user can talk to Docker:
 
 ```bash
-docker info >/dev/null 2>&1 && echo "OK" || echo "sem acesso ao Docker"
+docker info >/dev/null 2>&1 && echo "OK" || echo "no Docker access"
 ```
 
-Se não tiveres acesso, acrescenta-te ao grupo `docker` — instalar o Docker não
-o faz automaticamente:
+If you don't have access, add yourself to the `docker` group — installing Docker doesn't do this
+automatically:
 
 ```bash
 sudo usermod -aG docker $USER
-getent group docker      # confirma que o teu utilizador aparece na lista
+getent group docker      # confirm your user shows up in the list
 sudo reboot
 ```
 
-Depois de reiniciar, confirma:
+After rebooting, confirm:
 
 ```bash
-id -nG                   # 'docker' tem de aparecer
-docker ps                # tem de correr sem erro de permissões
+id -nG                   # 'docker' has to show up
+docker ps                # has to run with no permission error
 ```
 
-> **Porque reiniciar e não apenas voltar a entrar.** Os grupos são fixados no
-> arranque da sessão. Num ambiente gráfico, um terminal novo herda os grupos da
-> sessão X/Wayland que o lançou, que é anterior ao `usermod` — por isso pode
-> continuar sem acesso mesmo depois de "abrir outro terminal". O `newgrp
-> docker` dá acesso imediato, mas só ao sub-shell que abre, e não sobrevive a
-> essa sessão. Reiniciar é o único caminho que se aplica a tudo de uma vez.
+> **Why reboot instead of just logging back in.** Groups are fixed at session startup. In a
+> graphical environment, a new terminal inherits the groups of the X/Wayland session that
+> launched it, which predates the `usermod` — so it can still lack access even after "opening
+> another terminal". `newgrp docker` gives immediate access, but only to the sub-shell it opens,
+> and doesn't survive past that session. Rebooting is the only path that applies to everything at
+> once.
 
-> `sudo curl … | sh` **não** resolve este problema: o `sudo` aplica-se ao
-> `curl`, não ao shell que executa o script, por isso a instalação continua a
-> correr sem privilégios.
+> `sudo curl … | sh` does **not** solve this problem: `sudo` applies to `curl`, not to the shell
+> running the script, so the install still runs without privileges.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AFilipe-IT/CASPAR/master/install.sh | sh
@@ -353,31 +339,30 @@ caspar targets
 caspar scan apache.conf
 ```
 
-O percurso completo em Docker, incluindo a instalação do Docker Engine e a
-comparação contra Trivy e OpenSCAP, está em
-[docs/03_GUIA_VM_UBUNTU22.md](docs/03_GUIA_VM_UBUNTU22.md).
+The full Docker path, including installing Docker Engine and the comparison against Trivy and
+OpenSCAP, is in [docs/03_GUIA_VM_UBUNTU22.md](docs/03_GUIA_VM_UBUNTU22.md).
 
 ---
 
-## 7. A seguir
+## 7. Next steps
 
-| Quero… | Ver |
+| I want to… | See |
 |---|---|
-| Perceber o que os scores significam | [docs/02_GUIA_CASPAR.md](docs/02_GUIA_CASPAR.md) |
-| Reproduzir os resultados da dissertação | [docs/04_AVALIACAO_FUNCIONAL.md](docs/04_AVALIACAO_FUNCIONAL.md) |
-| Protocolo de medições e validação | [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) |
-| Arquitectura interna | [docs/05_GUIA_TECNICO.md](docs/05_GUIA_TECNICO.md) |
-| Consola web (React) | `caspar serve`, depois `http://127.0.0.1:2027/app` |
+| Understand what the scores mean | [docs/02_GUIA_CASPAR.md](docs/02_GUIA_CASPAR.md) |
+| Reproduce the dissertation's results | [docs/04_AVALIACAO_FUNCIONAL.md](docs/04_AVALIACAO_FUNCIONAL.md) |
+| Measurement and validation protocol | [docs/06_VALIDACAO.md](docs/06_VALIDACAO.md) |
+| Internal architecture | [docs/05_GUIA_TECNICO.md](docs/05_GUIA_TECNICO.md) |
+| Web console (React) | `caspar serve`, then `http://127.0.0.1:2027/app` |
 
 ---
 
-## Resolução de problemas
+## Troubleshooting
 
-| Sintoma | Causa | Solução |
+| Symptom | Cause | Fix |
 |---|---|---|
-| `DB 'ccss.db' not found` | O seed (passo 3) não foi aplicado, ou estás noutra pasta. | `sqlite3 ccss.db < data/ccss_canonical.sql`, ou define `CASPAR_DB` com o caminho absoluto. |
-| `ResolutionTooDeep` no `pip install` | O pip de origem do Ubuntu 22.04 é demasiado antigo para resolver o extra `[dev]`. | `pip install --upgrade pip` e repete. |
-| `caspar: command not found` | A venv não está activa. | `source .venv/bin/activate` |
-| O scan devolve 1 | Comportamento normal — encontrou problemas. | Nada a fazer; usa `--threshold` para definir o teu próprio gate. |
-| `--db` parece ignorado | As opções globais vêm antes do subcomando. | `caspar --db X scan f.conf` |
-| `caspar build` demora horas | É esperado — reconstrói a base com um LLM local. | Usa o seed (passo 3) em vez de `build`. |
+| `DB 'ccss.db' not found` | The seed (step 3) wasn't applied, or you're in a different folder. | `sqlite3 ccss.db < data/ccss_canonical.sql`, or set `CASPAR_DB` with the absolute path. |
+| `ResolutionTooDeep` on `pip install` | Ubuntu 22.04's stock pip is too old to resolve the `[dev]` extra. | `pip install --upgrade pip` and retry. |
+| `caspar: command not found` | The venv isn't active. | `source .venv/bin/activate` |
+| The scan returns 1 | Normal behavior — it found problems. | Nothing to do; use `--threshold` to set your own gate. |
+| `--db` seems ignored | Global options come before the subcommand. | `caspar --db X scan f.conf` |
+| `caspar build` takes hours | Expected — it rebuilds the base with a local LLM. | Use the seed (step 3) instead of `build`. |
