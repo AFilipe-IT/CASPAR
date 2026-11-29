@@ -62,6 +62,12 @@ narratives_reference.txt
 # …excepto a especificação CCSS: é a base de conhecimento partilhada de TODOS
 # os targets (Camada 3/RAG) e tem de viajar com o clone e com a imagem Docker.
 !nistir7502.pdf
+# …excepto os PDFs originais da tese (capa e figuras renderizadas): não têm
+# fonte alternativa (capa) ou exigem o pipeline xelatex (figuras) para serem
+# regenerados, e têm de sobreviver só a partir do GitHub.
+!FCUP_thesis_layout_2026_EN/Front/Cover/capa_word.pdf
+!FCUP_thesis_layout_2026_EN/Front/Cover/capa.pdf
+!FCUP_thesis_layout_2026_EN/Figures/Rendered/*.pdf
 
 # Generated documents
 *.docx
