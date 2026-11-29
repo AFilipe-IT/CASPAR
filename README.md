@@ -57,6 +57,28 @@ caspar plugin fetch nginx --then-install       # download + install
 caspar plugin fetch mysql -o .                 # download only (into the current dir)
 ```
 
+#### Obtaining benchmark/STIG files
+
+`sources/`, `CIS_Microsoft_Azure/` and any PDF/XML you pass to `--source`/`-b` are **not shipped
+in the repo** (see [File structure](#file-structure) — only the NISTIR 7502 spec is baked in).
+Where to get them:
+
+- **DISA STIGs** — for the ~43 cataloged services, `caspar plugin fetch <service>` downloads them
+  automatically (see above). For anything not in the catalog, download the XCCDF manually from the
+  [DoD Cyber Exchange](https://public.cyber.mil/stigs/downloads/) (no account needed) and pass it
+  to `caspar plugin add --source <file.xml>`.
+- **CIS Benchmarks** (PDF) — there's no public, unauthenticated download URL; CIS gates them
+  behind a free account. Register at [CIS WorkBench](https://workbench.cisecurity.org/) (or
+  [cisecurity.org/cis-benchmarks](https://www.cisecurity.org/cis-benchmarks)), download the PDF for
+  the target you need (e.g. *CIS PostgreSQL Benchmark*, *CIS Microsoft Azure Foundations
+  Benchmark*), and drop it under `sources/benchmarks/` (or `CIS_Microsoft_Azure/` for the Azure
+  IaC target) before running `caspar plugin add --source <file.pdf>` or the
+  [Azure IaC build](#azure-iac-extraction-with-vocabulary-mapping-build-time-llmrag).
+- **Via the REST API** — the console's install flow (`POST /api/v1/plugins/install`, body
+  `{"source": "<server-side path>", "manual": "<optional pdf/url>"}`) mirrors `plugin add`
+  exactly: it still expects the benchmark file already present on the server's filesystem (it's
+  not a file-upload endpoint), so the manual-download step above is the same either way.
+
 #### Service knowledge base (build-time RAG)
 
 Besides the benchmark, each target can have its own **knowledge base** — the service's manual, an
