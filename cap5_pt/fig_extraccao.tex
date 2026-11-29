@@ -1,0 +1,44 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  st/.style={draw, rounded corners=2pt, align=center, fill=white,
+             text width=42mm, minimum height=9mm, inner sep=3pt},
+  dec/.style={draw, diamond, aspect=2.6, align=center, fill=white,
+              inner sep=1pt, text width=24mm, font=\scriptsize},
+  outb/.style={draw, rounded corners=2pt, align=center, fill=white,
+               text width=36mm, minimum height=9mm, inner sep=3pt, font=\scriptsize},
+  fl/.style={-{Latex[length=2.2mm]}, thick}
+]
+
+% ---- spine ----
+\node[st] (sec) {Secção do referencial\\\scriptsize(texto extraído do PDF)};
+\node[st, below=6mm of sec] (anc) {\textbf{Filtro de ancoragem}\\\scriptsize só directivas que o analisador\\\scriptsize reconheceu nesta secção};
+\node[dec, below=7mm of anc] (h) {padrões\\P1/P2/P3?};
+
+% ---- left branch: deterministic ----
+\node[dec, below left=11mm and 6mm of h] (eq) {\texttt{bad} $=$ \texttt{good}?};
+\node[outb, below=11mm of eq, fill=backcolour, text width=34mm] (hi)
+  {\textbf{regra determinista}\\\scriptsize confiança alta};
+\node[outb, left=13mm of eq, text width=31mm] (rej)
+  {\textcolor{warnred}{\textbf{rejeitada}}\\\scriptsize o omisso já é o recomendado:\\\scriptsize só produziria falsos positivos};
+
+% ---- right branch: LLM ----
+\node[dec, below right=11mm and 6mm of h] (llm) {LLM\\disponível?};
+\node[outb, below=11mm of llm, text width=34mm] (md)
+  {\textbf{regra interpretada}\\\scriptsize confiança média};
+\node[outb, right=13mm of llm, fill=backcolour, text width=31mm] (rev)
+  {\textbf{revisão manual}\\\scriptsize \texttt{needs\_review}};
+
+\draw[fl] (sec) -- (anc);
+\draw[fl] (anc) -- (h);
+\draw[fl] (h.west) -| node[above left, font=\scriptsize, pos=0.25] {sim} (eq.north);
+\draw[fl] (h.east) -| node[above right, font=\scriptsize, pos=0.25] {não} (llm.north);
+\draw[fl] (eq) -- node[left, font=\scriptsize, pos=0.4] {não} (hi);
+\draw[fl] (eq) -- node[above, font=\scriptsize] {sim} (rej);
+\draw[fl] (llm) -- node[right, font=\scriptsize, pos=0.4] {sim} (md);
+\draw[fl] (llm) -- node[above, font=\scriptsize] {não} (rev);
+
+\node[font=\scriptsize\itshape, align=center, text width=64mm, below=9mm of h, yshift=-30mm]
+  {a confiança regista a \emph{origem} da regra, não a qualidade aparente do texto que a produziu};
+\end{tikzpicture}
+}

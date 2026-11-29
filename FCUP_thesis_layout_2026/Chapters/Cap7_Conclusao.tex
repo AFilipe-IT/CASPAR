@@ -1,0 +1,220 @@
+% Capítulo 7 --- Conclusão
+\chapter{Conclusão}
+\label{cap:conclusao}
+
+Esta dissertação partiu de uma observação e de uma frustração antiga. A
+observação é que as ferramentas que verificam a configuração de segurança de
+um sistema respondem \emph{sim} ou \emph{não}, e que uma lista de dezenas de
+respostas \emph{não}, todas com o mesmo peso, não diz a quem a recebe por onde
+começar. A frustração é que uma norma publicada pelo NIST para pontuar
+exactamente esse tipo de problema --- o CCSS --- existe desde 2010 e nunca foi
+usada, porque exige que um perito atribua à mão seis submétricas a cada
+controlo de cada referencial, e essa operação não escala.
+
+O trabalho propôs uma resposta: usar um modelo de língua para fazer a
+interpretação que impedia o CCSS de escalar, mas confiná-lo a uma fase de
+construção que corre uma vez e é congelada, para que avaliar uma configuração
+concreta continue a ser aritmética determinística sobre conhecimento fixo. Essa
+categoria de instrumento foi designada \emph{Configuration Vulnerability
+Meter}, construiu-se uma implementação de referência e submeteu-se essa
+implementação a quatro experiências. O resultado é assimétrico, e a assimetria
+é o achado mais honesto deste trabalho: a reprodutibilidade foi demonstrada de
+forma forte, a fidelidade de forma estreita, a detecção em condições
+favoráveis, e o posicionamento revelou que o instrumento proposto não domina as
+ferramentas estabelecidas mas complementa-as.
+
+\section{Cumprimento dos objectivos}
+\label{sec:objectivos-cumpridos}
+
+A Secção~\ref{sec:objectivos} enunciou seis objectivos específicos. A
+Tabela~\ref{tab:objectivos} confronta cada um com a evidência recolhida. A
+coluna de estado distingue \emph{cumprido}, quando existe evidência directa ou
+artefacto demonstrável; \emph{cumprido com reserva}, quando o objectivo foi
+atingido em condições mais estreitas do que o enunciado sugere; e
+\emph{parcialmente cumprido}, quando parte do enunciado ficou por realizar.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Cumprimento dos objectivos específicos]{Cumprimento dos objectivos
+específicos, com a evidência que os sustenta e o estado declarado.}
+\label{tab:objectivos}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X l@{}}
+\toprule
+\textbf{Obj.} & \textbf{Evidência} & \textbf{Estado} \\
+\midrule
+O1 & 396 das 514 regras foram interpretadas por um modelo de língua a partir
+     de referenciais em prosa; 85 foram extraídas de XCCDF sem intervenção de
+     modelo. A pontuação manual controlo a controlo foi eliminada. & cumprido \\
+\addlinespace
+O2 & Uma base persistente e auditável com 514 regras, 32 cadeias e doze alvos,
+     cada regra com vector CCSS completo, narrativa, correcção e proveniência
+     (Apêndice~\ref{ap:base}). & cumprido \\
+\addlinespace
+O3 & 100 avaliações repetidas sobre dois ficheiros de base distintos
+     produziram um único resultado por entrada, e o manifesto permite
+     verificação por terceiros
+     (Secção~\ref{sec:reprodutibilidade}). & cumprido \\
+\addlinespace
+O4 & Cadeias de ataque detectadas e reportadas; enriquecimento temporal
+     pré-calculado a partir da NVD e do catálogo KEV da CISA. As cadeias não
+     elevam a pontuação global, por uma decisão de rastreabilidade documentada
+     na Secção~\ref{sec:limitacoes}. & cumprido com reserva \\
+\addlinespace
+O5 & O caminho de geração de plugins produziu plugins completos para famílias
+     heterogéneas sem alterações ao núcleo; o catálogo de obtenção automática
+     de referenciais está, porém, inoperacional. & parcialmente cumprido \\
+\addlinespace
+O6 & Quatro experiências independentes, com intervalos de confiança e ameaças
+     à validade declaradas (Capítulo~\ref{cap:avaliacao}). A referência
+     pericial disponível cobre uma única banda de
+     gravidade. & cumprido com reserva \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Duas entradas merecem comentário. O objectivo O5 pedia extensibilidade sem
+alterações ao núcleo, e isso foi conseguido; pedia também obtenção
+automatizada de referenciais, que deixou de funcionar quando o serviço externo
+que aloja os documentos passou a exigir autenticação. As duas metades falham
+por razões de natureza diferente: a primeira é uma propriedade do desenho, a
+segunda uma dependência de terceiros contra a qual nenhuma escolha de desenho
+protege. O objectivo O6 pedia validação empírica contra referências
+independentes, e as quatro experiências foram realizadas; o que a sua
+formulação não antecipou é que a qualidade da referência disponível limitaria
+o alcance da conclusão. Das 105 entradas CCE do Apache, 46 caem na mesma
+categoria e nenhuma em CAT~III, pelo que uma taxa de desvio nula é compatível
+com um instrumento que não discrimina gravidades. O objectivo foi cumprido; a
+pergunta a que servia continua em parte em aberto.
+
+\section{As contribuições revisitadas}
+\label{sec:contribuicoes-revisitadas}
+
+Revisitar as nove contribuições da Secção~\ref{sec:contribuicoes} depois da
+avaliação obriga a separar o que foi \emph{construído} do que foi
+\emph{demonstrado}.
+
+As contribuições conceptuais (C1, C2) --- a definição do \cvm{} como categoria
+e a metodologia em duas fases que a torna operacional --- são as mais duráveis
+e as menos susceptíveis de prova empírica directa. O que a avaliação demonstra
+sobre elas é uma condição necessária: que a fronteira proposta é realizável sem
+perder o acordo com o juízo pericial.
+
+As contribuições de artefacto (C3, C6, C7, C8) existem, funcionam e estão
+descritas com detalhe suficiente para serem reconstruídas. A reserva é de
+dimensão e não de natureza: 514 regras são um começo, não um catálogo, e a
+distribuição é desequilibrada, com 220 regras a pertencerem a um único alvo.
+
+As contribuições sobre risco composto (C4, C5) saíram as mais fracas. As 32
+cadeias são detectadas e reportadas e o mecanismo está implementado, mas
+nenhuma experiência mede se as cadeias declaradas correspondem a caminhos de
+ataque reais, nem se a lista está próxima de completa. São contribuições de
+desenho com validação de funcionamento, não de conteúdo.
+
+A contribuição empírica (C9) é a que a avaliação mais qualifica, e a que mais
+beneficia dessa qualificação. Os números são o que são --- zero desvios em
+vinte controlos na pontuação base, três na leitura temporal, 96 achados em 96,
+cem execuções com um único resultado --- e a sua leitura correcta é que o
+instrumento se comporta como especificado nas condições testadas, e que essas
+condições são estreitas. Reportar intervalos de Wilson ao lado de cada
+proporção foi deliberado, para que a pequenez das amostras ficasse visível na
+própria afirmação.
+
+\section{Limitações}
+\label{sec:limitacoes-globais}
+
+As limitações foram declaradas onde surgiram; reunidas e ordenadas pela
+gravidade da sua consequência, leem-se como se segue.
+
+A limitação de maior consequência é que \textbf{a referência pericial não
+discrimina}. Sem uma referência com distribuição equilibrada de gravidades, o
+acordo medido na QI1 demonstra ausência de erro de colocação e não a capacidade
+de ordenar --- e toda a proposta de valor do \cvm{} assenta na segunda
+propriedade.
+
+\textbf{O material de detecção foi escrito por quem avalia.} Fixar as listas de
+achados esperados antes da execução impede o ajuste retrospectivo do critério
+mas não elimina o enviesamento na escrita dos ficheiros. Uma cobertura de
+$100\,\%$ sobre material próprio verifica que o mecanismo funciona; não estima
+o desempenho sobre configurações de produção.
+
+\textbf{A construção depende de um modelo, e o modelo pode falhar em
+silêncio.} A estabilidade medida --- $96{,}7\,\%$ de vectores unânimes ao longo
+de cinco execuções, com a divergência residual confinada a uma submétrica
+temporal sem efeito na banda --- é encorajadora, mas foi medida sobre um
+modelo, um referencial e trinta controlos. O modo de falha mais perigoso não é
+a instabilidade mas o recurso silencioso ao substituto, que produz uma base
+sintacticamente válida e semanticamente vazia.
+
+\textbf{A avaliação vê ficheiros, não sistemas}, na versão que a avaliação
+mediu. A comparação com o OpenSCAP tornou essa fronteira explícita. A segunda
+versão descrita na Secção~\ref{sec:v2} atravessa-a, e fazê-lo obriga a uma
+decisão sobre o que significa reprodutibilidade quando a entrada é estado vivo.
+
+Três \textbf{limitações de implementação} têm efeito observável: a avaliação de
+condições opera em âmbito global, produzindo falsos negativos silenciosos em
+configurações com múltiplos blocos; a proveniência das regras promovidas é
+registada em prosa e não numa coluna, o que a torna não interrogável; e a
+votação por auto-consistência está implementada mas desactivada, pelo que o
+campo de confiança não transporta informação. Por fim, a \textbf{cobertura} são
+doze tecnologias, duas famílias de referenciais, um modelo de língua e uma
+máquina, sem nenhuma configuração de produção real e não curada avaliada.
+
+\section{Trabalho futuro}
+\label{sec:futuro}
+
+O que fica por fazer divide-se em experiências que aumentariam a confiança nas
+afirmações já feitas e extensões que alargariam o que o instrumento faz.
+
+Dois itens são baratos e mudariam o que a dissertação poderia afirmar. Repetir
+a experiência de fidelidade contra um STIG completo em XCCDF, cuja gravidade é
+declarada regra a regra e distribuída pelas três categorias, converteria uma
+demonstração de ausência de erro numa demonstração de discriminação. Registar
+no manifesto se o substituto do modelo foi accionado durante a construção
+fecharia o único modo de falha capaz de produzir resultados errados sem sinal
+nenhum.
+
+Três itens atacam a estreiteza da evidência. Avaliar configurações de produção
+reais obtidas de terceiros, com verificação manual por alguém que não construiu
+o instrumento, é caro e é o que aproximaria mais o trabalho de uma afirmação
+sobre utilidade prática. Repetir a construção com modelos de dimensões e
+famílias diferentes mediria a dependência de um único modelo. Activar a votação
+por auto-consistência mediria o compromisso entre o custo de construção e a
+estabilidade das submétricas, e daria conteúdo ao campo de confiança.
+
+Três itens estendem o instrumento. Preservar a estrutura hierárquica durante a
+análise permitiria que a avaliação de condições operasse no bloco correcto.
+Estender a avaliação a estado vivo --- APIs de nuvem, serviços em execução ---
+é o que mais alarga o alcance e o que mais exige em desenho, porque obriga a
+redefinir a reprodutibilidade quando a entrada muda entre observações; a
+Secção~\ref{sec:v2} relata o primeiro passo nesse caminho. Alargar a base a
+referenciais sectoriais e regulamentares atacaria a cobertura estreita e
+desequilibrada.
+
+\section{Reflexão final}
+\label{sec:reflexao}
+
+A tentação, quando um modelo de língua se revela capaz de interpretar
+documentos técnicos, é colocá-lo no caminho principal e deixá-lo responder às
+perguntas dos utilizadores. Aplicada a um instrumento de medida, essa decisão
+custa precisamente a propriedade que faz dele um instrumento: um número que
+muda entre execuções não é uma medição, é uma opinião. A alternativa que esta
+dissertação explorou --- deixar o modelo fazer aquilo em que é bom, uma vez,
+sob revisão, do outro lado de uma fronteira que nada atravessa em sentido
+inverso --- é o que permite que o resultado seja verificável por quem o recebe.
+
+Essa arquitectura não é específica da segurança de configuração. Qualquer
+domínio em que o conhecimento pericial esteja codificado em prosa, e em que o
+resultado de o aplicar tenha de ser auditável, enfrenta a mesma tensão e admite
+a mesma solução: interpretar uma vez, congelar, versionar e responder
+deterministicamente sobre o que foi congelado. O manifesto de
+reprodutibilidade é, nesse sentido, a peça conceptualmente mais transportável
+do trabalho, e a mais simples.
+
+Quanto ao instrumento em si, a avaliação foi clara sobre o que ele é e o que
+não é. Não encontra mais problemas do que as ferramentas estabelecidas;
+encontra alguns que elas não encontram e falha outros que elas apanham. O que
+acrescenta é resposta a uma pergunta que as outras não fazem: não \emph{isto
+está conforme?}, mas \emph{quão grave é isto, comparado com o resto, e porquê?}
+--- acompanhada da aritmética que produziu o número e do resumo criptográfico
+que permite reproduzi-lo.

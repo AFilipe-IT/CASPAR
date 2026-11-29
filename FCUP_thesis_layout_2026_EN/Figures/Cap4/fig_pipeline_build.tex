@@ -1,0 +1,93 @@
+% Build-phase pipeline, expanded. This is a zoom into the left column of the
+% two-phase figure: same B1--B6 step identifiers, but showing the auxiliary
+% corpus, the retrieval path, the expert gate and the external feeds, none of
+% which the overview figure carries. The spine runs horizontally and folds
+% once, so the figure is wide rather than tall; the auxiliary blocks hang
+% vertically off it.
+\begin{tikzpicture}[font=\small,
+    st/.style={draw,rounded corners,align=center,text width=4.6cm,
+               inner sep=5pt,font=\scriptsize,minimum height=1.35cm},
+    aux/.style={draw,rounded corners,align=center,text width=4.6cm,
+                inner sep=5pt,font=\scriptsize,minimum height=0.95cm},
+    seta/.style={-{Stealth[length=2.6mm]},thick},
+    fina/.style={-{Stealth[length=2.2mm]},densely dashed,draw=black!60},
+    et/.style={font=\scriptsize,inner sep=2pt},
+    tg/.style={draw=black!55,fill=white,rounded corners=1.2pt,inner sep=1.6pt,
+               minimum width=0.62cm,align=center,font=\tiny\bfseries\sffamily,
+               text=black!85,anchor=west}]
+
+  % ---------- spine, first row: left to right ----------
+  \node[st,fill=boxgray] (src) at (0,0)
+       {\textbf{Knowledge sources}\\benchmark (CIS PDF or\\DISA XCCDF), product\\
+        documentation, NISTIR~7502};
+  \node[st,fill=boxblue] (b1) at (5.5,0)
+       {\textbf{Source acquisition and}\\\textbf{structural extraction}\\format
+        adapter, segmentation into\\recommendations, patterns};
+  \node[st,fill=boxred] (b2) at (11.0,0)
+       {\textbf{Semantic information}\\\textbf{extraction}\\heuristics first; what
+        they do\\not resolve the model interprets};
+  \node[st,fill=boxblue] (b3) at (16.5,0)
+       {\textbf{Validation and confidence}\\schema, closed vocabulary,\\recorded
+        confidence level};
+
+  % ---------- spine, second row: right to left ----------
+  \node[st,fill=boxred] (b4) at (16.5,-4.3)
+       {\textbf{CCSS metric assignment}\\six submetrics, narrative\\and
+        remediation text};
+  \node[st,fill=boxblue] (b5) at (11.0,-4.3)
+       {\textbf{Threat-intelligence}\\\textbf{enrichment}\\correlation and
+        escalation\\of the general exploit level};
+  \node[st,fill=boxblue] (b6) at (5.5,-4.3)
+       {\textbf{Consolidation}\\pre-computed base scores,\\provenance $\pi$,
+        SHA-256 digest};
+  \node[cylinder,shape border rotate=90,draw,thick,fill=boxyellow,aspect=0.30,
+        minimum width=3.4cm,minimum height=1.5cm,align=center,font=\scriptsize,
+        inner sep=3pt] (kb) at (0,-4.3)
+       {\textbf{Knowledge base}\\rules, chains, digest};
+
+  \foreach \a/\b in {src/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/b6,b6/kb}
+    \draw[seta] (\a) -- (\b);
+
+  % ---------- the interpretation service: corpus + model ----------
+  \node[cylinder,shape border rotate=90,draw,fill=boxgray,aspect=0.30,
+        minimum width=3.4cm,minimum height=1.5cm,align=center,font=\scriptsize,
+        inner sep=3pt] (corpus) at (6.3,3.9)
+       {\textbf{Indexed corpus}\\benchmark passages,\\product documentation,\\
+        NISTIR~7502};
+  \node[aux,fill=boxred] (llm) at (11.8,3.9)
+       {\textbf{Local language model}\\fixed prompt, low temperature};
+  \begin{scope}[on background layer]
+    \node[draw=warnred,densely dashed,rounded corners,inner sep=8pt,
+          fit=(corpus)(llm)] (svc) {};
+  \end{scope}
+  \node[et,text=warnred,anchor=south,align=center,text width=6.4cm]
+       at (svc.north) {\textbf{Build-time interpretation service}};
+  \node[et,anchor=north west,align=left,text width=5.9cm,
+        font=\scriptsize\itshape] at ($(svc.south east)+(0.35,-0.10)$)
+       {read only while the base is being built;\\neither the corpus nor the
+        model\\is shipped with it};
+
+  \draw[seta] (b1.north) -- ++(0,1.2) -| (corpus.south);
+  \draw[fina] (svc.south -| b2) --
+              node[et,right,pos=0.45]{retrieved passages} (b2.north);
+  \draw[fina] (svc.east) -- ++(6.9,0) |- (b4.east);
+  \node[et,anchor=east] at (21.0,-1.6) {NISTIR~7502 passages};
+
+  % ---------- expert gate ----------
+  \node[aux,fill=boxgreen,text width=3.4cm] (exp) at (12.8,-2.15)
+       {\textbf{Expert review}\\candidates below the\\confidence threshold};
+  \draw[fina] ($(b3.south)!0.5!(b4.north)$) --
+              node[et,above]{flagged} (exp.east);
+  \draw[fina] (exp.south) -- ++(0,-0.55) -|
+              node[et,above,pos=0.28]{accepted} ($(b4.north west)+(1.2,0)$);
+
+  % ---------- external feeds ----------
+  \node[aux,fill=boxgray] (feeds) at (11.0,-7.7)
+       {\textbf{External security sources}\\NVD (CVE/CPE), CISA KEV,\\MITRE
+        ATT\&CK};
+  \draw[seta] (feeds.north) -- node[et,right]{threat data} (b5.south);
+
+  % ---------- step tags ----------
+  \foreach \n/\tag in {b1/B1, b2/B2, b3/B3, b4/B4, b5/B5, b6/B6}
+    \node[tg] at ($(\n.north west)+(0.30,0)$) {\tag};
+\end{tikzpicture}

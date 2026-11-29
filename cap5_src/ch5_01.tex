@@ -1,0 +1,145 @@
+\setcounter{chapter}{4}
+\chapter{Implementation}
+\label{ch:impl}
+
+\section{Introduction}
+
+The preceding chapter defined the Configuration Vulnerability Meter as a
+methodology: a way of turning security benchmarks into a body of machine-readable
+knowledge, and of applying that knowledge to a deployed system in order to obtain
+a quantitative, reproducible measure of its configuration risk. This chapter
+describes CASPAR, the reference implementation of that methodology, in sufficient
+detail for the reader to follow a complete assessment from the moment a file is
+handed to the system to the moment a score appears on a screen.
+
+CASPAR is a Python framework of approximately 23{,}700 lines, accompanied by
+some 11{,}000 lines of automated tests comprising 800 test cases. It ships a
+knowledge base of 514 scored rules and 32 attack-chain definitions covering
+twelve technologies, derived from published CIS Benchmarks and DISA Security
+Technical Implementation Guides. It exposes its capabilities through three
+surfaces --- a command-line interface, a REST API and a web console --- all of
+which execute the same engines, so that a result obtained through one is
+identical to the result obtained through another for the same input.
+
+The chapter is organised to follow the flow of data rather than the layout of
+the source tree. Section~\ref{sec:overview} presents the overall architecture
+and the separation between the construction of knowledge and its application.
+Section~\ref{sec:kb} describes how the knowledge base is built from published
+benchmarks, which is where the only non-deterministic component of the system
+resides. Sections~\ref{sec:resolution} through~\ref{sec:scoring} follow a single
+assessment through its five stages: resolving the user's input to a set of
+configuration files, recognising which technology those files belong to, parsing
+them into a uniform internal representation, matching that representation
+against the knowledge base, and computing a score. Section~\ref{sec:presentation}
+describes how the result is persisted and presented.
+Section~\ref{sec:validation} reports how the implementation is validated, and
+Section~\ref{sec:limitations} states its limitations.
+
+\section{Architectural Overview}
+\label{sec:overview}
+
+\subsection{The Two Phases}
+
+The central architectural commitment of CASPAR is the separation of the system
+into two phases that execute at different times, under different conditions, and
+with different guarantees.
+
+The \emph{construction phase} transforms published security benchmarks into
+scored rules. It is executed rarely --- typically once per benchmark release ---
+and it is the only part of the system that requires network access, a language
+model, or any component whose output cannot be predicted from its input. Its
+product is a knowledge base.
+
+The \emph{assessment phase} consumes that knowledge base to evaluate an observed
+configuration. It executes on every scan, requires no network access and no
+language model, and is deterministic: the same configuration assessed against
+the same knowledge base by the same version of the software yields byte-identical
+results.
+
+\begin{figure}[htbp]
+\centering
+\input{fig_phases}
+\caption{The two phases and the artefact that joins them. Every component
+whose output is not a function of its input lies to the left of the knowledge
+base; everything to the right is deterministic arithmetic and set manipulation.}
+\label{fig:phases}
+\end{figure}
+
+This separation is what makes the measure reproducible, and it is enforced
+structurally rather than by convention. The assessment code never refers to the
+construction code. The dependency is unidirectional and mechanically verifiable:
+a search of the assessment modules' imports returns no reference to the
+construction modules. The practical consequence is that an assessment performed
+on a machine where the construction components are absent behaves identically to
+one performed where they are installed, because nothing on the assessment path
+is able to name them.
+
+There is a single, deliberate exception, described in
+Section~\ref{sec:unknown}: a directive that the knowledge base does not cover may
+be promoted into a rule, which writes from the assessment side back into the
+knowledge base. It is confined to one component, it is never automatic, and the
+rules it creates are permanently marked as such.
+
+\subsection{Technology Stack}
+
+The implementation is deliberately conservative in its dependencies. The
+assessment path --- the part that must run in restricted environments, inside
+containers, and in continuous-integration pipelines --- depends on three
+third-party packages: \texttt{pydantic} for data-model validation,
+\texttt{click} for the command-line interface, and \texttt{PyYAML} for parsing
+infrastructure-as-code manifests. Everything else on that path, including all
+configuration parsers, the retrieval index used at construction time, the
+scoring arithmetic and the persistence layer, is written against the Python
+standard library.
+
+Optional components carry their own dependencies and are not required for an
+assessment. The REST API uses FastAPI served by Uvicorn. The web console is a
+React application written in TypeScript, built with Vite, using TanStack Query
+for server state and Recharts for visualisation. The construction phase
+communicates with a locally hosted language model through Ollama, using
+\texttt{qwen2.5:14b} as the reference extraction model.
+
+Two consequences follow. First, the console is compiled to static assets that
+are committed to the repository, so deploying CASPAR with its web interface does
+not require Node.js on the target machine. Second, because the language model is
+hosted locally rather than accessed as a remote service, benchmark documents ---
+which may be licensed or internally confidential --- never leave the machine on
+which the knowledge base is built.
+
+\subsection{The Target Contract}
+
+Twelve technologies are supported, and they have almost nothing in common. Their
+configuration formats range from line-oriented directive files to
+block-structured documents to hierarchical YAML manifests. Their security
+benchmarks are published by different bodies in different formats. Some are
+services that run; some are images that are built; some are declarative
+descriptions of cloud infrastructure that may never be deployed at all.
+
+The architecture accommodates this variety by requiring each supported
+technology to implement a single contract of five operations, and by ensuring
+that the assessment engine contains no technology-specific logic whatsoever.
+
+\begin{lstlisting}[style=Python, caption={The contract every supported
+technology implements. The assessment engine is written against this interface
+alone and contains no technology-specific logic.}, label={lst:contract}]
+class Target(ABC):
+    def detect(self, path) -> bool: ...
+    def detection_confidence(self, path) -> int: ...
+    def parse_config(self, path) -> list[Directive]: ...
+    def get_profile(self, directives) -> SystemProfile: ...
+    def metadata(self) -> TargetMetadata: ...
+\end{lstlisting}
+
+The first two operations answer whether a given input belongs to this technology
+and how confident that judgement is. The third converts the input into the
+uniform internal representation described in Section~\ref{sec:parsing}. The
+fourth infers the deployment characteristics that affect scoring. The fifth
+identifies the technology, which is what allows the engine to retrieve the
+correct subset of rules from the knowledge base.
+
+Adding a technology therefore consists of implementing these five operations and
+building a body of rules for it. It requires no modification to the assessment
+engine, the scoring arithmetic, the persistence layer or any user interface.
+Implementations are discovered at start-up by scanning a plugin directory and a
+user-configurable external directory, so a technology added after installation
+is available without reinstalling the software.

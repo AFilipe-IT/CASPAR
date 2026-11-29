@@ -1,0 +1,125 @@
+\babel@toc {portuguese}{}\relax 
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Acknowledgements}{i}{dummy.1}%
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Resumo}{ii}{dummy.2}%
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Abstract}{iv}{dummy.3}%
+\babel@toc {english}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Conte\'udo}{vi}{dummy.4}%
+\setcounter {tocdepth}{3}
+\vspace {0.3cm}
+\contentsline {chapter}{Lista de Tabelas}{ix}{dummy.5}%
+\contentsline {chapter}{Lista de Figuras}{x}{dummy.6}%
+\vspace {0.3cm}
+\contentsline {chapter}{\numberline {1}Introdução}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Objectivos}{4}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Contribuições}{5}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Estrutura da Dissertação}{6}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Fundamentos}{7}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Más Configurações de Segurança}{7}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Referenciais de Segurança}{9}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Common Configuration Enumeration}{12}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Common Configuration Scoring System}{13}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Métricas do CCSS}{13}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Cálculo da Pontuação e Bandas de Gravidade}{14}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Adopção e Limitações}{16}{subsection.2.4.3}%
+\contentsline {section}{\numberline {2.5}Modelos de Linguagem de Grande Dimensão}{17}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}LLM na Análise de Segurança}{18}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Geração Aumentada por Recuperação}{18}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Fiabilidade e Reprodutibilidade}{20}{subsection.2.5.3}%
+\contentsline {chapter}{\numberline {3}Trabalho Relacionado}{22}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Prática Industrial}{22}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Investigação em Avaliação de Risco de Configuração}{24}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Análise Comparativa e Lacuna de Investigação}{28}{section.3.3}%
+\contentsline {chapter}{\numberline {4}Metodologia Proposta}{30}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Requisitos}{30}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Visão Geral do Método}{33}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Construção da Base de Conhecimento}{35}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Aquisição de Fontes e Extracção Estrutural}{35}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Extracção Semântica de Informação}{37}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Validação e Estimação de Confiança}{39}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Atribuição das Métricas CCSS}{40}{subsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.3.5}Integração de Informação de Ameaças}{41}{subsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.3.6}Consolidação da Base de Conhecimento}{43}{subsection.4.3.6}%
+\contentsline {section}{\numberline {4.4}Avaliação de Configurações}{44}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Caracterização do Sistema}{44}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Análise da Configuração}{45}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Avaliação Contextual da Gravidade}{46}{subsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.4.4}Agregação pelo Pior Caso}{48}{subsection.4.4.4}%
+\contentsline {subsection}{\numberline {4.4.5}Análise de Cadeias de Ataque}{48}{subsection.4.4.5}%
+\contentsline {subsection}{\numberline {4.4.6}Saídas da Avaliação}{52}{subsection.4.4.6}%
+\contentsline {chapter}{\numberline {5}Implementação de Referência}{54}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Arquitectura da Implementação}{54}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Extensibilidade por Alvo}{54}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Interface dos \emph {Plugins}}{55}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Adição de um Novo Alvo}{56}{subsection.5.2.2}%
+\contentsline {section}{\numberline {5.3}Construção da Base de Conhecimento}{57}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Aquisição e Preparação dos \emph {Benchmarks} de Segurança}{58}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Identificação de Controlos Candidatos}{59}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Atribuição e Validação das Métricas CCSS}{60}{subsection.5.3.3}%
+\contentsline {subsection}{\numberline {5.3.4}Cadeias de Ataque e Narrativas}{61}{subsection.5.3.4}%
+\contentsline {subsection}{\numberline {5.3.5}Persistência}{62}{subsection.5.3.5}%
+\contentsline {section}{\numberline {5.4}Avaliação de um Sistema}{64}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Aquisição da Entrada}{65}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Modelo de Directivas}{67}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Avaliação da Configuração}{68}{subsection.5.4.3}%
+\contentsline {subsection}{\numberline {5.4.4}Avaliação do Risco e Relato}{69}{subsection.5.4.4}%
+\contentsline {section}{\numberline {5.5}Interfaces de Avaliação e Relatórios}{70}{section.5.5}%
+\contentsline {section}{\numberline {5.6}Extensão da Avaliação para Além dos Ficheiros de Configuração}{72}{section.5.6}%
+\contentsline {chapter}{\numberline {6}Avaliação}{74}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Desenho da Avaliação}{74}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Materiais e Artefacto}{75}{subsection.6.1.1}%
+\contentsline {section}{\numberline {6.2}Fidelidade das Pontuações Atribuídas}{75}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Procedimento de Avaliação}{76}{subsection.6.2.1}%
+\contentsline {subsection}{\numberline {6.2.2}Resultados}{76}{subsection.6.2.2}%
+\contentsline {section}{\numberline {6.3}Capacidade de Detecção}{78}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Procedimento de Avaliação}{78}{subsection.6.3.1}%
+\contentsline {subsection}{\numberline {6.3.2}Resultados e Discussão}{79}{subsection.6.3.2}%
+\contentsline {section}{\numberline {6.4}Reprodutibilidade}{81}{section.6.4}%
+\contentsline {subsection}{\numberline {6.4.1}Determinismo da Avaliação}{81}{subsection.6.4.1}%
+\contentsline {subsection}{\numberline {6.4.2}Estabilidade e Dependência do Modelo na Construção}{82}{subsection.6.4.2}%
+\contentsline {subsection}{\numberline {6.4.3}Verificação por Terceiros}{84}{subsection.6.4.3}%
+\contentsline {section}{\numberline {6.5}Posicionamento face às Ferramentas Existentes}{84}{section.6.5}%
+\contentsline {section}{\numberline {6.6}Desempenho da Arquitectura de Duas Fases}{86}{section.6.6}%
+\contentsline {section}{\numberline {6.7}Ameaças à Validade}{87}{section.6.7}%
+\contentsline {chapter}{\numberline {7}Conclusão}{89}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Limitações}{90}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Trabalho Futuro}{91}{section.7.2}%
+\vspace {0.5cm}
+\contentsline {chapter}{Referências}{92}{dummy.7}%
+\contentsline {chapter}{\numberline {A}Tabelas de coeficientes do CCSS}{98}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Métricas base}{98}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Métricas temporais}{98}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Bandas de gravidade}{99}{section.A.3}%
+\contentsline {chapter}{\numberline {B}Composição da base de conhecimento}{100}{appendix.B}%
+\contentsline {section}{\numberline {B.1}As quatro tabelas de conteúdo}{100}{section.B.1}%
+\contentsline {section}{\numberline {B.2}O resumo criptográfico}{100}{section.B.2}%
+\contentsline {section}{\numberline {B.3}Distribuição das métricas}{101}{section.B.3}%
+\contentsline {section}{\numberline {B.4}Distribuição das pontuações}{103}{section.B.4}%
+\contentsline {section}{\numberline {B.5}Cadeias de ataque}{104}{section.B.5}%
+\contentsline {section}{\numberline {B.6}Exploração por versão}{105}{section.B.6}%
+\contentsline {chapter}{\numberline {C}Material de reprodução}{106}{appendix.C}%
+\contentsline {chapter}{\numberline {D}Excertos da implementação de referência}{107}{appendix.D}%
+\contentsline {section}{\numberline {D.1}Emparelhamento de regras}{107}{section.D.1}%
+\contentsline {section}{\numberline {D.2}Cálculo CCSS}{108}{section.D.2}%
+\contentsline {section}{\numberline {D.3}Geração de cadeias de ataque}{109}{section.D.3}%
+\contentsline {section}{\numberline {D.4}Resumo de reprodutibilidade}{110}{section.D.4}%
+\contentsline {chapter}{\numberline {E}\textit {Prompts} de construção da base de conhecimento}{111}{appendix.E}%
+\contentsline {section}{\numberline {E.1}O \textit {prompt} de atribuição de métricas}{111}{section.E.1}%
+\contentsline {subsection}{\numberline {E.1.1}Mensagem de sistema}{111}{subsection.E.1.1}%
+\contentsline {subsection}{\numberline {E.1.2}Exemplos resolvidos}{112}{subsection.E.1.2}%
+\contentsline {subsection}{\numberline {E.1.3}Pergunta por controlo}{113}{subsection.E.1.3}%
+\contentsline {section}{\numberline {E.2}Extracção de regras: validação, não um \textit {prompt}}{114}{section.E.2}%
+\contentsline {section}{\numberline {E.3}Atribuição de métricas CCSS: votação por auto-consistência}{114}{section.E.3}%
+\contentsline {section}{\numberline {E.4}\textit {Prompt} consultivo da camada 3: triagem de directivas desconhecidas}{115}{section.E.4}%
+\contentsfinish 

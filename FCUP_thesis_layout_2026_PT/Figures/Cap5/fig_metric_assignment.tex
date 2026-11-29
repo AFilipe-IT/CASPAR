@@ -1,0 +1,25 @@
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,align=center,fill=white,
+             text width=40mm,minimum height=15mm,inner sep=4pt,font=\small},
+  fl/.style={-{Latex[length=2.8mm]},thick}]
+
+  \node[st,fill=boxblue] (cc) at (0,0) {Controlo candidato\\\scriptsize directiva + valor inseguro/correcto};
+  \node[st,fill=boxyellow,right=11mm of cc] (rc)
+    {Obtenção do contexto\\\scriptsize \code{section\_id} $\to$ directiva $\to$ TF-IDF};
+  \node[st,fill=boxred,right=11mm of rc] (llm) {LLM\\\scriptsize Apêndice C.5};
+  \node[st,fill=boxyellow,right=11mm of llm] (jv) {Validação JSON};
+
+  \node[st,fill=boxyellow,below=24mm of cc] (cs) {Consenso\\\scriptsize (opcional)};
+  \node[st,fill=boxyellow,right=11mm of cs] (fb) {Recurso\\\scriptsize (se necessário)};
+  \node[st,fill=boxyellow,right=11mm of fb] (mv) {Vector de métricas CCSS};
+  \node[st,fill=boxgray,right=11mm of mv] (sc)
+    {Pontuação base +\\pontuação temporal\\\scriptsize NISTIR 7502};
+
+  \draw[fl] (cc) -- (rc);
+  \draw[fl] (rc) -- (llm);
+  \draw[fl] (llm) -- (jv);
+  \draw[fl] (jv.south) -- ++(0,-10mm) -| (cs.north);
+  \draw[fl] (cs) -- (fb);
+  \draw[fl] (fb) -- (mv);
+  \draw[fl] (mv) -- (sc);
+\end{tikzpicture}

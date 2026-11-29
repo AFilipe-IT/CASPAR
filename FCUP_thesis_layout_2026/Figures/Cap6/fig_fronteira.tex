@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  band/.style={draw, rounded corners=3pt, minimum height=11mm, inner sep=3pt,
+               align=center},
+  itm/.style={font=\scriptsize, align=center},
+  br/.style={decorate, decoration={brace, amplitude=4pt, mirror}}
+]
+
+% ---- eixo do objecto observado ----
+\node[itm, anchor=south west] at (-2mm, 26mm)
+  {\bfseries\footnotesize O que cada instrumento observa};
+
+\node[band, fill=kwblue!16, text width=52mm, anchor=west] (cfg) at (0,18mm)
+  {ficheiro de configuração\\\scriptsize valor declarado, versionável};
+\node[band, fill=boxyellow!45, text width=34mm, anchor=west] (ovl) at (54mm,18mm)
+  {\scriptsize valores decidíveis\\\scriptsize por leitura};
+\node[band, fill=strorange!16, text width=52mm, anchor=west] (st) at (90mm,18mm)
+  {estado vivo da máquina\\\scriptsize permissões, serviços, núcleo};
+
+% ---- coberturas: as duas chaves ficam em faixas verticais distintas ----
+\draw[br] (0,15mm) -- (88mm,15mm);
+\node[itm, anchor=north] (l1) at (44mm,12.6mm)
+  {\caspar{} --- 18 regras \code{sysctl} e \code{login.defs}};
+
+\draw[br] (54mm,5mm) -- (142mm,5mm);
+\node[itm, anchor=north] (l2) at (98mm,2.6mm)
+  {OpenSCAP --- 38 regras do perfil CIS Nível 1 Servidor};
+
+% ---- forma do veredicto ----
+\node[band, fill=white, text width=64mm, anchor=north west] (vc) at (0,-9mm)
+  {{\scriptsize\bfseries veredicto do \caspar{}}\\[2pt]
+   \scriptsize pontuação contínua \mbox{$0$--$10$}, narrativa, remediação\\
+   \scriptsize idêntica onde e quando for recalculada};
+\node[band, fill=white, text width=64mm, anchor=north east] (vo) at (142mm,-9mm)
+  {{\scriptsize\bfseries veredicto do OpenSCAP}\\[2pt]
+   \scriptsize passa ou falha, gravidade editorial de três níveis\\
+   \scriptsize depende --- legitimamente --- do estado da máquina};
+
+\draw[-{Latex[length=2mm]}, thin] (l1.south) -- (vc.north);
+\draw[-{Latex[length=2mm]}, thin] (l2.south) -- (vo.north);
+
+\node[font=\scriptsize\itshape, anchor=north, align=center, text width=138mm]
+  at (71mm,-28mm)
+  {Os instrumentos concordam sobre \emph{o que} importa e diferem sobre
+   \emph{como} o julgam. Nenhum substitui o outro: o \caspar{} não vê o estado
+   do sistema, e o OpenSCAP não ordena por gravidade calculada.};
+\end{tikzpicture}

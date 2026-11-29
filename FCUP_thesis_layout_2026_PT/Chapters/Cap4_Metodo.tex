@@ -1,0 +1,883 @@
+% Capítulo 4 --- Metodologia Proposta
+\chapter{Metodologia Proposta}
+\label{cap:metodo}
+
+Este capítulo apresenta a metodologia do \emph{Configuration Vulnerability Meter}.
+O seu objectivo é transformar o conhecimento de segurança dos referenciais numa
+base de conhecimento estruturada que suporte a avaliação automatizada e
+reprodutível da segurança de configurações. A metodologia tem duas fases
+complementares. A primeira é a construção da base de conhecimento, em que as
+recomendações dos referenciais são interpretadas e enriquecidas com métricas CCSS
+e informação de apoio. A segunda é a avaliação de configurações, em que esse
+conhecimento é aplicado para avaliar os sistemas alvo, determinar a gravidade das
+fragilidades e identificar as relações entre elas. Ao separar a interpretação
+semântica da avaliação em tempo de execução, a abordagem limita o uso de modelos
+de linguagem à fase de construção. Isto permite que as avaliações subsequentes
+sejam realizadas de forma determinística com a base de conhecimento validada,
+independentemente da implementação descrita no capítulo seguinte.
+
+\section{Requisitos}
+\label{sec:requisitos}
+
+A análise comparativa apresentada no Capítulo~\ref{cap:estadoarte} identificou uma
+lacuna fundamental nas abordagens existentes à avaliação da segurança de
+configurações. Embora o trabalho anterior tenha tratado aspectos individuais do
+problema --- a conformidade de configurações, a pontuação quantitativa da
+gravidade, a extracção assistida por modelos de linguagem ou a análise por grafos
+de ataque ---, nenhuma abordagem existente combina estas capacidades numa única
+metodologia capaz de construir automaticamente uma base de conhecimento
+reutilizável a partir de referenciais de segurança e de realizar, depois,
+avaliações de configurações determinísticas, quantitativas e auditáveis.
+
+O CVM proposto foi, por isso, concebido em torno de um pequeno conjunto de
+requisitos fundamentais. Estes requisitos descrevem as propriedades esperadas do
+próprio instrumento de medição e não de uma implementação particular, e cada
+decisão arquitectural apresentada ao longo deste capítulo é motivada por eles.
+Enunciar estes requisitos com rigor exige um pequeno vocabulário comum, que se
+introduz primeiro.
+
+Uma \emph{configuração} define-se como um conjunto finito de directivas:
+\[
+K = \{(d_1, v_1, c_1), \ldots, (d_m, v_m, c_m)\}
+\]
+em que cada directiva é representada pelo seu identificador $d$, pelo seu valor
+configurado $v$ e pelo seu contexto de execução $c$, que corresponde ao bloco,
+secção ou recurso envolvente, juntamente com a sua localização no artefacto de
+configuração original. Independentemente de a fonte ser um ficheiro de
+configuração do Apache, um manifesto Kubernetes ou outro formato suportado, a
+análise sintáctica produz esta representação comum.
+
+Uma \emph{regra} é representada como:
+\[
+r = (t, d, \mathit{insecure}, \mathit{recommended}, \mathit{type}, V, \pi)
+\]
+em que $t$ identifica a tecnologia alvo, $d$ a directiva de configuração,
+\emph{insecure} e \emph{recommended} denotam, respectivamente, o valor inseguro e
+o valor recomendado, \emph{type} especifica se a regra corresponde a um valor
+inseguro ou à ausência de uma directiva, $V$ representa o vector de métricas base
+do CCSS e $\pi$ regista a proveniência completa da regra, incluindo a sua fonte
+no referencial, o método de extracção, a evidência de suporte, a narrativa
+explicativa e as orientações de correcção.
+
+Uma \emph{base de conhecimento} $B$ define-se como a colecção de regras validadas,
+juntamente com as estruturas auxiliares necessárias ao enriquecimento com
+informação de ameaças e à análise de cadeias de ataque.
+
+Uma \emph{avaliação} é uma função:
+\[
+A(K, B, p) \rightarrow (S, F)
+\]
+que mapeia uma configuração $K$, uma base de conhecimento $B$ e um perfil de
+ambiente $p$ numa pontuação de gravidade global $S \in [0{,}0;\, 10{,}0]$ e num
+conjunto de achados $F$. Cada achado associa uma regra correspondida à sua
+localização, às métricas CCSS calculadas e à justificação correspondente.
+
+Estas definições descrevem intencionalmente apenas a informação manipulada pela
+metodologia e não a forma como essa informação é produzida. A construção da base
+de conhecimento é descrita na Secção~\ref{sec:construcao-bc}, ao passo que o
+processo de avaliação propriamente dito é apresentado na
+Secção~\ref{sec:avaliacao-config}. Esta separação constitui a decisão
+arquitectural central da metodologia proposta.
+
+Com base nestas definições, a metodologia proposta é concebida para satisfazer
+quatro requisitos fundamentais.
+
+\begin{description}
+\item[R1 --- Reprodutibilidade.] A função de avaliação deve comportar-se de forma
+determinística. Para uma configuração $K$, uma base de conhecimento $B$ e um
+perfil de ambiente $p$ fixos, avaliações repetidas devem produzir sempre
+resultados idênticos, independentemente do momento de execução, do ambiente de
+execução ou da disponibilidade de rede. Esta propriedade é essencial para a
+avaliação contínua, a análise de regressão e a verificação independente~\cite{ref49}.
+\item[R2 --- Avaliação funcional.] A metodologia deve identificar automaticamente
+as vulnerabilidades de configuração, atribuir a sua gravidade quantitativa
+através do \emph{Common Configuration Scoring System} (CCSS) e produzir uma
+avaliação completa do sistema analisado. Quando várias configurações inseguras
+aumentam em conjunto a exposição de segurança, o seu efeito combinado deve ser
+avaliado através da análise de cadeias de ataque. As directivas de configuração
+não representadas na base de conhecimento devem ser reportadas como lacunas de
+cobertura, sem afectar o restante da avaliação.
+\item[R3 --- Extensibilidade.] Suportar tecnologias adicionais deve exigir apenas
+a adição de novo conhecimento e de analisadores sintácticos de configuração
+específicos da tecnologia, sem modificar o motor de avaliação nem o modelo de
+dados. A metodologia deve, por isso, manter-se independente de referenciais, de
+sistemas operativos e de formatos de configuração específicos.
+\item[R4 --- Auditabilidade.] Cada resultado da avaliação deve ser totalmente
+rastreável até à evidência de que foi derivado. Cada achado deve preservar a sua
+regra de origem, a proveniência, as métricas CCSS, a informação explicativa e a
+correcção recomendada, de modo que cada pontuação possa ser verificada e
+justificada de forma independente.
+\end{description}
+
+Em conjunto, estes requisitos conduzem naturalmente a uma arquitectura de duas
+fases. A construção de conhecimento exige a interpretação semântica de
+documentação de segurança, a consulta de referências externas e, quando adequado,
+a assistência de modelos de linguagem. A avaliação de configurações, porém, exige
+comportamento determinístico. A metodologia proposta concilia estes objectivos
+separando a construção da base de conhecimento da avaliação em tempo de execução.
+Todo o processamento semântico é realizado uma única vez, durante a construção da
+base de conhecimento. Depois de validada, a base de conhecimento resultante é
+congelada e passa a ser a única fonte de informação usada na avaliação, o que
+garante que cada avaliação depende apenas das suas entradas declaradas e não de
+serviços externos nem de processos estocásticos.
+
+Estas garantias assentam em três pressupostos. Primeiro, os referenciais de
+segurança usados durante a construção da base de conhecimento são tratados como
+fontes autorizadas de orientação de segurança; consequentemente, quaisquer
+imprecisões desses referenciais propagam-se de forma determinística para a base
+de conhecimento resultante. Segundo, as saídas dos modelos de linguagem não são
+consideradas intrinsecamente fiáveis e são validadas antes de serem incorporadas
+na base de conhecimento, preservando-se a proveniência completa de cada regra
+extraída. Terceiro, assume-se que a configuração fornecida representa com rigor o
+sistema alvo, ao passo que a verificação da correspondência entre um sistema
+implantado e a sua configuração declarada está fora do âmbito desta metodologia.
+Por fim, as regras são identificadas de forma única pela combinação de tecnologia
+alvo, directiva de configuração e valor inseguro, assumindo-se uma única
+recomendação autorizada para cada directiva. A resolução de recomendações
+conflituantes entre famílias ou versões de referenciais fica para trabalho futuro.
+
+\section{Visão Geral do Método}
+\label{sec:visao-geral}
+
+A metodologia proposta adopta uma arquitectura de duas fases que separa a
+aquisição de conhecimento da avaliação de configurações, como ilustra a
+Figura~\ref{fig:duasfases}. Esta separação confina a interpretação semântica a uma
+fase \emph{offline}, garantindo que a avaliação em tempo de execução permanece
+determinística, reprodutível e independente de serviços externos.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_duasfases}}}
+\caption[A arquitectura de duas fases do CVM]{A arquitectura de duas fases do CVM.}
+\label{fig:duasfases}
+\end{figure}
+
+A construção da base de conhecimento transforma os referenciais de segurança e as
+referências de segurança complementares numa base de conhecimento validada.
+Durante esta fase, as recomendações dos referenciais são interpretadas, a
+informação estruturada é extraída e validada, são atribuídas as métricas CCSS e é
+incorporada informação complementar de ameaças, antes de a base de conhecimento
+resultante ser consolidada num artefacto congelado. Dado que esta fase é executada
+apenas quando a base de conhecimento é criada ou actualizada, pode empregar
+modelos de linguagem e outras técnicas de interpretação semântica, desde que todo
+o conhecimento gerado seja validado antes de passar a fazer parte da base de
+conhecimento imutável.
+
+A avaliação de configurações consome a base de conhecimento congelada, juntamente
+com uma configuração alvo e um perfil de ambiente. Identifica as regras
+aplicáveis, avalia as vulnerabilidades de configuração, calcula a sua gravidade
+contextual, analisa as cadeias de ataque e produz o relatório de avaliação final.
+Como toda a interpretação semântica já foi concluída durante a aquisição de
+conhecimento, esta fase assenta exclusivamente em cálculos determinísticos e não
+realiza inferência de modelos de linguagem nem consultas de rede externas.
+
+A metodologia produz duas saídas complementares. A pontuação global de gravidade
+da configuração resume a gravidade das fragilidades de configuração identificadas
+através de uma avaliação quantitativa baseada no CCSS. A análise de cadeias de
+ataque fornece evidência adicional, identificando combinações de fragilidades
+pontuadas individualmente que podem viabilizar cenários de ataque mais graves.
+Manter estas saídas separadas preserva a interpretação da pontuação global de
+gravidade, ao mesmo tempo que fornece informação contextual adicional para a
+análise de segurança. A Tabela~\ref{tab:requisitos} resume o modo como as decisões
+arquitecturais descritas ao longo da metodologia satisfazem os requisitos de
+concepção introduzidos na Secção~\ref{sec:requisitos}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{3.6cm}p{9.4cm}@{}}
+\toprule
+\textbf{Requisito} & \textbf{Decisões arquitecturais de suporte} \\
+\midrule
+R1 --- Reprodutibilidade & Arquitectura de duas fases; base de conhecimento
+congelada; avaliação determinística em tempo de execução. \\
+R2 --- Avaliação funcional & Pontuação quantitativa baseada no CCSS; análise de
+cadeias de ataque; relato de lacunas de cobertura. \\
+R3 --- Extensibilidade & Motor de avaliação independente da tecnologia; modelo
+de conhecimento uniforme; analisadores sintácticos específicos por tecnologia. \\
+R4 --- Auditabilidade & Proveniência das regras; vectores CCSS completos;
+manifesto de reprodutibilidade. \\
+\bottomrule
+\end{tabular}
+\caption{Requisitos e decisões arquitecturais.}
+\label{tab:requisitos}
+\end{table}
+
+\section{Construção da Base de Conhecimento}
+\label{sec:construcao-bc}
+
+Esta secção descreve a fase de construção da base de conhecimento introduzida na
+Secção~\ref{sec:visao-geral}. Executada uma vez por tecnologia alvo, transforma os
+referenciais de segurança e as referências de segurança complementares numa base
+de conhecimento estruturada e pontuada segundo o CCSS, através das etapas
+apresentadas na Figura~\ref{fig:pipeline-build}, da aquisição das fontes à
+consolidação da base de conhecimento. Os identificadores B1 a B6 são usados ao
+longo das subsecções seguintes para estabelecer uma correspondência directa entre
+cada etapa metodológica e a sua implementação, ao passo que a figura mostra
+também o serviço de interpretação em tempo de construção, a revisão por peritos e
+as fontes de segurança externas que apoiam o processo de construção.
+Independentemente de o conhecimento ser extraído automaticamente, curado
+manualmente ou promovido a partir de uma avaliação anterior, todas as regras
+resultantes convergem para a mesma representação interna antes de a base de
+conhecimento ser consolidada.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_pipeline_build}}}
+\caption[Pipeline de construção da base de conhecimento]{Pipeline de construção
+da base de conhecimento.}
+\label{fig:pipeline-build}
+\end{figure}
+
+\subsection{Aquisição de Fontes e Extracção Estrutural}
+\label{sub:aquisicao}
+
+A construção da base de conhecimento começa por identificar o formato de cada
+referencial de segurança e por seleccionar o caminho de ingestão correspondente.
+Este processo corresponde a B1 na Figura~\ref{fig:pipeline-build}. A etapa é
+puramente estrutural; não se tenta identificar directivas de configuração,
+interpretar recomendações nem inferir semântica de segurança. Cada fonte é, em vez
+disso, preparada para as etapas subsequentes, preservando toda a informação
+necessária à interpretação semântica posterior.
+
+A metodologia considera as duas famílias de referenciais introduzidas na
+Secção~\ref{sec:fund-referenciais}. Os CIS Benchmarks são distribuídos como
+documentos PDF destinados a leitores humanos e exigem extracção de texto e
+segmentação num corpus indexado que preserve o contexto em torno de cada
+recomendação. Em contraste, os STIG da DISA são distribuídos em formato XCCDF,
+cujo esquema XML expõe as regras individuais com os respectivos metadados,
+tornando a ingestão estrutural e não textual. Apesar destas diferenças, ambos os
+caminhos de ingestão convergem para uma representação intermédia comum antes de a
+extracção semântica começar. A partir daí, todas as etapas subsequentes operam
+independentemente do formato original do documento. Suportar formatos de
+referencial adicionais exige apenas a implementação de um novo adaptador de
+ingestão, o que satisfaz o requisito de extensibilidade (R3).
+
+Dentro desta representação intermédia, cada recomendação é decomposta nos seus
+componentes documentais sem interpretar o seu significado de segurança. Para os
+CIS Benchmarks, estes incluem o título da recomendação, a descrição, a
+justificação, o procedimento de auditoria, as orientações de correcção, o valor
+por omissão documentado, se existir, e o perfil aplicável. Para os STIG da DISA,
+os elementos correspondentes, como o identificador da regra, o título, o conteúdo
+da verificação, o texto de correcção, a categoria de gravidade e os metadados
+associados, já estão explicitamente delimitados pelo esquema.
+
+Nesta etapa ocorre também um reconhecimento limitado de padrões estruturais
+sempre que uma directiva de configuração é explicitamente identificada em
+elementos significativos, como o título da recomendação ou as orientações de
+correcção. Neste ponto, a metodologia regista apenas que a directiva foi
+identificada. Determinar se representa um valor inseguro, um valor recomendado ou
+uma regra de presença obrigatória fica diferido para a extracção semântica de
+informação (B2 na Figura~\ref{fig:pipeline-build}), descrita na
+Secção~\ref{sub:extraccao-semantica}.
+
+Para além dos referenciais de segurança, a construção da base de conhecimento
+prepara material de referência auxiliar usado durante a extracção semântica. Este
+inclui a documentação do produto que descreve as directivas de configuração da
+tecnologia alvo e a especificação NISTIR~7502 que define a semântica das métricas
+CCSS. Estas referências são indexadas e incorporadas no ambiente de construção,
+onde são consultadas apenas durante a construção da base de conhecimento e nunca
+durante a avaliação em tempo de execução, preservando o comportamento
+determinístico estabelecido na Secção~\ref{sec:visao-geral}.
+
+As fontes de informação de ameaças complementares, incluindo bases de dados de
+vulnerabilidades, catálogos de exploração e repositórios de técnicas de
+adversários, são adquiridas separadamente e incorporadas na etapa de integração de
+informação de ameaças (B5 na Figura~\ref{fig:pipeline-build}), descrita na
+Secção~\ref{sub:ameacas}.
+
+\subsection{Extracção Semântica de Informação}
+\label{sub:extraccao-semantica}
+
+A etapa de extracção estrutural produz uma representação comum de cada
+recomendação do referencial, preservando o seu contexto documental e a informação
+necessária à interpretação subsequente. A etapa de extracção semântica de
+informação (B2 na Figura~\ref{fig:pipeline-build}) usa essa representação para
+determinar o significado de segurança de cada recomendação. Em particular,
+identifica a directiva de configuração controlada, determina os valores inseguro e
+recomendado e estabelece se a recomendação define uma regra de valor ou uma regra
+de ausência, de acordo com a taxonomia introduzida na
+Secção~\ref{sec:fund-misconfig}. Estas transformações são necessárias porque a
+representação estrutural regista o que o referencial contém, mas não especifica
+como a recomendação deve ser representada como um controlo de configuração
+avaliável.
+
+A extracção segue uma estratégia híbrida que combina heurísticas determinísticas
+com inferência semântica, aplicadas estritamente por essa ordem de preferência. A
+primeira heurística identifica as recomendações que declaram explicitamente, num
+padrão reconhecível, tanto um valor inseguro como um valor recomendado para uma
+directiva de configuração, permitindo resolver esses casos de forma
+determinística. A segunda heurística identifica as regras de ausência, em que uma
+recomendação exige que uma directiva de configuração esteja presente ou instrui a
+desactivar uma funcionalidade activada por omissão. Apenas as recomendações que
+não podem ser resolvidas por estas heurísticas são submetidas ao modelo de
+linguagem.
+
+Para as recomendações por resolver, o modelo de linguagem recebe a recomendação
+juntamente com a informação contextual preparada durante a aquisição das fontes,
+incluindo o texto envolvente do referencial, a documentação do produto
+correspondente e a especificação NISTIR~7502 que define a semântica das métricas
+CCSS. Produz uma representação estruturada que compreende a directiva de
+configuração, o valor inseguro, o valor recomendado e o tipo de regra.
+
+As heurísticas destinam-se a resolver de forma determinística os casos directos
+antes de ser necessária a interpretação semântica. As recomendações que não podem
+ser resolvidas por estes padrões estruturais são delegadas no modelo de
+linguagem, o que reflecte o facto de os referenciais de segurança serem escritos
+sobretudo para leitores humanos e não para processamento automático. A
+contribuição relativa de cada mecanismo de extracção é avaliada
+experimentalmente no Capítulo~\ref{cap:avaliacao}. Esta observação tem uma
+consequência arquitectural importante. Dado que a interpretação semântica é
+indispensável à construção automatizada de conhecimento, a questão de concepção
+relevante não é se os modelos de linguagem devem ser empregues, mas onde se lhes
+deve permitir operar. A metodologia proposta confina, por isso, a sua utilização à
+fase de construção da base de conhecimento, onde qualquer variabilidade é
+eliminada antes de a base de conhecimento ser congelada, e exclui-os totalmente da
+avaliação de configurações. Consequentemente, o não-determinismo associado à
+interpretação semântica não se pode propagar para a fase de avaliação,
+preservando a garantia de reprodutibilidade estabelecida na
+Secção~\ref{sec:visao-geral} (R1).
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{0.68\textwidth}{!}{\input{Figures/Cap4/fig_extraccao}}}
+\caption[Fluxo híbrido de extracção semântica]{Fluxo híbrido de extracção
+semântica.}
+\label{fig:extraccao-hibrida}
+\end{figure}
+
+\subsection{Validação e Estimação de Confiança}
+\label{sub:validacao}
+
+A etapa de validação e estimação de confiança (B3 na
+Figura~\ref{fig:pipeline-build}) recebe os registos candidatos produzidos pela
+extracção semântica de informação e determina se podem ser incorporados na base de
+conhecimento. A extracção semântica produz registos candidatos e não regras da
+base de conhecimento. Antes de um candidato passar a fazer parte da base de
+conhecimento, passa por uma etapa de validação que assegura que a informação
+extraída está conforme com a representação comum introduzida anteriormente. Esta
+barreira de validação permite a interpretação semântica não determinística
+durante a construção da base de conhecimento, assegurando ao mesmo tempo que
+apenas conhecimento validado é incorporado na base de conhecimento congelada usada
+na avaliação.
+
+A validação é intencionalmente estrutural e não semântica. Cada registo candidato
+é verificado quanto à completude, à consistência interna e à conformidade com a
+taxonomia de regras predefinida. O objectivo não é determinar se a interpretação
+extraída está correcta, mas verificar que constitui uma entrada da base de
+conhecimento válida e rastreável. Os registos candidatos que não possam ser
+validados podem ser reprocessados durante a construção ou mantidos com um nível de
+confiança apropriado, preservando evidência explícita da incerteza por resolver.
+
+Cada regra validada transporta um valor de confiança que reflecte o suporte por
+detrás da sua extracção e da sua proveniência e não a correcção da sua
+interpretação. Interpretações independentes podem concordar no mesmo erro, pelo
+que a confiança exprime o grau de concordância subjacente a uma regra extraída e
+não a sua exactidão semântica. A confiança apoia a auditabilidade e a revisão
+posterior, mas permanece independente da pontuação CCSS e nunca influencia a
+avaliação quantitativa das vulnerabilidades de configuração. Quando é necessária
+garantia adicional, a metodologia pode, opcionalmente, reforçar a confiança
+através do procedimento de auto-consistência introduzido na
+Secção~\ref{sub:fund-fiabilidade}.
+
+\subsection{Atribuição das Métricas CCSS}
+\label{sub:atribuicao}
+
+A etapa de atribuição das métricas CCSS (B4 na Figura~\ref{fig:pipeline-build})
+recebe as regras validadas e enriquece-as com as métricas necessárias para
+quantificar a gravidade das fragilidades de configuração correspondentes. A
+validação estabelece apenas que uma regra é internamente consistente e
+rastreável. A atribuição de métricas volta-se, portanto, para a gravidade da
+fragilidade que a regra descreve, associando-lhe o vector base definido na
+Secção~\ref{sub:fund-metricas}. As seis submétricas --- \emph{Access Vector},
+\emph{Access Complexity}, \emph{Authentication}, \emph{Confidentiality},
+\emph{Integrity} e \emph{Availability} --- são atribuídas independentemente umas
+das outras e não como um único juízo de gravidade. A separação é uma escolha
+arquitectural deliberada: impede que a atribuição degenere num palpite de
+gravidade não estruturado, exige que cada dimensão do modelo CCSS seja justificada
+no seu próprio vocabulário e, por isso, validada nele, e deixa todo o cálculo de
+pontuação subsequente como aritmética determinística. Os valores são derivados da
+mesma informação disponível durante a extracção semântica: o texto da própria
+recomendação e o contexto recuperado preparado na Secção~\ref{sub:aquisicao},
+incluindo as definições relevantes do NISTIR~7502.
+
+Duas das seis recebem tratamento diferente. A Confidencialidade, a Integridade, a
+Disponibilidade e a Complexidade de Acesso são intrínsecas à fragilidade,
+permanecem fixas depois de atribuídas e são armazenadas na regra. O \emph{Access
+Vector} e a \emph{Authentication} dependem das condições em que o sistema é
+implantado e não apenas da recomendação, pelo que fixá-los irrevogavelmente no
+momento da construção embutiria um pressuposto de ambiente em conhecimento que é,
+de outro modo, intrínseco; a metodologia regista, por isso, os valores derivados
+do referencial para ambos e resolve-os face ao perfil de ambiente declarado
+durante a avaliação, como descrito na Secção~\ref{sub:contextual}. O vector
+devolvido é submetido à validação da Secção~\ref{sub:validacao}: cada submétrica é
+verificada face ao vocabulário fechado da Tabela~\ref{tab:ap-coef-base} (Apêndice~\ref{ap:coeficientes}),
+os valores malformados são repetidos dentro de um orçamento limitado e, em último
+recurso, aplica-se um valor por omissão conservador, com a confiança registada em
+conformidade. Juntamente com o vector, a metodologia regista uma descrição
+legível por humanos da fragilidade e as orientações de correcção derivadas do
+referencial, que acompanham a regra ao longo da avaliação e apoiam o R4.
+
+Quando a informação necessária é intrínseca à fragilidade de configuração, os
+componentes CCSS correspondentes são calculados durante a construção do
+conhecimento e armazenados na representação da regra. Este pré-cálculo garante que
+a fase de avaliação envolve apenas aritmética determinística sobre conhecimento
+estabelecido, dependendo do perfil de ambiente declarado apenas a resolução
+contextual do \emph{Access Vector} e da \emph{Authentication}.
+
+\subsection{Integração de Informação de Ameaças}
+\label{sub:ameacas}
+
+A etapa de integração de informação de ameaças (B5 na
+Figura~\ref{fig:pipeline-build}) enriquece a base de conhecimento com evidência
+específica da versão e relacionada com a configuração, que pode influenciar a
+componente temporal da pontuação CCSS. Uma fragilidade de configuração não se
+torna intrinsecamente mais grave por afectar uma versão vulnerável de um serviço;
+a evidência de exploração conhecida aumenta a probabilidade de a fragilidade poder
+ser abusada com sucesso. A versão do serviço é, por isso, correlacionada com os
+dados de CVE da \emph{National Vulnerability Database} através do nome CPE do
+produto, e cada CVE aplicável é verificado face ao catálogo \emph{Known Exploited
+Vulnerabilities} da CISA: um CVE aplicável eleva o nível geral de exploração e a
+exploração confirmada \emph{in the wild} fixa-o no máximo. A integração amplifica
+e não substitui --- a pontuação base continua a ser o juízo do CCSS sobre a
+própria configuração, e a evidência de ameaças modula apenas o coeficiente
+temporal de exploração, dentro dos limites 0,60--1,20 que a norma define
+(Secção~\ref{sub:fund-calculo}). Tal como o resto da fase, é pré-calculada: os
+dados de vulnerabilidades são recuperados e armazenados por versão de serviço
+durante a construção, pelo que a avaliação os lê da base de conhecimento
+congelada e não da rede. A decisão sobre qual a linha de versão que se aplica a um
+dado sistema é tomada mais tarde, durante a caracterização do sistema da
+Secção~\ref{sub:caracterizacao}.
+
+A correlação com CVE divulgados é, contudo, estruturalmente cega a uma parte
+substancial daquilo de que esta dissertação trata: uma má configuração não é um
+defeito de código, pelo que a maioria dos incidentes motivados por más
+configurações não corresponde a nenhum CVE, e o enriquecimento baseado apenas na
+versão recai num valor por omissão pouco informativo. A metodologia reduz esta
+lacuna com um segundo sinal, deliberadamente mais fraco, para o caso sem CVE: um
+mapeamento curado de uma fragilidade de configuração para uma técnica documentada
+do MITRE ATT\&CK, a mesma taxonomia em que se baseia a análise de cadeias de
+ataque da Secção~\ref{sub:cadeias}. A directiva \texttt{ServerTokens Full}, por
+exemplo, mapeia para a T1592.002, \emph{Gather Victim Host Information: Software},
+uma vez que um cabeçalho de versão verboso é exactamente a informação de
+\emph{fingerprinting} que essa técnica descreve. Uma correspondência com uma
+técnica entra na pontuação pela mesma via que uma correspondência com um CVE, mas
+eleva o nível de exploração apenas para médio: uma técnica documentada estabelece
+que a categoria de ataque é bem compreendida, não que existe exploração funcional
+dirigida a esta configuração específica. A Tabela~\ref{tab:sinais-ameacas} resume
+os sinais por ordem decrescente de força da evidência.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{5.6cm}p{2.4cm}p{4cm}@{}}
+\toprule
+\textbf{Sinal observado} & \textbf{Força da evidência} & \textbf{Efeito no GEL} \\
+\midrule
+CVE aplicável no catálogo KEV da CISA & Alta & Máximo \\
+CVE aplicável, sem exploração confirmada & Moderada & Elevado \\
+Correspondência com uma técnica curada do MITRE ATT\&CK & Média & Elevado para médio \\
+Nenhum sinal & Nula & Valor por omissão pouco informativo \\
+\bottomrule
+\end{tabular}
+\caption{Sinais de informação de ameaças e o seu efeito no nível geral de exploração.}
+\label{tab:sinais-ameacas}
+\end{table}
+
+\subsection{Consolidação da Base de Conhecimento}
+\label{sub:consolidacao}
+
+A etapa de consolidação da base de conhecimento (B6 na
+Figura~\ref{fig:pipeline-build}) reúne o conhecimento validado e enriquecido
+produzido pelas etapas anteriores na base de conhecimento persistente usada
+durante a avaliação. A etapa final da fase de construção reúne todas as regras
+validadas, juntamente com o seu enriquecimento com informação de ameaças, as
+definições de cadeias de ataque, a informação de proveniência e os metadados de
+construção, numa única base de conhecimento persistente. Em vez de acumular
+adições sucessivas, cada execução substitui a versão anterior, produzindo um
+artefacto completo e internamente consistente. Cada construção da base de
+conhecimento é identificada por um resumo criptográfico, o que torna qualquer
+modificação imediatamente observável e verificável de forma independente.
+
+Nesta etapa, as três proveniências de conhecimento suportadas pela metodologia
+convergem para uma representação interna comum. As regras \emph{extraídas} têm
+origem no \emph{pipeline} de extracção semântica descrito nas
+Secções~\ref{sub:extraccao-semantica} a~\ref{sub:ameacas}, que combina heurísticas
+determinísticas com interpretação por modelo de linguagem quando necessário,
+seguidas de validação e atribuição de métricas CCSS. As regras \emph{curadas} são
+redigidas ou revistas directamente por peritos de segurança e incorporadas sem
+intervenção de modelos de linguagem, uma abordagem adequada a conjuntos de regras
+compactos ou estáveis. As regras \emph{promovidas} têm origem em directivas de
+configuração anteriormente desconhecidas, identificadas durante a avaliação, e só
+se tornam conhecimento permanente após revisão humana explícita. Embora a
+proveniência seja permanentemente preservada para fins de auditabilidade, não
+confere qualquer privilégio semântico ou computacional. Independentemente da
+origem, cada regra é representada de forma idêntica e segue o mesmo processo de
+avaliação determinístico, o que garante que a reprodutibilidade, a
+extensibilidade e a auditabilidade permanecem independentes da forma como o
+conhecimento foi adquirido.
+
+Concluída a consolidação, a base de conhecimento é congelada e torna-se o único
+artefacto transferido da fase de construção para a fase de avaliação. Nenhum
+resultado intermédio de extracção, saída de modelo de linguagem ou fonte de
+informação externa atravessa esta fronteira. Do ponto de vista da avaliação em
+tempo de execução, a base de conhecimento é imutável: cada avaliação opera
+exactamente sobre o mesmo conhecimento validado, identificado pelo seu resumo
+criptográfico. Consequentemente, as garantias de reprodutibilidade estabelecidas
+na Secção~\ref{sec:requisitos} assentam na transição de artefactos de construção
+mutáveis para uma única base de conhecimento imutável que encapsula toda a
+interpretação semântica efectuada durante a aquisição de conhecimento.
+
+\section{Avaliação de Configurações}
+\label{sec:avaliacao-config}
+
+Concluída a construção da base de conhecimento, a avaliação de configurações
+aplica a base de conhecimento congelada à configuração alvo e ao perfil de
+ambiente declarado através das etapas apresentadas na
+Figura~\ref{fig:pipeline-assessment}, da caracterização do sistema às saídas da
+avaliação. Os identificadores A1 a A6 são usados ao longo das subsecções
+seguintes para estabelecer uma correspondência directa entre as etapas
+metodológicas e a sua implementação. A figura distingue ainda o caminho de
+avaliação determinístico do tratamento assistido, opcional, das lacunas de
+cobertura, que pode usar conhecimento externo mas não contribui para a pontuação
+da avaliação.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_pipeline_assessment}}}
+\caption[Pipeline de avaliação de configurações]{Pipeline de avaliação de
+configurações.}
+\label{fig:pipeline-assessment}
+\end{figure}
+
+\subsection{Caracterização do Sistema}
+\label{sub:caracterizacao}
+
+A caracterização do sistema (A1 na Figura~\ref{fig:pipeline-assessment})
+estabelece o contexto em que a avaliação irá operar antes de qualquer regra de
+configuração ser avaliada. Consiste em três elementos: a tecnologia alvo, a versão
+do serviço e o perfil de ambiente declarado. Os dois primeiros são derivados de
+evidência local, ao passo que o terceiro é fornecido explicitamente pelo operador.
+
+A tecnologia alvo determina que subconjunto da base de conhecimento congelada se
+aplica à avaliação. É identificada a partir das propriedades do artefacto de
+entrada, como um ficheiro de configuração do Apache, um manifesto Kubernetes ou um
+Dockerfile. Como aplicar um conjunto de regras incorrecto invalidaria a avaliação,
+a detecção da tecnologia é deliberadamente conservadora: os artefactos que não
+possam ser associados a um alvo suportado são reportados como não suportados e
+não avaliados face a uma alternativa plausível.
+
+A versão do serviço detectada selecciona o registo de informação de ameaças
+correspondente armazenado na base de conhecimento, determinando o \emph{General
+Exploit Level} usado na pontuação temporal. A detecção da versão segue uma
+precedência de evidência local: a \emph{tag} da imagem do contentor, o binário do
+serviço e, por último, o texto da configuração. Quando não é possível determinar
+nenhuma versão, a avaliação prossegue usando apenas a pontuação CCSS base, omite o
+ajuste temporal e reporta explicitamente esta limitação.
+
+O perfil de ambiente, denotado por $p$, capta características de implantação que
+não podem ser inferidas da própria configuração. O seu objectivo é apenas
+resolver as métricas CCSS dependentes do contexto introduzidas na
+Secção~\ref{sub:atribuicao}, a saber, o \emph{Access Vector} e a
+\emph{Authentication}. O perfil seleccionado afecta apenas as entradas do modelo de
+pontuação, nunca a lógica da avaliação nem o conjunto de achados identificados, e é
+registado no relatório de avaliação final. Isto proporciona uma pontuação sensível
+ao contexto preservando o comportamento determinístico exigido pelo Requisito R1.
+Os perfis de ambiente suportados estão resumidos na Tabela~\ref{tab:perfis}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+\textbf{Perfil} & \textbf{Pressuposto de exposição} \\
+\midrule
+Produção & O serviço é acessível a partir de redes não confiáveis. \\
+Interno & O serviço é acessível apenas a partir da rede da organização. \\
+Desenvolvimento & O serviço não está exposto para além da máquina do programador. \\
+\bottomrule
+\end{tabular}
+\caption{Perfis de ambiente.}
+\label{tab:perfis}
+\end{table}
+
+\subsection{Análise da Configuração}
+\label{sub:analise}
+
+A análise da configuração (A2 na Figura~\ref{fig:pipeline-assessment}) converte a
+entrada adquirida na representação de configuração comum e determina quais as
+regras da base de conhecimento que se lhe aplicam. O processo analisa
+sintacticamente o artefacto de entrada para a representação uniforme introduzida
+anteriormente e compara-o com a base de conhecimento congelada. Isto estabelece
+três formas de correspondência entre a configuração analisada e as regras
+armazenadas: correspondência de valor, correspondência de ausência e detecção de
+lacunas de cobertura.
+
+A correspondência de valor compara directivas por igualdade exacta de tecnologia
+alvo, nome da directiva e valor de configuração. Antes da comparação, os valores
+são normalizados para ter em conta diferenças de representação, como a
+capitalização ou formas booleanas equivalentes (por exemplo, \texttt{OFF},
+\texttt{off} e \texttt{Off}). A correspondência aproximada ou baseada em
+similaridade é deliberadamente evitada, porque depende de limiares ajustáveis e
+pode produzir resultados que não se justificam de forma determinística, em
+conflito com o requisito de auditabilidade (R4). Consequentemente, quaisquer
+erros de mapeamento introduzidos durante a construção da base de conhecimento
+podem resultar em detecções omitidas na avaliação.
+
+A correspondência de ausência aplica-se às recomendações que exigem a presença de
+uma directiva de configuração. Em vez de avaliar um valor configurado, determina
+se a directiva está totalmente em falta. Isto dá suporte explícito às regras de
+ausência, uma categoria que o Capítulo~\ref{cap:estadoarte} identificou como
+largamente por suportar pelas ferramentas de avaliação de configurações
+existentes.
+
+A detecção de lacunas de cobertura identifica as directivas para as quais não
+existe nenhuma regra correspondente na base de conhecimento. Em vez de tratar
+essas directivas como conformes, a metodologia reporta-as explicitamente como
+lacunas de cobertura, tornando visíveis ao operador as limitações da base de
+conhecimento. Isto permite à metodologia manter-se eficaz à medida que o
+\emph{software} evolui, destacando as directivas introduzidas por versões mais
+recentes dos serviços ou por opções de configuração recentemente disponíveis até
+que o conhecimento de segurança adequado seja incorporado na base de
+conhecimento. As lacunas de cobertura são então tratadas através de três camadas
+sucessivas, ilustradas na Figura~\ref{fig:camadas}.
+
+Os candidatos produzidos pela camada de avaliação assistida podem entrar
+posteriormente no fluxo de promoção de regras. No entanto, a promoção faz parte da
+construção de conhecimento e nunca modifica a base de conhecimento congelada
+usada pela avaliação em curso.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{0.95\textwidth}{!}{\input{Figures/Cap4/fig_camadas}}}
+\caption[As três camadas para o tratamento de directivas desconhecidas]{As três
+camadas para o tratamento de directivas desconhecidas.}
+\label{fig:camadas}
+\end{figure}
+
+\subsection{Avaliação Contextual da Gravidade}
+\label{sub:contextual}
+
+A avaliação contextual da gravidade (A3 na Figura~\ref{fig:pipeline-assessment})
+completa o vector CCSS de cada achado identificado, resolvendo as métricas que
+dependem do contexto de implantação. Quatro das seis submétricas base do CCSS são
+obtidas directamente da regra, tendo sido pré-calculadas durante a construção do
+conhecimento. As duas restantes, o \emph{Access Vector} e a \emph{Authentication},
+são resolvidas durante a avaliação porque dependem do contexto de implantação e
+não da própria fragilidade de configuração, como discutido anteriormente. Isto
+completa o vector base do CCSS antes do cálculo da pontuação.
+
+A resolução baseia-se em evidência observável e segue semântica de pior caso. O
+\emph{Access Vector} é determinado a partir da exposição do serviço descrita pela
+configuração e refinado, quando apropriado, pelo perfil de ambiente declarado. Os
+serviços ligados a interfaces diferentes da interface de \emph{loopback} são
+considerados acessíveis pela rede, ao passo que os serviços apenas em
+\emph{loopback} são tratados como localmente acessíveis. A \emph{Authentication}
+é resolvida de acordo com o contexto de implantação declarado, distinguindo os
+serviços que exigem autenticação prévia dos que se presume serem directamente
+alcançáveis. Para os artefactos de infra-estrutura como código, em que a
+implantação em execução não pode ser observada directamente, a metodologia adopta
+o pressuposto conservador de acessibilidade pela rede sem autenticação prévia, a
+menos que o perfil de ambiente declarado forneça evidência mais forte.
+
+Uma vez resolvidos os valores contextuais, o vector base completo do CCSS fica
+disponível e as pontuações base e temporal são calculadas com as fórmulas
+apresentadas no Capítulo~\ref{cap:fundamentos}. A gravidade resultante reflecte,
+assim, tanto as características intrínsecas da fragilidade de configuração como o
+contexto em que está implantada, o que distingue a metodologia dos verificadores
+de conformidade convencionais, preservando o comportamento determinístico exigido
+pelo Requisito R1.
+
+\subsection{Agregação pelo Pior Caso}
+\label{sub:agregacao}
+
+A agregação pelo pior caso (A4 na Figura~\ref{fig:pipeline-assessment}) combina os
+achados individuais numa pontuação global de gravidade da configuração. Depois de a
+cada achado ter sido atribuída a sua gravidade temporal, a questão que resta é
+como combinar essas gravidades individuais num único resultado de avaliação. A
+pontuação global de gravidade define-se como o máximo das pontuações temporais
+individuais, e não como a sua soma ou média. Uma configuração é tão insegura
+quanto a sua fragilidade mais grave: a média permitiria que numerosos achados de
+baixa gravidade mascarassem uma vulnerabilidade crítica, ao passo que a soma
+inflacionaria o resultado para além da escala em que as pontuações CCSS
+individuais são definidas. A agregação pelo máximo é também estável à medida que a
+base de conhecimento evolui, uma vez que a adição de novas regras de baixa
+gravidade não altera a avaliação de uma configuração cujo achado mais grave se
+mantém inalterado. Esta propriedade apoia a comparabilidade a longo prazo dos
+resultados de avaliação entre versões sucessivas da base de conhecimento.
+
+A agregação pelo máximo proporciona uma segunda propriedade igualmente
+importante: a atribuibilidade. Cada pontuação global corresponde directamente a um
+único achado, que por sua vez corresponde a uma directiva de configuração
+específica numa localização específica, juntamente com a respectiva correcção
+recomendada. Um operador que investigue por que razão um sistema recebeu uma dada
+pontuação é, portanto, encaminhado para uma alteração de configuração concreta e
+não para uma combinação ponderada de vários achados.
+
+Esta propriedade determina também o modo como a análise de cadeias de ataque é
+incorporada na metodologia. Como uma cadeia de ataque combina vários achados, a
+sua gravidade não pode ser atribuída a uma única directiva de configuração. Os
+resultados das cadeias de ataque são, por isso, reportados como evidência
+complementar juntamente com a pontuação global de gravidade e não incorporados
+nela. A própria análise de cadeias de ataque é descrita na
+Secção~\ref{sub:cadeias}.
+
+\subsection{Análise de Cadeias de Ataque}
+\label{sub:cadeias}
+
+A análise de cadeias de ataque (A5 na Figura~\ref{fig:pipeline-assessment})
+avalia as interacções entre as fragilidades de configuração identificadas durante
+a avaliação. O CCSS avalia as fragilidades de configuração de forma independente
+e, como discutido no Capítulo~\ref{cap:fundamentos}, não consegue exprimir as
+interacções entre elas. Isto é adequado para quantificar a gravidade intrínseca de
+fragilidades individuais, mas não capta as situações em que várias fragilidades
+pontuadas de forma independente se combinam para criar uma oportunidade de ataque
+que nenhuma delas viabilizaria isoladamente. Tais interacções estão bem
+documentadas na investigação em segurança, incluindo as árvores de ataque, os
+grafos de ataque e a \emph{framework} MITRE ATT\&CK~\cite{ref50}.
+
+A metodologia complementa, por isso, a avaliação CCSS com uma análise leve de
+cadeias de ataque, ajustada à informação disponível nos artefactos de
+configuração. Em vez de tentar reconstruir grafos de ataque completos, que exigem
+topologia de rede, relações de confiança e informação de execução, raciocina
+apenas sobre combinações documentadas de directivas de configuração cuja presença
+simultânea aumenta as capacidades de um atacante.
+
+As cadeias de ataque são representadas explicitamente na base de conhecimento e
+não derivadas dos ficheiros de configuração durante a avaliação. Cada cadeia
+especifica as directivas de configuração constituintes, o cenário de ataque
+viabilizado pela sua interacção, um factor de amplificação $\phi$ e uma
+justificação textual. Durante a construção da base de conhecimento, as cadeias
+podem ser introduzidas por curadoria ou por geração assistida seguida de revisão;
+uma vez consolidadas, porém, tornam-se artefactos imutáveis da base de
+conhecimento e são avaliadas de forma determinística em cada avaliação.
+
+Uma cadeia só é accionada quando todas as directivas constituintes estão
+presentes na configuração avaliada e pelo menos um dos constituintes corresponde a
+um achado confirmado. Os achados constituintes mantêm as suas pontuações CCSS
+originais; a cadeia representa apenas a capacidade de ataque adicional que emerge
+da sua interacção. Isto é modelado amplificando a pontuação temporal do
+constituinte mais grave:
+\begin{equation}
+\mathit{Chain} = \min\Bigl(10{,}0,\ \max_{d \in \mathit{chain}}(\mathit{Temporal}_d) \times \phi\Bigr)
+\end{equation}
+A multiplicação reflecte que a interacção aumenta a eficácia da exploração de uma
+fragilidade existente sem alterar a sua gravidade intrínseca. O factor de
+amplificação $\phi$ é um parâmetro calibrado por peritos, restringido ao
+intervalo definido adiante, o que garante que as cadeias de ataque permanecem uma
+amplificação das fragilidades existentes e não uma fonte independente de
+gravidade. A Figura~\ref{fig:cadeias} ilustra o mecanismo de pontuação.
+
+Por fim, as pontuações das cadeias de ataque são reportadas separadamente da
+gravidade global da configuração. A avaliação global agrega apenas os achados
+individuais, porque só estes permanecem directamente atribuíveis a directivas de
+configuração específicas. A análise de cadeias de ataque complementa, portanto, e
+não substitui, a avaliação CCSS convencional, destacando oportunidades de ataque
+adicionais que resultam da interacção entre fragilidades de configuração.
+
+A Figura~\ref{fig:cadeias} ilustra o mecanismo com o exemplo do \emph{pod}
+privilegiado. A configuração avaliada contém dois achados confirmados,
+\texttt{privileged=true} (pontuação temporal 7,7) e \texttt{hostNetwork=true}
+(pontuação temporal 6,4), ao passo que \texttt{readOnlyRootFilesystem=true} é
+conforme e, por isso, não contribui com nenhum achado. Como ambos os constituintes
+da cadeia estão presentes e pelo menos um está mal configurado, a cadeia é
+accionada. A pontuação amplificada obtém-se multiplicando o constituinte mais
+grave, 7,7, pelo factor de amplificação da cadeia, com o resultado limitado a
+10,0. É importante notar que os achados originais permanecem inalterados; a cadeia
+introduz uma interpretação adicional da sua interacção e não modifica as
+gravidades individuais. Embora o exemplo introdutório tenha ilustrado a interacção
+através de directivas do Apache, a Figura~\ref{fig:cadeias} usa um exemplo de
+Kubernetes porque proporciona uma ilustração numérica mais clara do mecanismo de
+pontuação.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{0.95\textwidth}{!}{\input{Figures/Cap4/fig_cadeias}}}
+\caption[Accionamento e pontuação de uma cadeia de ataque]{Accionamento e
+pontuação de uma cadeia de ataque.}
+\label{fig:cadeias}
+\end{figure}
+
+A escolha do factor de amplificação exige um juízo metodológico explícito. O CCSS
+não fornece qualquer mecanismo para raciocinar sobre as interacções entre
+fragilidades de configuração e, por isso, não define nenhuma amplificação
+correspondente. A metodologia introduz, consequentemente, $\phi$ como um parâmetro
+de calibração explícito que quantifica a capacidade de ataque adicional conferida
+por uma interacção confirmada, e não a gravidade intrínseca das fragilidades
+constituintes. Os valores são restringidos ao intervalo ($1{,}2 \leq \phi \leq
+1{,}8$), seleccionado para equilibrar dois objectivos metodológicos concorrentes e
+não para estimar uma propriedade estatística dos ataques. O limite inferior
+garante que cada interacção confirmada produz um aumento mensurável face ao
+constituinte mais grave, reflectindo o pressuposto metodológico de que combinar
+fragilidades exploráveis alarga sempre a capacidade do atacante para além da
+conferida por qualquer das fragilidades isoladamente. O limite superior garante
+que a interacção permanece uma amplificação de uma fragilidade existente e não
+se torna o contribuinte dominante da avaliação, preservando assim a
+interpretabilidade da pontuação CCSS subjacente e evitando a saturação
+sistemática da escala de gravidade. Dentro deste intervalo, cada cadeia recebe um
+valor heurístico, calibrado por peritos, que reflecte a força esperada da
+interacção que representa. O factor exprime, portanto, a força da interacção
+entre as fragilidades constituintes e não a gravidade das próprias fragilidades.
+Cada valor atribuído é acompanhado de uma justificação textual armazenada na base
+de conhecimento, o que torna a calibração totalmente transparente e auditável.
+
+A metodologia é explícita quanto ao estatuto desta calibração. O intervalo não é
+derivado do NISTIR~7502 nem ajustado a dados de incidentes; constitui uma
+heurística pericial cuja validação empírica permanece como trabalho futuro, como
+discutido no Capítulo~\ref{cap:conclusao}. As garantias fornecidas pela
+metodologia são, consequentemente, estruturais e não estatísticas: as cadeias
+nunca são accionadas sem co-ocorrência verificada, nunca alteram os achados CCSS
+constituintes de que se originam, nunca saem da escala de gravidade da norma e
+expõem sempre a justificação que sustenta o seu factor de amplificação. Um
+operador que discorde da calibração de uma cadeia pode inspeccionar a sua
+justificação ou desconsiderar por completo a análise de cadeias de ataque,
+preservando a avaliação CCSS controlo a controlo completa.
+
+Por fim, as pontuações das cadeias de ataque são deliberadamente excluídas da
+pontuação global de gravidade da configuração definida na
+Secção~\ref{sub:agregacao}. Essa pontuação agrega apenas os achados individuais
+porque só estes permanecem directamente atribuíveis a directivas de configuração
+específicas. Incorporar as pontuações das cadeias na agregação global permitiria
+que os efeitos de interacção dominassem a avaliação, acabando por saturar a escala
+de gravidade à medida que várias cadeias se acumulassem, ao mesmo tempo que
+obscureceria qual a directiva de configuração que deve ser corrigida. A
+implementação de referência avaliou inicialmente essa abordagem e observou
+exactamente este comportamento durante a avaliação experimental; o
+Capítulo~\ref{cap:implementacao} reporta a decisão resultante de tratar as
+cadeias de ataque como evidência complementar. A avaliação produz, assim, duas
+saídas independentes: a pontuação global de gravidade da configuração, que exprime
+a gravidade das fragilidades de configuração individuais, e o conjunto de cadeias
+de ataque accionadas, que exprimem a capacidade de ataque adicional criada pela
+sua interacção. Em conjunto, proporcionam uma caracterização mais rica do risco de
+configuração, preservando a interpretabilidade e a auditabilidade da avaliação
+CCSS primária.
+
+\subsection{Saídas da Avaliação}
+\label{sub:saidas}
+
+A avaliação produz quatro saídas analíticas: a pontuação global de gravidade da
+configuração $S$, o conjunto de achados de configuração $F$, as cadeias de ataque
+accionadas e o conjunto de lacunas de cobertura $U$. Cada achado inclui a
+directiva afectada, o seu valor observado e localização, o vector CCSS completo,
+as pontuações resultantes, a narrativa explicativa, a correcção recomendada, a
+confiança atribuída durante a construção do conhecimento e a proveniência da
+entrada da base de conhecimento de origem. As cadeias de ataque accionadas
+reportam as suas directivas constituintes, o factor de amplificação, a
+justificação e a pontuação resultante, ao passo que as lacunas de cobertura
+enumeram todas as directivas de configuração para as quais não existe entrada
+correspondente na base de conhecimento.
+
+Estas saídas são acompanhadas de um manifesto de reprodutibilidade que regista a
+versão da implementação, o resumo SHA-256 da base de conhecimento congelada, o
+número de regras activas, o perfil de ambiente declarado e a data e hora da
+avaliação. Em conjunto com a proveniência preservada para cada achado, torna a
+avaliação reprodutível e auditável de forma independente: entradas idênticas e
+manifestos idênticos produzem necessariamente saídas idênticas, ao passo que
+quaisquer diferenças podem ser rastreadas até alterações na configuração, na base
+de conhecimento ou na implementação.
+
+Como todo o processamento computacionalmente dispendioso se confina à construção
+do conhecimento, a avaliação realiza apenas operações determinísticas sobre a
+base de conhecimento congelada. A sua execução é, por isso, linear no número de
+directivas de configuração, o que torna a metodologia adequada à avaliação de
+configurações contínua e em larga escala.

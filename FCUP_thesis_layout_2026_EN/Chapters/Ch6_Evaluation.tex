@@ -1,0 +1,645 @@
+% Chapter 6 --- Evaluation
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Evaluation}
+\label{cap:avaliacao}
+
+This chapter presents the experimental evaluation of the proposed
+Configuration Vulnerability Meter approach through its implementation in
+CASPAR, the purpose of this chapter is to determine whether the proposed
+approach satisfies the objectives and design requirements established
+throughout this dissertation. The evaluation examines the main properties
+expected from the proposed methodology, including the fidelity of the assigned
+CCSS scores, the effectiveness of the assessment process, the reproducibility
+of both knowledge-base construction and runtime assessment, and the practical
+benefits of the approach when compared with established
+configuration-assessment tools. Each section describes the experimental
+methodology, presents the obtained results, and discusses the extent to which
+the evidence supports the corresponding objective. The chapter concludes with
+a discussion of the main threats to validity.
+
+\section{Evaluation design}
+\label{sec:c6-evaluation-design}
+
+The objective of this chapter is to evaluate the proposed Configuration
+Vulnerability Meter through its reference implementation, CASPAR. Since the
+contribution of this work is not a new detection engine but a methodology for
+quantitative configuration vulnerability assessment, the evaluation focuses on
+the properties that such a methodology is expected to satisfy rather than on
+individual implementation components.
+
+Four complementary aspects are therefore evaluated. The first examines whether
+the scoring process produces severity assessments consistent with
+authoritative security references. The second evaluates the ability of the
+assessment process to detect the configuration weaknesses represented in the
+knowledge base while avoiding false positives. The third evaluates
+reproducibility, considering both the deterministic behaviour of the
+assessment stage and the stability of the knowledge-base construction process.
+Finally, the proposed approach is positioned against established
+configuration-assessment tools to identify the capabilities it shares with
+existing solutions and those that distinguish it.
+
+Each experiment follows the same structure. First, the evaluation protocol
+describes the artefacts, datasets, execution procedure and evaluation metrics.
+The experimental results are then presented, followed by a critical discussion
+that distinguishes the conclusions directly supported by the evidence from
+those that remain outside the scope of the experiment. To ensure that the
+experiments remain directly comparable, all evaluations were performed against
+the same frozen knowledge base and software version, as summarised in
+Figure~\ref{fig:c6-evaluation-design-overview}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/Rendered/cap6_fig_desenho.pdf}
+\caption{Overview of the evaluation design: four experiments against a single frozen artefact}
+\label{fig:c6-evaluation-design-overview}
+\end{figure}
+
+\subsection{Materials and artefact}
+\label{sub:c6-materials-and-artefact}
+\label{sub:c6-the-artefact-under-evaluation}
+
+All experiments were performed against the same execution environment and the
+same frozen artefact, the implementation of the CVM realised by CASPAR 1.0.0,
+so that differences between experiments arise solely from the evaluated
+configurations rather than from changes in the assessment engine or its
+knowledge. The frozen knowledge base contains 514 scored misconfiguration
+rules and 32 attack chains covering twelve technologies; 396 rules (77\%) were
+produced through the automated benchmark interpretation pipeline, 85 were
+extracted from DISA XCCDF content, and the remainder were manually curated.
+Each release is identified by a SHA-256 digest, so any evaluation can be
+reproduced against exactly the same knowledge; Appendix~\ref{ap:base}
+summarises its complete composition and Appendix~\ref{ap:reproducao} the
+commands required to reproduce each experiment.
+Figure~\ref{fig:c6-kb-composition} breaks this composition down by technology
+and provenance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Rendered/cap6_fig_composicao.pdf}
+\caption{Composition of the frozen knowledge base by technology and provenance}
+\label{fig:c6-kb-composition}
+\end{figure}
+
+Table~\ref{tab:c6-execution-environment-used-throughout-th} summarises the
+execution environment.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component} & \textbf{Version / Description} \\
+\midrule
+Artefact under evaluation & CASPAR 1.0.0 \\
+Operating system & Ubuntu 24.04.4 LTS (Kernel 6.18) \\
+Python & 3.12.3 \\
+Database & SQLite 3.45.1 \\
+Hardware & 20 logical CPU cores, 15 GiB RAM \\
+Language model & Qwen2.5:14B (Ollama, temperature = 0.1) \\
+Comparison tools & Trivy 0.70.0; OpenSCAP 1.3.9 \\
+Expert reference & NIST CCE / DISA STIG for Apache HTTP Server \\
+\bottomrule
+\end{tabular}
+\caption{Execution environment used throughout the evaluation}
+\label{tab:c6-execution-environment-used-throughout-th}
+\end{table}
+
+\section{Fidelity of the assigned scores}
+\label{sec:c6-fidelity-of-the-assigned-scores}
+
+\subsection{Protocol}
+\label{sub:c6-protocol}
+
+This experiment examines whether the severity scores assigned by the proposed
+methodology are consistent with independent expert judgement. The objective is
+not to validate the scoring engine against itself, but to assess the central
+methodological claim that configuration controls described in security
+benchmarks can be assigned quantitative CCSS scores compatible with
+authoritative security classifications.
+
+The reference dataset is the NIST Common Configuration Enumeration (CCE) list
+for Apache HTTP Server, which associates configuration controls with both the
+corresponding CIS Benchmark recommendation and the severity category assigned
+by the DISA through the Security Technical Implementation Guide. Because these
+classifications were produced independently of this work, they provide an
+external basis for evaluation. Each CCE entry carrying both a CIS reference and
+a DISA severity is matched against the knowledge base, first through the CCE
+identifier and, where unavailable, through the corresponding directive; the
+assigned score is then compared with the interval associated with its DISA
+category, using the mapping defined in Chapter~\ref{cap:fundamentos}.
+
+The primary comparison uses the base score. A DISA category expresses the
+intrinsic severity of a configuration weakness, whereas the temporal score
+incorporates factors related to the current threat landscape; since the
+reference classification carries no temporal information, the base score is the
+directly comparable quantity, and temporal scores are reported only as a
+secondary analysis. Agreement is measured as the proportion of matched controls
+whose score falls outside the expected severity band. An acceptance criterion of
+a maximum mismatch rate of 20\% was established before execution and applied
+independently to both scores.
+
+\subsection{Results and discussion}
+\label{sub:c6-results}
+
+The CCE dataset contains 105 Apache HTTP Server controls with a corresponding
+CIS benchmark reference. Of these, 50 also include a recognised DISA severity
+classification. Twenty controls could be successfully matched to rules in the
+CASPAR knowledge base and therefore participate in the comparison.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Base score} & \textbf{Temporal score} \\
+\midrule
+Controls compared & 20 & 20 \\
+Agreements & 20 & 17 \\
+Mismatches & 0 & 3 \\
+Mismatch rate & 0.00 & 0.15 \\
+Acceptance criterion ($\leq$ 0.20) & $\checkmark$ Met & $\checkmark$ Met \\
+\bottomrule
+\end{tabular}
+\caption{Results of the fidelity evaluation.}
+\label{tab:c6-results-of-the-fidelity-evaluation}
+\end{table}
+
+Using the base score, all twenty matched controls fall within the severity
+interval associated with their corresponding DISA category, resulting in
+complete agreement with the external reference. The temporal score produces
+three mismatches, corresponding to a mismatch rate of 15\%, which nevertheless
+remains below the predefined acceptance threshold. In each case, the temporal
+adjustment reduces the score sufficiently to move it marginally below the
+lower boundary of the expected severity interval.
+Figure~\ref{fig:c6-fidelity-detail} places each matched control against the
+DISA severity bands for both scoring modes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Figures/Rendered/cap6_fig_fidelidade.pdf}
+\caption{Matched controls against the expected DISA severity band, base and temporal scores}
+\label{fig:c6-fidelity-detail}
+\end{figure}
+
+These results provide encouraging evidence that the methodology assigns
+severity scores consistent with independent expert judgement, but the scope of
+the conclusion is constrained by the reference dataset. The experiment
+demonstrates agreement rather than discriminative ability: all comparable
+controls belong to the DISA CAT II category, so a single severity band is
+exercised and the experiment does not establish whether the methodology
+consistently distinguishes between categories. It is also limited by the
+overlap between the external reference and the knowledge base, since only
+twenty of the 105 Apache controls could be matched; the reported agreement
+applies solely to that subset. The difference between the base and temporal
+results, finally, should not be read as disagreement with the expert
+classifications, since the two quantities measure different things.
+
+Within these limitations, the experiment supports the principal methodological
+claim of this work: assigning CCSS metrics to configuration controls through
+the proposed process produces quantitative severity scores consistent with the
+available independent expert classifications. Broader validation would require
+equivalent expert references covering additional technologies and a wider
+distribution of severity categories.
+
+\section{Detection capability}
+\label{sec:c6-detection-capability}
+
+\subsection{Protocol}
+\label{sub:c6-protocol-2}
+
+Whereas the previous evaluation examined the fidelity of the severity scores
+produced by the proposed Configuration Vulnerability Meter (CVM) methodology,
+this experiment evaluates its ability to detect configuration vulnerabilities
+during runtime assessment. The objective is to verify that the assessment
+process correctly identifies insecure configurations while avoiding false
+positives on compliant ones.
+
+The evaluation uses a curated corpus comprising ten supported technologies.
+For each technology, two configuration files were prepared: one deliberately
+vulnerable configuration containing known misconfigurations, and a
+corresponding hardened configuration implementing the same directives with
+compliant values. The expected findings for every vulnerable configuration
+were defined before executing the experiment and encoded in the evaluation
+scripts, ensuring that the evaluation criteria were not influenced by the
+observed results.
+
+Detection performance is measured using recall over the vulnerable
+configurations and precision over the hardened counterparts. Recall quantifies
+the proportion of expected misconfigurations successfully identified, while
+precision evaluates whether compliant configurations generate erroneous
+findings. Because the hardened files were intentionally constructed to contain
+no known misconfigurations, any reported finding is considered a false
+positive. The F1-score is reported as a combined measure of detection
+performance.
+
+Following the evaluation criteria established for this work, an acceptance
+threshold of 90\% was defined for both recall and precision.
+
+\subsection{Results and discussion}
+\label{sub:c6-results-and-discussion}
+
+The evaluation corpus contains 96 expected misconfigurations distributed
+across the ten vulnerable configuration files. CASPAR successfully detected
+all expected findings, while producing no findings for any of the
+corresponding hardened configurations. Consequently, the evaluation achieved a
+recall of 100\%, a precision of 100\%, and an F1-score of 100\%, exceeding the
+predefined acceptance criterion for all three metrics.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Expected misconfigurations & 96 \\
+True positives & 96 \\
+False positives & 0 \\
+Recall & 100\% \\
+Precision & 100\% \\
+F1-score & 100\% \\
+\bottomrule
+\end{tabular}
+\caption{Detection performance on the evaluation corpus.}
+\label{tab:c6-detection-performance-on-the-evaluation}
+\end{table}
+
+These detection results are reflected in the overall severity assessment. As
+shown in Figure~\ref{fig:c6-global-score-of-each-pair}, every deliberately
+vulnerable configuration received a non-zero global CCSS score, ranging from
+5.0 to 10.0 depending on the severity of the detected findings. In contrast,
+all hardened counterparts produced a global score of 0.0 and generated no
+findings. This clear separation demonstrates that the assessment process
+consistently distinguishes compliant configurations from those containing
+known misconfigurations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Rendered/cap6_fig_deteccao.pdf}
+\caption{Global score of each pair}
+\label{fig:c6-global-score-of-each-pair}
+\end{figure}
+
+The scores reported for the nginx pair were obtained with the service version
+pinned to 1.24.0. Findings that disclose the service version ---
+\texttt{server\_tokens} in the case of nginx --- are amplified when that
+version has publicly available exploits, so the global score of 7.5
+corresponds to a base score of 5.0 raised by the version-exposure factor. When
+no version is supplied, the instrument detects it from the host on which the
+assessment runs, which would make the reported figure dependent on the
+measuring machine; pinning the version turns it into an explicit input of the
+experiment. The reproducibility manifest records the tool version and the
+knowledge-base digest, but not the detected service version, so a third party
+repeating these measurements must supply the version explicitly, as the
+published reproduction scripts do.
+
+A perfect score is, in this specific setting, the expected outcome rather than
+a surprising one. Unlike a statistical or machine-learned classifier, runtime
+detection in CASPAR involves no probabilistic component: for a directive
+recognised by the corresponding plugin, the assigned value is compared
+against the threshold recorded in the knowledge base through a fixed,
+deterministic rule, so an identical input always yields the same finding.
+Language-model inference is confined to the offline construction of that
+knowledge base (Section~\ref{sec:c6-reproducibility}) and plays no part in the
+runtime comparison exercised here. Because the evaluation corpus pairs
+directives already known to each plugin's parser with the exact compliant and
+non-compliant values described by the knowledge base, recall and precision
+below 100\% would indicate a defect in the matching implementation rather
+than a limitation of detection capability; the experiment is consequently a
+correctness check of that implementation, not a statistical estimate of
+detection performance on unconstrained inputs.
+
+Although the quantitative results are perfect, they should therefore be
+interpreted within the scope of the evaluation methodology. The evaluation
+corpus was intentionally constructed to exercise the rules represented in the
+knowledge base, and the expected findings were defined before execution.
+Consequently, the experiment primarily demonstrates that the assessment
+engine correctly applies the implemented detection rules rather than
+establishing detection performance for arbitrary real-world configurations.
+
+Likewise, the absence of false positives was measured under favourable
+conditions. Each hardened configuration contains the same directives as its
+vulnerable counterpart, differing only in the values required for compliance.
+Real production environments typically include additional directives,
+conditional statements, included configuration files, and technology-specific
+variations that are not represented in this evaluation corpus. The reported
+precision should therefore be interpreted as evidence of the correctness of
+the implemented matching logic rather than as an estimate of operational
+false-positive rates.
+
+Overall, this experiment validates the implementation of the runtime
+assessment phase. Together with the fidelity evaluation presented in
+Section~\ref{sec:c6-fidelity-of-the-assigned-scores}, these results show that
+CASPAR not only assigns severity scores consistent with independent expert
+judgement but also correctly identifies the configuration weaknesses to which
+those scores are applied.
+
+\section{Reproducibility}
+\label{sec:c6-reproducibility}
+
+Because the methodology separates knowledge-base construction from runtime
+assessment, reproducibility must be demonstrated for both phases: the
+assessment must produce identical results when executed repeatedly under the
+same conditions, while the build must remain sufficiently stable despite
+relying on language model inference. The following subsections evaluate these
+two properties, quantify how much of the knowledge base is actually produced by
+the model, and conclude with the mechanism that allows a third party to verify a
+report independently.
+
+\subsection{Determinism of assessment}
+\label{sub:c6-determinism-of-assessment}
+
+Each of the ten evaluation configurations was assessed ten consecutive times
+using two independent database files containing the same knowledge base but
+different scan histories. For every execution, a SHA-256 digest was computed
+from the results---global score, findings and attack chains---excluding
+metadata such as timestamps and scan identifiers. Across all one hundred
+executions each configuration produced exactly one unique digest, independently
+of the database used, confirming that the outcome depends solely on the
+knowledge base and the analysed configuration.
+
+\subsection{Model dependence of the knowledge base}
+\label{sub:c6-model-dependence-of-the-base}
+
+The stability of the build matters in proportion to how much of the knowledge
+base the model actually produces, and that proportion is measurable rather than
+estimated. The hybrid extraction procedure described in
+Section~\ref{sub:c4-semantic-information-extraction} was replayed over the CIS
+Apache HTTP Server 2.4 Benchmark v2.3.0 with the model disabled, recording for
+each recommendation section the mechanism that resolved it.
+
+Parsing the benchmark yields 87 sections. Of these, 15 describe operating system
+procedures---file ownership, service management, package installation---rather
+than configuration directives, and the classification step excludes them as out
+of scope; the remaining 72 sections form the universe over which the split is
+reported. The pattern heuristic recognises 7 of them (9.7\%), the absence
+heuristic a further 3 (4.2\%), and the remaining 62 (86.1\%) exhibit no
+recognisable pattern and are passed to the language model.
+Figure~\ref{fig:c6-extraction-mechanism-split} shows the resulting split. The
+measurement is reproduced by \code{scripts/extraction\_split.py}, which runs the
+same heuristics offline, without network access and without a model.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Figures/Rendered/cap6_fig_extraccao_split.pdf}
+\caption{Share of benchmark recommendations resolved by each extraction mechanism}
+\label{fig:c6-extraction-mechanism-split}
+\end{figure}
+
+One qualification bounds the interpretation. Only the pattern heuristic
+short-circuits the model outright, because it alone yields a high-confidence
+candidate that is accepted as extracted; the three sections recognised by the
+absence heuristic yield a medium-confidence candidate that is still submitted to
+the model for confirmation. The share of this benchmark that reaches the
+knowledge base without a model ever reading it is therefore the 9.7\% of the
+pattern heuristic alone.
+
+Two consequences follow. The heuristics are not the dominant mechanism of
+extraction but a lightweight deterministic filter for the unambiguous cases, so
+the claim being defended is not that the build avoids the model but that it
+confines it; and since roughly six sections in seven genuinely require semantic
+interpretation, the stability of that interpretation---measured next---is what
+determines whether a generated knowledge base can be considered dependable. The
+figures are those of one benchmark: a referential written in a more regular
+style would shift the split towards the heuristics, and a less regular one away
+from them.
+
+\subsection{Stability of the build}
+\label{sub:c6-stability-of-the-build}
+
+Construction relies on language model inference and is therefore inherently
+non-deterministic; the purpose of this experiment is not to demonstrate
+determinism but to evaluate whether the observed variability remains small
+enough for a generated knowledge base to be considered stable.
+
+The experiment repeated the CCSS classification of the thirty Apache HTTP
+Server controls five independent times using the production configuration
+(Qwen2.5:14B, temperature 0.1), resulting in a total of 150 model invocations.
+Each execution was recorded independently without modifying the production
+knowledge base.
+
+Across the five repetitions, 29 of the 30 controls (96.7\%) produced identical
+CCSS metric vectors and the average agreement across the complete vectors was
+98.7\%; Access Complexity, Confidentiality, Integrity, Availability and General
+Remediation Level were identical in every execution, the only variation
+affecting the General Exploit Level of a single control. Despite it, all
+controls retained identical base scores and the same severity category, and no
+conservative fallback values were required.
+Figure~\ref{fig:c6-comparison-between-the-reproducibility-o} contrasts the
+reproducibility of the two phases.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{Figures/Rendered/cap6_fig_determinismo.pdf}
+\caption{Comparison between the reproducibility of the build and assessment phases}
+\label{fig:c6-comparison-between-the-reproducibility-o}
+\end{figure}
+
+\subsection{Third-party verification and discussion}
+\label{sub:c6-third-party-verification}
+
+Results must also be verifiable outside the original execution environment.
+Every report therefore carries the reproducibility manifest described in
+Section~\ref{sub:c4-assessment-outputs}: recomputing the digest of the distributed
+knowledge base and comparing it with the value recorded in the report confirms
+that identical assessment conditions were used, and any modification to the
+knowledge base produces a different digest. The mechanism does not guarantee
+that the assigned scores are correct, but it supplies the evidence needed to
+reproduce and audit them.
+
+Taken together, the three experiments support one of the central methodological
+claims of this work: non-deterministic knowledge generation can be isolated
+from a deterministic runtime assessment, allowing quantitative configuration
+assessments to be reproduced and independently verified. The scope, however, is
+that of the evaluation set. Stability was measured with a single model
+configuration, one benchmark and a limited set of Apache controls, and other
+models, prompting strategies or domains may vary differently. The experiment
+also separates reproducibility from correctness: identical repeated assignments
+show that construction behaves consistently, not that the metrics are right,
+which is why expert review remains part of the process whenever a new
+technology or benchmark is incorporated.
+
+\section{Positioning against existing tools}
+\label{sec:c6-positioning-against-existing-tools}
+
+The final research question positions CASPAR against established security
+assessment tools. Rather than comparing overall performance, the objective is
+to understand how the proposed approach complements existing solutions and
+which types of security problems each tool is designed to address. Two widely
+adopted tools were selected for comparison: Trivy, representing
+infrastructure-as-code static analysis, and OpenSCAP, representing host
+compliance assessment.
+
+\subsection{Trivy}
+\label{sub:c6-trivy}
+
+Trivy was executed in configuration scanning mode using the same
+Infrastructure-as-Code test files employed throughout the evaluation. The
+comparison focuses on the findings reported by each tool rather than on
+execution performance.
+
+For the vulnerable Dockerfile, CASPAR identified four misconfigurations, all
+of which were also reported by Trivy. Trivy reported one additional issue
+related to container image hygiene that is outside the scope of the CIS
+benchmark used to construct the knowledge base. For this configuration, the
+results indicate substantial agreement between both tools.
+
+The Terraform evaluation produced a different outcome. Trivy reported twelve
+findings, whereas CASPAR identified nine. Five findings were common to both
+tools, while the remaining findings were exclusive to one tool or the other.
+This demonstrates that the two tools rely on different knowledge bases and
+prioritise different security controls rather than one being a strict superset
+of the other. Figure~\ref{fig:c6-trivy-overlap} shows the overlap between the
+two catalogues for both test files.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Figures/Rendered/cap6_fig_posicionamento.pdf}
+\caption{Overlap between CASPAR and Trivy findings on the Dockerfile and Terraform test files}
+\label{fig:c6-trivy-overlap}
+\end{figure}
+
+The comparison also revealed an implementation limitation in CASPAR. One
+Terraform control appears in the benchmark under the identifier
+secure\_transfer\_required, whereas the evaluated configuration uses the
+equivalent attribute https\_traffic\_only\_enabled. Because only one
+representation was retained during knowledge-base construction, CASPAR failed
+to detect this control, while Trivy recognised both variants. This limitation
+originates from knowledge extraction rather than from the scoring methodology
+and can be addressed by extending the rule representation with alternative
+directive names.
+
+Beyond the number of findings, the two tools produce different information:
+Trivy reports discrete severity categories with the violated policy, whereas
+CASPAR assigns a continuous CCSS score, the metric vector behind it and the
+information required to verify the assessment.
+
+\subsection{OpenSCAP}
+\label{sub:c6-openscap}
+
+OpenSCAP evaluates the runtime state of a deployed operating system, whereas
+CASPAR analyses declared configuration files independently of the execution
+environment, so the comparison was restricted to the subset of Ubuntu CIS
+Level~1 controls that can be evaluated directly from configuration files.
+Within that common scope both tools examine the same family of controls,
+despite operating on different representations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Figures/Rendered/cap6_fig_fronteira.pdf}
+\caption{The frontier between declared configuration and live state}
+\label{fig:c6-the-frontier-between-declared-configurat}
+\end{figure}
+
+When executed on an Ubuntu 22.04 system, OpenSCAP reported individual
+pass/fail results for each applicable rule together with the editorial
+severity defined by the benchmark. CASPAR evaluated the corresponding
+configuration files and produced nine findings together with a global CCSS
+score of 5.8. While both tools identified comparable classes of security
+weaknesses, the outputs differ substantially. OpenSCAP reports compliance
+status, whereas CASPAR produces quantitative severity scores together with the
+information required to reproduce the assessment.
+
+A second observation emerged during the evaluation. The experimental
+environment ran Ubuntu 24.04 while the available SCAP Security Guide content
+supported Ubuntu 22.04 only, so OpenSCAP considered most of the relevant
+controls not applicable to the running platform. CASPAR analysed the same
+files unchanged, because its assessment depends on the declared configuration
+rather than on the operating system version: assessing configuration artefacts
+buys portability across execution environments, whereas state-based compliance
+tools remain coupled to the platform they support.
+
+Neither comparison suggests replacement. Trivy offers broad
+infrastructure-as-code coverage and OpenSCAP comprehensive compliance
+assessment of running systems, including checks that depend on runtime state;
+CASPAR occupies a different position by scoring declared configurations
+quantitatively and reproducibly. Both comparisons also identify improvements:
+Trivy exposed gaps around synonymous directives, which wider rule coverage
+would close without touching the scoring methodology, while OpenSCAP
+illustrates the trade-off of analysing artefacts instead of live systems, since
+runtime properties such as service state, permissions or kernel configuration
+remain out of reach.
+
+\section{Performance of the two-phase architecture}
+\label{sec:c6-performance-of-the-two-phase-architectur}
+
+The proposed architecture separates knowledge-base construction from runtime
+assessment. As a result, the computational cost is concentrated in the build
+phase, while the assessment phase remains sufficiently lightweight for
+repeated execution during normal development workflows.
+
+Assessment performance was measured by executing each of the ten evaluation
+configurations twenty times after an initial warm-up period. The elapsed time
+was measured from configuration loading to the generation of the complete
+assessment report. Across all evaluated targets, execution times remained
+below 200 ms, with median execution times ranging from 14 ms to 158 ms. The
+Apache HTTP Server target presented the highest execution time due to the
+larger number of attack chains evaluated during chain detection. Execution
+time therefore depends primarily on the number of findings and attack-chain
+combinations rather than on the size of the configuration file itself.
+
+The build phase exhibits substantially higher computational cost because each
+configuration control must be analysed by the language model before being
+incorporated into the knowledge base. Measurements collected during the
+reproducibility experiment show a median processing time of 44.5 seconds per
+control, with observed execution times ranging from 30.4 to 63.5 seconds.
+Extrapolating these values to the complete knowledge base indicates that
+generating the 396 language-model-derived rules requires approximately five
+hours of computation, while constructing a medium-sized target such as the
+Apache HTTP Server benchmark requires approximately 26 minutes.
+Figure~\ref{fig:c6-cost-comparison} places both phases on a common,
+logarithmic time scale, making explicit the several orders of magnitude that
+separate a one-off construction cost from a repeatable assessment cost.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{Figures/Rendered/cap6_fig_custo.pdf}
+\caption{Elapsed time of assessment versus knowledge-base construction, logarithmic scale}
+\label{fig:c6-cost-comparison}
+\end{figure}
+
+The resulting artefact is also compact. The four knowledge-base tables occupy
+approximately 1.2 MiB, of which 968 KiB correspond to the 514 scored rules.
+During development, the complete SQLite database reached approximately 612 MB
+because it also stores historical scan results. These records are
+intentionally excluded from the distributed artefact and from the
+reproducibility digest, ensuring that only the knowledge required for
+assessment is preserved.
+
+\section{Threats to validity}
+\label{sec:c6-threats-to-validity}
+
+\textbf{Construct validity.} The principal threat concerns the external
+reference used to evaluate score fidelity: although the DISA classifications are
+an independent expert judgement, the available dataset is heavily concentrated in
+the CAT~II category, so the experiment demonstrates agreement for the evaluated
+controls but gives limited evidence of discrimination across the full severity
+spectrum. A second limitation is the correspondence established between CCSS
+score ranges and DISA categories, which was defined before the evaluation and
+applied consistently, but which alternative mappings could change. A third is
+that the temporal component is only partly exploited: because assessment operates
+on configuration artefacts rather than deployed systems, the General Remediation
+Level remains constant and only the General Exploit Level influences temporal
+scores.
+
+\textbf{Internal validity.} The detection experiment relies on manually
+constructed vulnerable and compliant configuration files. The expected findings
+were defined before execution, but the test cases were created to exercise the
+implemented rules and may not represent the complexity of real-world
+configurations. The performance measurements, likewise, come from a single
+environment and are representative execution times rather than universally
+applicable figures.
+
+\textbf{External validity.} The evaluation covers twelve technologies and a
+limited number of benchmark families, primarily CIS Benchmarks and DISA STIGs;
+other technologies, benchmarks or language models may behave differently and
+require separate validation. The experiments also used controlled evaluation
+artefacts rather than large collections of production configurations, which
+limits generalisation to operational environments.
+
+\textbf{Conclusion validity.} The datasets are small: twenty controls in the
+fidelity experiment, ninety-six expected findings in the detection experiment and
+thirty controls over repeated executions in the reproducibility analysis. They
+show that the methodology behaves consistently under the evaluated conditions,
+and should not be read as exhaustive evidence across all technologies or
+configuration scenarios.

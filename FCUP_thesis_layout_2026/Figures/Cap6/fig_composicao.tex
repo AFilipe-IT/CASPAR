@@ -1,0 +1,42 @@
+\begin{tikzpicture}
+\begin{axis}[
+  width=112mm, height=78mm,
+  xbar, bar width=4mm, bar shift=0pt,
+  xmin=0, xmax=248,
+  y=5.6mm,
+  enlarge y limits={abs=4mm},
+  axis x line*=bottom, axis y line*=left,
+  xlabel={regras pontuadas na base de conhecimento},
+  xlabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  ytick={dockerfile,kubernetes,ssh,ubuntu,nginx,mysql,postgresql,
+                     apache-httpd,redis,tomcat,docker,azure-iac},
+  symbolic y coords={dockerfile,kubernetes,ssh,ubuntu,nginx,mysql,postgresql,
+                     apache-httpd,redis,tomcat,docker,azure-iac},
+  nodes near coords, nodes near coords style={font=\scriptsize, anchor=west},
+  every node near coord/.append style={/pgf/number format/assume math mode},
+  xmajorgrids, grid style={rulegray!35, very thin},
+]
+% CIS interpretado por modelo de linguagem
+\addplot+[draw=kwblue!70!black, fill=kwblue!25] coordinates {
+  (220,azure-iac) (57,docker) (26,postgresql) (35,apache-httpd)
+  (23,mysql) (18,nginx) (17,ssh)};
+% STIG da DISA (XCCDF)
+\addplot+[draw=strorange!70!black, fill=strorange!30] coordinates {
+  (49,tomcat) (36,redis)};
+% curadas a partir do CIS
+\addplot+[draw=okgreen!60!black, fill=okgreen!25] coordinates {
+  (18,ubuntu) (10,kubernetes) (5,dockerfile)};
+\legend{}
+\end{axis}
+
+% legenda desenhada a mao, para a manter compacta
+\begin{scope}[shift={(0mm,-14mm)}, font=\scriptsize]
+  \fill[draw=kwblue!70!black, fill=kwblue!25] (0,0) rectangle ++(3.2mm,2.4mm);
+  \node[anchor=west] at (4mm,1.2mm) {CIS interpretado por modelo de linguagem --- 396 regras};
+  \fill[draw=strorange!70!black, fill=strorange!30] (0,-5mm) rectangle ++(3.2mm,2.4mm);
+  \node[anchor=west] at (4mm,-3.8mm) {STIG da DISA, extraídas do XCCDF --- 85 regras};
+  \fill[draw=okgreen!60!black, fill=okgreen!25] (0,-10mm) rectangle ++(3.2mm,2.4mm);
+  \node[anchor=west] at (4mm,-8.8mm) {curadas manualmente a partir do CIS --- 33 regras};
+\end{scope}
+\end{tikzpicture}

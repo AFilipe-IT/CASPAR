@@ -1,0 +1,75 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  et/.style={draw, rounded corners=2pt, fill=backcolour, align=center,
+             text width=28mm, minimum height=17mm, inner sep=3pt, anchor=north},
+  ok/.style={draw, rounded corners=2pt, fill=okgreen!10, align=left,
+             text width=58mm, minimum height=17mm, inner sep=3.5pt,
+             font=\scriptsize, anchor=north},
+  rv/.style={draw, dashed, rounded corners=2pt, fill=boxyellow!30, align=left,
+             text width=58mm, minimum height=17mm, inner sep=3.5pt,
+             font=\scriptsize, anchor=north},
+  fl/.style={-{Latex[length=2.4mm]}, thick}
+]
+
+% ---- cabecalhos ----
+\node[font=\scriptsize\bfseries, align=center, text width=28mm, anchor=south]
+  at (0,3mm) {Stage};
+\node[font=\scriptsize\bfseries, align=center, text width=58mm, anchor=south]
+  at (47mm,3mm) {What the evidence supports};
+\node[font=\scriptsize\bfseries, align=center, text width=58mm, anchor=south]
+  at (111mm,3mm) {What remains unsupported};
+\draw[rulegray!70] (-15mm,1mm) -- (141mm,1mm);
+
+% ---- linha 1 ----
+\node[et] (e1) at (0,0)
+  {\textbf{Background}\\ \textbf{and related work}\\[2pt]
+   \scriptsize Ch.~\ref{cap:fundamentos}--\ref{cap:estadoarte}};
+\node[ok] at (47mm,0)
+  {CCSS is the right mechanism for scoring misconfigurations; the gap is one of
+   \emph{infrastructure}, not of algorithm.};
+\node[rv] at (111mm,0)
+  {No public catalogue of CCSS vectors exists against which whatever was built
+   could be directly confronted.};
+
+% ---- linha 2 ----
+\node[et] (e2) at (0,-21mm)
+  {\textbf{Method}\\[2pt]\scriptsize Ch.~\ref{cap:metodo}};
+\node[ok] at (47mm,-21mm)
+  {The build\,$\rightarrow$\,assessment frontier is one-way; the manifest makes
+   reproducibility verifiable by third parties.};
+\node[rv] at (111mm,-21mm)
+  {The mapping between CCSS bands and DISA categories is a convention of this
+   work, fixed before measuring but a choice nonetheless.};
+
+% ---- linha 3 ----
+\node[et] (e3) at (0,-42mm)
+  {\textbf{Implementation}\\[2pt]\scriptsize Ch.~\ref{cap:implementacao}};
+\node[ok] at (47mm,-42mm)
+  {514 rules over 12 targets, 32 chains, plugin generation without touching the
+   core, three output interfaces.};
+\node[rv] at (111mm,-42mm)
+  {Self-consistency disabled, conditions evaluated in global scope, the model's
+   substitute triggered silently.};
+
+% ---- linha 4 ----
+\node[et] (e4) at (0,-63mm)
+  {\textbf{Evaluation}\\[2pt]\scriptsize Ch.~\ref{cap:avaliacao}};
+\node[ok] at (47mm,-63mm)
+  {Determinism verified over 100 runs; zero deviations over 20 controls;
+   96 findings out of 96; reciprocal blind spots against Trivy.};
+\node[rv] at (111mm,-63mm)
+  {A single severity band exercised, own test material, two inputs in the
+   comparison, one language model.};
+
+\foreach \a/\b in {e1/e2,e2/e3,e3/e4} \draw[fl] (\a) -- (\b);
+
+% ---- fecho ----
+\node[draw, rounded corners=3pt, fill=kwblue!10, align=center, inner sep=4mm,
+      text width=140mm, anchor=north, font=\scriptsize] (fim) at (55.5mm,-86mm)
+  {\textbf{Result.} An instrument that ranks misconfigurations by risk through a
+   continuous number, derived from a published model, traceable to the line that
+   originated it and reproducible by whoever receives it ---\\
+   and whose ability to \emph{discriminate} severities remains to be
+   demonstrated.};
+\draw[fl] (e4.south) -- (e4.south|-fim.north);
+\end{tikzpicture}

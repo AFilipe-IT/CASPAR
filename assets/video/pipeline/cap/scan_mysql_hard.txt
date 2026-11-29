@@ -1,0 +1,31 @@
+
+  CASPAR 1.0.0
+  Configuration Vulnerability Meter · Reference Implementation
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ASSESSMENT SUMMARY
+
+  Plugin        : mysql
+  Configuration : /home/albertojf/caspar/test_target/mysql_hardened_demo/my.cnf
+  Mode          : file
+  Date          : 2026-11-14 22:53:16
+  Profile       : AV:N Au:N
+
+  ┌──────────────────────────────────────────┐
+  │    CONFIGURATION VULNERABILITY SCORE     │
+  │                                          │
+  │                 0.0 / 10                 │
+  │                                          │
+  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  │
+  │  0       2.5       5        7.5      10  │
+  │                                          │
+  │                   NONE                   │
+  └──────────────────────────────────────────┘
+
+  ✓  No issues detected.
+
+  REPRODUCIBILITY
+
+  reproducible: caspar 1.0.0 · kb sha256:83b3ee01f415 · 23 rules (mysql)
+

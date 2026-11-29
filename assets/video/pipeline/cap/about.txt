@@ -1,0 +1,19 @@
+
+   ██████╗ █████╗ ███████╗██████╗  █████╗ ██████╗ 
+  ██╔════╝██╔══██╗██╔════╝██╔══██╗██╔══██╗██╔══██╗
+  ██║     ███████║███████╗██████╔╝███████║██████╔╝
+  ██║     ██╔══██║╚════██║██╔═══╝ ██╔══██║██╔══██╗
+  ╚██████╗██║  ██║███████║██║     ██║  ██║██║  ██║
+   ╚═════╝╚═╝  ╚═╝╚══════╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝
+
+  CASPAR 1.0.0   Configuration Assessment, Scoring and Prioritisation of Attack Routes
+
+  Configuration Vulnerability Meter (CVM)
+  A methodology for quantitative, reproducible scoring of
+  security misconfigurations, built on CCSS (NISTIR 7502) and
+  extended with attack-chain composition. CASPAR is its
+  reference implementation.
+
+  caspar scan --help   # assess a configuration
+  caspar demo          # example configurations to try
+

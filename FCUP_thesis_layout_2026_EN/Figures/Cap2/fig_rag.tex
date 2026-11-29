@@ -1,0 +1,87 @@
+% Retrieval-augmented generation as a concept, in vertical format: the three
+% stages that name the technique, one below the other.  Deliberately free of
+% any technological commitment -- no embeddings, no vector store, no ranking
+% scheme, no framework.  The concrete pipeline of this work is Figure 5.2.
+\definecolor{ragblue}{RGB}{38,88,150}
+\definecolor{ragamber}{RGB}{166,106,18}
+\definecolor{raggreen}{RGB}{34,104,52}
+\definecolor{ragslate}{RGB}{108,114,122}
+\definecolor{tintblue}{RGB}{240,245,251}
+\definecolor{tintamber}{RGB}{253,248,236}
+\definecolor{tintgreen}{RGB}{240,248,241}
+\definecolor{tintslate}{RGB}{246,246,247}
+\def\sml{\fontsize{9.5}{11.4}\selectfont}%
+\def\pr{10.40}%
+\begin{tikzpicture}[
+  font=\fontsize{11}{13.2}\selectfont,
+  bx/.style={draw,line width=0.9pt,rounded corners=3pt,fill=white,
+             align=center,text width=7.60cm,inner sep=5pt},
+  ar/.style={-{Stealth[length=3mm]},line width=1.1pt},
+  hd/.style={font=\fontsize{11}{13.2}\bfseries\selectfont},
+  sb/.style={font=\fontsize{9.5}{11.4}\selectfont,text=cmtgray}]
+
+  % ---- panel: #1 top, #2 bottom, #3 accent, #4 tint, #5 rotated label ----
+  \newcommand{\ragpanel}[5]{%
+    \begin{scope}
+      \clip[rounded corners=4pt] (0,#1) rectangle (\pr,#2);
+      \fill[#4] (0,#1) rectangle (\pr,#2);
+      \fill[#3] (0,#1) rectangle (0.95,#2);
+    \end{scope}
+    \draw[#3,line width=0.9pt,rounded corners=4pt] (0,#1) rectangle (\pr,#2);
+    \node[rotate=90,white,font=\fontsize{10}{12}\bfseries\selectfont]
+         at (0.475,{(#1+#2)/2}) {#5};}
+
+  \ragpanel{0}{-5.655}{ragslate}{tintslate}{PREPARED ONCE}
+  \ragpanel{-6.355}{-11.095}{ragblue}{tintblue}{RETRIEVAL}
+  \ragpanel{-11.795}{-14.240}{ragamber}{tintamber}{AUGMENTED}
+  \ragpanel{-14.940}{-17.920}{raggreen}{tintgreen}{GENERATION}
+
+  % ---------------- prepared once, before any query ----------------
+  \node[bx,draw=ragslate,minimum height=1.815cm] (src) at (5.675,-1.2575)
+       {\textcolor{ragslate}{\bfseries Unstructured knowledge sources}\\[2pt]
+        {\sml\color{cmtgray} PDF documents \textperiodcentered\ HTML pages\\
+        technical manuals \textperiodcentered\ reports and notes}};
+  \node[bx,draw=ragslate,minimum height=1.28cm] (prep) at (5.675,-3.285)
+       {\textcolor{ragslate}{\bfseries Preparation}\\[1pt]
+        {\sml\color{cmtgray} chunking, indexing, metadata extraction}};
+  \node[bx,draw=ragslate,minimum height=0.90cm] (idx) at (5.675,-4.855)
+       {\textcolor{ragslate}{\bfseries Searchable index}};
+
+  \draw[ar,ragslate] (src) -- (prep);
+  \draw[ar,ragslate] (prep) -- (idx);
+
+  % ---------------- retrieval ----------------
+  \node[bx,draw=ragblue,minimum height=0.90cm] (query) at (5.675,-7.155)
+       {\textcolor{ragblue}{\bfseries User query}};
+  \node[bx,draw=ragblue,minimum height=1.28cm] (ret) at (5.675,-8.725)
+       {\textcolor{ragblue}{\bfseries Retrieval}\\[1pt]
+        {\sml\color{cmtgray} the passages that match the query}};
+  \node[bx,draw=ragblue,minimum height=0.90cm] (psg) at (5.675,-10.295)
+       {\textcolor{ragblue}{\bfseries Relevant passages}};
+
+  \draw[ar,ragblue] (query) -- (ret);
+  \draw[ar,ragblue] (ret) -- (psg);
+
+  % the index is consulted by the retrieval step, not by the query
+  \draw[ar,ragslate] (idx.east) -- (11.05,-4.855) -- (11.05,-8.725)
+        -- (ret.east);
+
+  % ---------------- augmentation ----------------
+  \node[bx,draw=ragamber,minimum height=1.745cm] (aug) at (5.675,-13.0175)
+       {\textcolor{ragamber}{\bfseries Augmented prompt}\\[1pt]
+        {\sml\color{cmtgray} original query\\ + retrieved passages}};
+
+  % ---------------- generation ----------------
+  \node[bx,draw=raggreen,minimum height=0.90cm] (llm) at (5.675,-15.740)
+       {\textcolor{raggreen}{\bfseries Language model}};
+  \node[bx,draw=raggreen,minimum height=0.90cm] (out) at (5.675,-17.120)
+       {\textcolor{raggreen}{\bfseries Generated response}};
+
+  \draw[ar,raggreen] (llm) -- (out);
+
+  % ---------------- between stages ----------------
+  \draw[ar,ragamber] (5.675,-11.095) -- (5.675,-11.795);
+  \draw[ar,raggreen] (5.675,-14.240) -- (5.675,-14.940);
+  % balance the bounding box against the elbow that runs down the right
+  \path (-0.66,0);
+\end{tikzpicture}

@@ -1,0 +1,36 @@
+\begin{tikzpicture}[font=\small]
+
+  \begin{scope}[on background layer]
+    \fill[boxblue,opacity=0.75]   (-2.6,0) ellipse (4.3cm and 3.0cm);
+    \fill[boxyellow,opacity=0.75] ( 2.6,0) ellipse (4.3cm and 3.0cm);
+  \end{scope}
+  \draw[rulegray,thick] (-2.6,0) ellipse (4.3cm and 3.0cm);
+  \draw[rulegray,thick] ( 2.6,0) ellipse (4.3cm and 3.0cm);
+
+  \node[font=\footnotesize\bfseries,align=center,text width=5cm,anchor=south]
+       at (-4.0,3.15) {Automatic interpretation\\by language models};
+  \node[font=\footnotesize\bfseries,align=center,text width=5cm,anchor=south]
+       at ( 4.0,3.15) {Severity quantified\\under a standard};
+
+  \node[align=center,text width=3.3cm,font=\scriptsize] at (-4.35,0)
+       {LLMSecConfig\\{\itshape IaC repair}\\[5pt]
+        Minna\\{\itshape cloud remediation}\\[5pt]
+        Rahaman \emph{et al.}\\{\itshape systematic mapping}};
+
+  \node[align=center,text width=3.3cm,font=\scriptsize] at (4.35,0)
+       {Scarfone and Mell\\{\itshape the 2008 proposal}\\[5pt]
+        NISTIR 7502\\{\itshape the standard}\\[5pt]
+        ECAT\\{\itshape manual assignment}\\[5pt]
+        Mohan \emph{et al.}\\{\itshape one-off study}};
+
+  \node[draw,very thick,rounded corners,fill=boxgreen,align=center,
+        text width=2.0cm,inner sep=4pt,font=\scriptsize] (cvm) at (0,0)
+       {\textbf{CVM}\\\emph{empty}};
+
+  \node[align=center,font=\scriptsize\itshape,text width=13cm,anchor=north]
+       at (0,-3.55)
+       {none of the reviewed publications occupies this intersection:
+        automatic interpretation and standardised quantification have so far
+        been pursued in disjoint literatures};
+  \draw[-{Stealth[length=2.6mm]},thick] (0,-3.45) -- (cvm.south);
+\end{tikzpicture}

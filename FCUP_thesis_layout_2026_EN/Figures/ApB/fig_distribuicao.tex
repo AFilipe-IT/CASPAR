@@ -1,0 +1,37 @@
+\begin{tikzpicture}
+\begin{axis}[
+  width=140mm, height=66mm,
+  ybar, bar width=9mm, bar shift=0pt,
+  ymin=0, ymax=228,
+  ytick={0,50,100,150,200},
+  xmin=-0.7, xmax=10.7,
+  xtick={0,1,2,3,4,5,6,7,8,9,10},
+  xticklabels={{$0$},{$[1;2[$},{$[2;3[$},{$[3;4[$},{$[4;5[$},{$[5;6[$},
+               {$[6;7[$},{$[7;8[$},{$[8;9[$},{$[9;10[$},{$10$}},
+  axis x line*=bottom, axis y line*=left,
+  xlabel={CCSS temporal score},
+  ylabel={rules},
+  xlabel style={font=\scriptsize}, ylabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  x tick label style={font=\scriptsize, rotate=32, anchor=east},
+  no markers,
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  ymajorgrids, grid style={rulegray!35, very thin},
+  legend style={font=\scriptsize, at={(0.5,-0.42)}, anchor=north,
+                legend columns=4, draw=rulegray!60, column sep=3mm},
+  legend image code/.code={\draw[#1] (0mm,-1.1mm) rectangle (3.6mm,1.5mm);},
+]
+\addplot[ybar, draw=rulegray!80!black, fill=rulegray!30]
+  coordinates {(0,37)};
+\addlegendentry{None}
+\addplot[ybar, draw=okgreen!60!black, fill=okgreen!30]
+  coordinates {(1,0) (2,1) (3,37)};
+\addlegendentry{Low (CAT III)}
+\addplot[ybar, draw=strorange!70!black, fill=boxyellow!70]
+  coordinates {(4,56) (5,210) (6,29)};
+\addlegendentry{Medium (CAT II)}
+\addplot[ybar, draw=warnred!70!black, fill=warnred!25]
+  coordinates {(7,113) (8,22) (9,8) (10,1)};
+\addlegendentry{High and Critical (CAT I)}
+\end{axis}
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+\begin{tikzpicture}[font=\footnotesize,
+  st/.style={draw,rounded corners=2pt,align=center,fill=white,
+             text width=27mm,minimum height=12mm,inner sep=3pt},
+  fl/.style={-{Latex[length=2.2mm]},thick},
+  lb/.style={font=\scriptsize\itshape,inner sep=1.5pt,fill=white}]
+
+  \node[st,fill=boxgray,anchor=west] (src) at (0,0) {\textbf{\emph{Benchmark}\\de segurança}};
+  \node[st,fill=boxyellow,anchor=west] (txt) at (4.4,1.35)
+       {Extracção de texto\\\scriptsize preservando a página};
+  \node[st,fill=boxyellow,anchor=west] (xml) at (4.4,-1.35)
+       {Leitor XML\\\scriptsize árvore XCCDF};
+  \node[st,anchor=west] (seg) at (8.8,0)
+       {Segmentação\\\scriptsize um registo por recomendação};
+  \node[st,anchor=west] (rec) at (12.6,0)
+       {Recomendações\\estruturadas\\[1pt]\scriptsize identificador\\\scriptsize descrição\\\scriptsize remediação\\\scriptsize valor por omissão};
+  \node[st,fill=boxblue,anchor=west] (idx) at (16.4,0)
+       {Índice lexical\\[1pt]\scriptsize directiva $\rightarrow$\\\scriptsize recomendações};
+
+  \draw[fl] (src.east) -- node[lb,above,pos=0.55]{PDF} (txt.west);
+  \draw[fl] (src.east) -- node[lb,below,pos=0.55]{XCCDF} (xml.west);
+  \draw[fl] (txt.east) -- (seg.west);
+  \draw[fl] (xml.east) -- (seg.west);
+  \draw[fl] (seg) -- (rec);
+  \draw[fl] (rec) -- (idx);
+\end{tikzpicture}

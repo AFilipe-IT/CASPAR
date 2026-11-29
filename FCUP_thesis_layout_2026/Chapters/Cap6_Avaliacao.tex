@@ -1,0 +1,680 @@
+% Capítulo 6 --- Avaliação
+\chapter{Avaliação}
+\label{cap:avaliacao}
+
+Os capítulos anteriores definiram o instrumento, a metodologia que o faz
+funcionar e a implementação que o realiza. Falta a pergunta que decide se o
+trabalho vale alguma coisa: o instrumento mede bem?
+
+Cada uma das quatro questões de investigação enunciadas na
+Secção~\ref{sec:hipotese} é convertida numa experiência com protocolo
+declarado, critério de aceitação fixado antes de alguém ter olhado para o
+resultado, e uma leitura crítica do que a experiência \emph{não} demonstra.
+Esta última parte não é modéstia decorativa: um instrumento de medida julga-se
+tanto pelos números que produz como pela honestidade com que delimita o
+alcance deles, e há neste capítulo pelo menos um resultado --- o acordo
+perfeito com o juízo pericial --- cujo alcance real é bem mais estreito do que
+o seu valor sugere.
+
+\section{Desenho da avaliação}
+\label{sec:desenho}
+
+Avaliar um instrumento de medida não é o mesmo que avaliar um detector. Um
+detector responde a uma pergunta binária e mede-se pela frequência com que
+acerta; um instrumento responde com um número, e há três coisas distintas a
+demonstrar --- que o número está certo, que o instrumento reage às condições a
+que deve reagir e só a essas, e que o mesmo número sai uma segunda vez. A
+estas acresce uma quarta, própria de qualquer proposta que entra num campo já
+povoado: a relação com o que já existe.
+
+Daí quatro experiências, uma por questão de investigação. A QI1 mede a
+\emph{fidelidade} como a fracção de controlos cuja banda CCSS diverge da
+gravidade DISA atribuída por peritos ao controlo equivalente, com critério de
+aceitação $D \le 0{,}20$. A QI2 mede a \emph{detecção} como cobertura sobre
+configurações deliberadamente inseguras e precisão sobre as suas contrapartes
+endurecidas, com critério de $0{,}90$ para ambas. A QI3 mede a
+\emph{reprodutibilidade} como o número de resultados distintos obtidos ao
+repetir a mesma avaliação --- sendo o critério exactamente um --- juntamente
+com o acordo entre execuções repetidas da construção. A QI4 avalia o
+\emph{posicionamento} qualitativamente, através da sobreposição e dos pontos
+cegos recíprocos face ao Trivy e ao OpenSCAP sobre as mesmas entradas. As
+quatro correm contra o mesmo artefacto congelado, identificado pelo seu resumo
+criptográfico; nenhuma reconstrói a base de conhecimento nem toca na rede.
+
+O critério de $0{,}20$ da QI1 é o único não evidente. A gravidade DISA é ela
+própria uma classificação editorial de três níveis, produzida por peritos que
+não pontuaram os mesmos controlos com o mesmo modelo; exigir acordo total
+seria exigir que dois instrumentos diferentes coincidissem exactamente, o que
+não sucede nem entre peritos humanos. Admitir um desvio em cinco reconhece a
+granularidade grosseira da referência sem tornar o critério vazio.
+
+\subsection{Materiais e artefacto}
+\label{sub:materiais}
+
+Todas as medições relatadas neste capítulo foram obtidas na mesma máquina, com
+o mesmo artefacto, e são reprodutíveis através dos comandos dados no
+Apêndice~\ref{ap:reproducao}. A Tabela~\ref{tab:ambiente} regista o ambiente,
+porque um número de desempenho sem a máquina que o produziu não é um
+resultado.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Ambiente de execução da avaliação]{Ambiente de execução. Os tempos da
+Secção~\ref{sec:desempenho} dependem desta máquina; as pontuações, por
+concepção, não dependem de nenhuma.}
+\label{tab:ambiente}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Componente} & \textbf{Versão} \\
+\midrule
+Artefacto em avaliação    & \caspar{} 1.0.0 \\
+Sistema operativo         & Ubuntu 24.04.4 LTS, kernel 6.18 \\
+Interpretador             & Python 3.12.3 \\
+Base de dados             & SQLite 3.45.1 \\
+Máquina                   & 20 processadores lógicos, 15\,GiB de memória \\
+Modelo de língua          & \code{qwen2.5:14b} via Ollama, $T = 0{,}1$ \\
+Ferramentas de comparação & Trivy 0.70.0; OpenSCAP 1.3.9 com SCAP Security Guide \\
+Referência pericial       & lista CCE do Apache HTTP Server 2.2/2.4 (NIST) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Uma assimetria da tabela merece nota: o modelo de língua aparece no ambiente
+apenas porque a experiência da Secção~\ref{sub:det-constr} o exercita
+deliberadamente, para medir a estabilidade da construção. Nenhuma outra
+experiência o invoca e nenhuma das pontuações relatadas passa por ele --- a
+base de conhecimento foi congelada antes de a avaliação começar, e o seu
+resumo criptográfico é o mesmo em todas as medições.
+
+\subsection{O artefacto em avaliação}
+\label{sub:artefacto}
+
+O artefacto é a base de conhecimento distribuída com o \caspar{} 1.0.0,
+identificada pelo resumo SHA-256 \code{83b3ee01\ldots} calculado sobre as suas
+quatro tabelas de conteúdo. Contém 514 regras pontuadas e 32 cadeias de ataque
+distribuídas por doze tecnologias; o Apêndice~\ref{ap:base} lista a composição
+alvo a alvo.
+
+Três leituras importam. Primeira, 396 das 514 regras ($77\,\%$) provêm da
+interpretação automática de prosa por um modelo de língua, 85 da travessia de
+XCCDF da DISA e as restantes de curadoria manual --- o número que dá
+substância ao objectivo O1. Segunda, a distribuição é muito desigual, com o
+\code{azure-iac} a contribuir sozinho com $43\,\%$ das regras, o que reflecte
+a densidade do referencial de origem e não uma escolha de desenho. Terceira,
+as onze cadeias do Apache concentram um terço do total, por ter sido o alvo
+mais trabalhado; a Secção~\ref{sec:ameacas} volta a este ponto.
+
+\section{QI1 --- Fidelidade das pontuações}
+\label{sec:fidelidade}
+
+\subsection{Protocolo}
+\label{sub:proto-fid}
+
+A pergunta a que aqui se responde é se as pontuações produzidas
+automaticamente concordam com o juízo de peritos independentes. Responder-lhe
+exige uma referência externa que não tenha sido produzida por este trabalho e
+que classifique os mesmos controlos. Essa referência existe e foi descrita na
+Secção~\ref{sec:cce}: a lista CCE do NIST para o Apache HTTP Server
+cruza cada controlo de configuração com a secção correspondente do referencial
+CIS e com a gravidade DISA do STIG equivalente. Essa gravidade --- CAT~I,
+CAT~II ou CAT~III --- é a peça decisiva: foi atribuída por peritos da Defense
+Information Systems Agency, sem ligação nenhuma a este trabalho, e traduz-se em
+bandas de pontuação através do mapeamento fixado na Tabela~\ref{tab:bandas}.
+
+Para cada entrada CCE com referência CIS e gravidade DISA, procura-se a regra
+correspondente na base de conhecimento, primeiro por identificador CCE e depois
+por nome de directiva; quando um identificador cobre mais do que um valor
+inseguro da mesma directiva, regista-se acordo se \emph{alguma} das pontuações
+associadas cair na banda esperada, porque a gravidade DISA é atribuída ao
+controlo e não a cada valor. A taxa de desvio $D$ é a fracção de controlos
+emparelhados cuja banda difere da categoria pericial, e o critério $D \le
+0{,}20$ foi fixado no código do validador antes da execução.
+
+Qual das duas pontuações da Secção~\ref{sec:ccss} se compara é uma escolha
+metodológica. Uma categoria DISA julga a má configuração em si e não o estado
+corrente da ameaça no terreno, pelo que a grandeza comparável é a pontuação
+\emph{base} e é sobre ela que o critério incide; a temporal é reportada como
+leitura secundária deliberadamente desfavorável, porque um instrumento que só
+concordasse com os peritos depois de escolhida a métrica mais benigna não teria
+demonstrado grande coisa.
+
+\subsection{Resultados}
+\label{sub:res-fid}
+
+A lista CCE contém 105 entradas com referência CIS. Destas, 50 trazem gravidade
+DISA reconhecível --- 46 CAT~II e 4 CAT~I --- e para 20 foi possível localizar
+a regra correspondente na base de conhecimento. Sobre esses 20 controlos, as
+duas leituras produzem o seguinte:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{base} & \textbf{temporal} \\
+ & \emph{(primária)} & \emph{(secundária)} \\
+\midrule
+Controlos com pontuação e gravidade & 20 & 20 \\
+Acordos com a banda DISA            & \textbf{20} & \textbf{17} \\
+Taxa de desvio $D$                  & $0{,}00$ & $0{,}15$ \\
+Critério ($D \le 0{,}20$)           & \textbf{cumprido} & \textbf{cumprido} \\
+Intervalo de Wilson a $95\,\%$      & $[83{,}9\,\%;\ 100\,\%]$ &
+                                      $[64{,}0\,\%;\ 94{,}8\,\%]$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A leitura primária não regista um único desvio: as vinte pontuações base caem
+todas dentro da banda que a gravidade pericial prevê, tomando três valores
+distintos --- $4{,}3$, $5{,}0$ e $5{,}8$ --- dentro da banda CAT~II
+$[4{,}0;\,6{,}9]$. A leitura secundária regista três desvios, e regista-os
+todos no mesmo sítio: três controlos que a pontuação base coloca em $4{,}3$,
+mesmo no piso da banda, e que o ajuste temporal empurra para $3{,}5$, meio
+ponto abaixo dele. O critério é cumprido nas duas leituras, mas a segunda expõe
+uma fragilidade de fronteira analisada adiante.
+
+\subsection{Leitura crítica}
+\label{sub:lei-fid}
+
+Vinte em vinte, na leitura primária, é um bom resultado, e seria desonesto
+apresentá-lo sem o delimitar de imediato.
+
+\paragraph{Só uma banda foi exercitada.} Os vinte controlos emparelhados são
+\emph{todos} CAT~II. As suas pontuações distribuem-se por $1{,}5$ pontos dentro
+de uma banda de $2{,}9$, pelo que há discriminação \emph{dentro} da banda ---
+o instrumento separa a exposição de módulos com escrita no sistema de ficheiros
+da mera divulgação de versão ---, mas discriminar dentro de uma banda não é
+discriminar \emph{entre} bandas, e um instrumento degenerado que atribuísse
+$5{,}0$ aos vinte obteria a mesma taxa de desvio nula. A causa não é uma
+escolha do experimentador: das 50 entradas CCE com gravidade reconhecível, 46
+são CAT~II, 4 são CAT~I e \emph{nenhuma} é CAT~III, e as únicas que poderiam
+ter exercitado uma segunda banda --- as quatro CAT~I --- não existem no
+artefacto. A experiência não tem, portanto, poder nenhum para detectar
+subestimação sistemática dos controlos mais graves, o erro que mais importaria
+detectar.
+
+\paragraph{A leitura temporal atravessa o piso da banda.} Os três desvios
+partilham a mesma forma de vector: acesso pela rede, complexidade média, sem
+autenticação, um único impacto parcial, e nível geral de exploração
+\emph{Low}. Para o \code{TraceEnable}, a Equação~\ref{eq:base} dá
+$f_{\text{exploração}} = 8{,}5888$ e $f_{\text{impacto}} = 2{,}8628$, donde uma
+pontuação base de $4{,}3$; a Equação~\ref{eq:texploit} atenua a exploração pelo
+coeficiente $0{,}80$ que a norma associa a \emph{Low}, e a
+Equação~\ref{eq:temporal} devolve $3{,}5$ --- meio ponto abaixo do piso da
+CAT~II. Não é uma discordância substantiva com os peritos: na leitura base os
+três controlos assentam no degrau mais baixo da banda que os peritos lhes
+atribuíram, e o ajuste temporal empurra-os ligeiramente para fora dela. O que
+isto revela é a fragilidade do esquema de bandas junto às suas fronteiras, onde
+uma diferença de $0{,}8$ pontos numa escala contínua se torna uma mudança
+categórica com consequências operacionais desproporcionadas face à causa ---
+um argumento para reportar a pontuação contínua e não apenas a banda, que é o
+que o \caspar{} faz.
+
+\paragraph{A cobertura da referência é parcial.} Ligaram-se 20 das 105
+entradas, $19\,\%$; as restantes não trazem gravidade DISA ou descrevem
+controlos que a base não cobre. Com $n = 20$, uma taxa de acordo verdadeira de
+$85\,\%$ seria compatível com o observado na leitura base, e uma de $65\,\%$
+com a temporal.
+
+Dentro destes limites, a experiência estabelece o que mais importa para a
+hipótese: as pontuações base produzidas sem intervenção humana não divergem do
+juízo pericial disponível em nenhum caso verificável. O que não estabelece ---
+a capacidade de discriminar entre bandas --- fica registado na
+Secção~\ref{sec:ameacas} e retomado no Capítulo~\ref{cap:conclusao} como
+trabalho futuro.
+
+\section{QI2 --- Detecção}
+\label{sec:deteccao}
+
+\subsection{Protocolo}
+\label{sub:proto-det}
+
+A fidelidade responde por quanto vale o número; a detecção, por se o
+instrumento reage às condições certas. Um instrumento que pontua bem mas não vê
+a má configuração é inútil, e um que vê más configurações onde não as há é pior
+do que inútil, porque destrói a confiança de quem o usa.
+
+O protocolo usa pares de ficheiros: para cada uma de dez tecnologias,
+escreveu-se um ficheiro deliberadamente inseguro e uma contraparte endurecida
+que declara \emph{as mesmas directivas} com valores conformes. A lista de
+achados que cada ficheiro inseguro deveria produzir foi fixada no código de
+avaliação antes da execução, o que impede a acomodação retrospectiva do
+critério. A cobertura calcula-se sobre os ficheiros inseguros e a precisão
+sobre as contrapartes endurecidas, onde qualquer achado é por construção um
+falso positivo; o critério de aceitação foi fixado em $0{,}90$ para ambas.
+
+\subsection{Resultados}
+\label{sub:res-det}
+
+Os dez ficheiros inseguros contêm 96 más configurações declaradas. O
+instrumento encontrou-as todas e não assinalou nada em nenhuma das dez
+contrapartes endurecidas: cobertura, precisão e $F_1$ de $100\,\%$, com
+intervalo de Wilson a $95\,\%$ de $[96{,}2\,\%;\ 100\,\%]$ sobre $n = 96$. O
+critério de $0{,}90$ é cumprido.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap6/fig_deteccao}}}
+\caption[Pontuações dos pares vulnerável e endurecido]{Pontuação global de cada
+par. A contraparte endurecida declara as mesmas directivas com valores conformes
+e produz, em todos os casos, pontuação nula e zero achados.}
+\label{fig:deteccao}
+\end{figure}
+
+Duas observações qualitativas acompanham os números. A pontuação global separa
+nitidamente os dois membros de cada par --- de $5{,}0$ a $10{,}0$ nos ficheiros
+inseguros, exactamente $0{,}0$ nos endurecidos ---, o que confirma que a
+agregação pelo pior achado individual se comporta como pretendido. E os 136
+achados produzidos excedem os 96 esperados: não são falsos positivos, mas más
+configurações reais que não constavam da lista fixada à partida, lista que se
+manteve por ter sido declarada antes da execução.
+
+\subsection{Leitura crítica}
+\label{sub:lei-det}
+
+O resultado é perfeito, e a perfeição é aqui mais um sinal de aviso do que uma
+marca de qualidade.
+
+\paragraph{O material é construído, e construído por quem avalia.} Os vinte
+ficheiros foram escritos dentro deste trabalho para exercitar regras que se
+sabia existirem na base de conhecimento. A experiência mede se o instrumento
+aplica correctamente as regras que tem; não mede se essas regras chegam para
+uma configuração de produção real, escrita por outra pessoa, com directivas que
+ninguém antecipou. É a diferença entre verificar que um instrumento está
+calibrado e verificar que serve no terreno.
+
+\paragraph{A precisão foi medida no caso mais favorável.} Os falsos positivos
+são contados apenas sobre as contrapartes endurecidas, que declaram as mesmas
+directivas com valores conformes --- o cenário em que o instrumento dispõe de
+toda a informação de que precisa. Uma configuração real contém directivas fora
+do referencial, comentários, inclusões e valores dependentes do contexto, e é aí
+que nasce o falso positivo. O tratamento de directivas desconhecidas, descrito
+na Secção~\ref{sec:desconhecidas}, existe precisamente para esse caso, mas esta
+experiência não o exercita.
+
+\paragraph{Um ponto cego veio à luz, e não por este protocolo.} O ficheiro de
+teste Terraform contém a directiva \code{https\_traffic\_only\_enabled}, um
+sinónimo moderno do controlo que a construção mapeou sob o nome
+\code{secure\_transfer\_required}. A extracção reteve um dos nomes e não o
+outro. Este protocolo não detecta a falha --- foi a comparação com o Trivy, na
+Secção~\ref{sub:trivy-aval}, que a tornou visível. É a demonstração mais clara
+de que o protocolo emparelhado tem um limite estrutural: só encontra aquilo que
+quem escreveu o par já sabia procurar.
+
+A conclusão defensável é, portanto, mais estreita do que os números sugerem:
+nas condições em que a regra existe e a directiva é reconhecida, o instrumento
+detecta-a sem falhar e não assinala o valor conforme. A sensibilidade a
+configurações não curadas continua por medir, e a Secção~\ref{sec:ameacas}
+classifica esta lacuna como a mais importante das ameaças à validade externa.
+
+\section{QI3 --- Reprodutibilidade}
+\label{sec:reprodutibilidade}
+
+Esta é a questão central da dissertação. A reprodutibilidade não é aqui uma
+propriedade desejável entre outras: é o que distingue um instrumento de medida
+de um conselheiro automático. Há duas afirmações a demonstrar, de naturezas
+diferentes --- que a avaliação é determinística, e que a construção, que não o
+é, é suficientemente estável para que o produto que dela sai mereça ser
+consolidado. Entre as duas fica uma terceira, que mede a exposição: quanto da
+base de conhecimento é, de facto, produzido pelo modelo.
+
+\subsection{Determinismo da avaliação}
+\label{sub:det-aval}
+
+A avaliação foi desenhada para não conter fonte nenhuma de variação: não invoca
+modelo de língua, não toca na rede, não consulta relógio nem gerador aleatório e
+percorre as regras por ordem determinada. A demonstração consistiu em avaliar
+dez configurações dez vezes cada --- cem execuções --- alternando entre dois
+\emph{ficheiros} de base de dados, um com 790 registos de análises anteriores e
+$612\,\mathrm{MB}$, o outro vazio e com $1{,}2\,\mathrm{MB}$, comparando um
+resumo criptográfico sobre a pontuação global, a gravidade, o conjunto ordenado
+de achados com as suas pontuações e as cadeias detectadas.
+
+O resultado é o mínimo possível: um resumo e uma pontuação por entrada. Que se
+mantenha através dos dois ficheiros é o ponto mais informativo do ensaio, por
+demonstrar empiricamente o que a Secção~\ref{sec:manifesto} afirmava por
+concepção --- que a tabela de resultados está excluída do resumo. Os dois
+ficheiros diferem em $611\,\mathrm{MB}$ e produzem o mesmo resumo
+\code{83b3ee01\ldots}, porque o conteúdo em que diferem não é conhecimento.
+
+\subsection{Dependência do modelo}
+\label{sub:dependencia-modelo}
+
+A estabilidade da construção importa na exacta medida em que o modelo produz a
+base de conhecimento, e essa medida não precisa de ser estimada: conta-se. O
+procedimento híbrido de extracção descrito na Secção~\ref{sub:extraccao} foi
+repetido sobre o CIS Apache HTTP Server 2.4 Benchmark v2.3.0 com o modelo
+desligado, registando para cada secção de recomendação o mecanismo que a
+resolveria.
+
+A leitura do referencial produz 87 secções. Destas, 15 descrevem procedimentos
+do sistema operativo --- posse de ficheiros, gestão de serviços, instalação de
+pacotes --- e não directivas de configuração, sendo excluídas por fora de
+âmbito pela etapa de classificação; as restantes 72 são o universo sobre o qual
+a repartição é reportada. A heurística de padrão reconhece 7 secções (9,7\%), a
+heurística de ausência mais 3 (4,2\%), e as 62 remanescentes (86,1\%) não
+exibem padrão reconhecível e seguem para o modelo de linguagem. A
+Figura~\ref{fig:extraccao-split} mostra a repartição. A medição reproduz-se com
+\code{scripts/extraction\_split.py}, que corre as mesmas heurísticas offline,
+sem rede e sem modelo.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap6/fig_extraccao_split}}}
+\caption[Repartição dos mecanismos de extracção]{Fatia das recomendações do
+referencial resolvida por cada mecanismo de extracção.}
+\label{fig:extraccao-split}
+\end{figure}
+
+Uma ressalva delimita a leitura. Só a heurística de padrão dispensa o modelo por
+completo, por ser o único percurso que produz uma candidata de confiança
+elevada, aceite tal como foi extraída; as três secções reconhecidas pela
+heurística de ausência produzem uma candidata de confiança média, que é na mesma
+submetida ao modelo para confirmação. A fatia deste referencial que chega à base
+sem que um modelo a tenha lido é, portanto, os 9,7\% da heurística de padrão.
+
+Seguem-se duas consequências. As heurísticas não são o mecanismo dominante da
+extracção, mas um filtro determinista barato para os casos inequívocos, pelo que
+o que o método afirma não é que a construção evita o modelo, mas que o confina;
+e, porque cerca de seis em cada sete secções exigem genuinamente interpretação
+semântica, é a estabilidade dessa interpretação --- medida a seguir --- que
+determina se uma base gerada merece confiança. Os valores são os de um
+referencial: um escrito num estilo mais regular deslocaria a repartição para as
+heurísticas, e um menos regular afastá-la-ia delas.
+
+\subsection{Estabilidade da construção}
+\label{sub:det-constr}
+
+A construção invoca um modelo de língua, e um modelo de língua é probabilístico
+mesmo a baixa temperatura. A pergunta pertinente não é se a construção é
+determinística --- não é, e o método não o afirma --- mas se a sua variação é
+suficientemente pequena para que congelar uma execução seja uma decisão
+defensável.
+
+A experiência repetiu cinco vezes a classificação CCSS dos trinta controlos do
+Apache HTTP Server, com o modelo e os parâmetros de produção
+(\code{qwen2.5:14b}, $T = 0{,}1$), sem escrever na base de dados: 150 invocações,
+registadas uma a uma. Vinte e nove dos trinta controlos ($96{,}7\,\%$)
+produziram um vector CCSS idêntico nas cinco execuções; o acordo modal médio do
+vector completo foi de $98{,}7\,\%$; as submétricas AC, C, I, A e GRL foram
+unânimes, e a divergência residual recaiu inteiramente sobre o GEL
+($98{,}7\,\%$). A amplitude da pontuação base foi $0{,}00$ em todos os
+controlos, os trinta mantiveram banda estável, e nenhuma das 150 invocações
+recorreu ao valor conservador.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap6/fig_determinismo}}}
+\caption[Estabilidade da construção e determinismo da avaliação]{As duas fases
+lado a lado. À esquerda, o acordo entre execuções da fase que invoca o modelo de
+língua; à direita, o contraste entre a variação residual da construção e a
+ausência de variação na avaliação.}
+\label{fig:determinismo}
+\end{figure}
+
+A única discordância ocorreu no controlo CIS 7.4, sobre a aceitação de
+\code{SSLProtocol +SSLv3}: em três execuções o modelo classificou o nível geral
+de exploração como \emph{Medium} e nas outras duas como \emph{High}. A
+divergência não alterou pontuação nenhuma, por razão mais forte do que
+coincidência: a pontuação base não depende do GEL, e quanto à temporal, o vector
+deste controlo --- acesso pela rede, complexidade baixa, sem autenticação ---
+produz uma componente de exploração de $9{,}9968$, praticamente no tecto da
+escala, que o coeficiente $1{,}2$ de \emph{High} levaria a $11{,}996$ e o
+$\min(10;\,\cdot)$ da Equação~\ref{eq:texploit} trunca em $10$. A diferença
+reduz-se a $0{,}0032$ pontos, que o arredondamento apaga: a discordância é de
+vocabulário sobre a maturidade do ferramental de exploração, e a saturação da
+escala absorve-a.
+
+Três aspectos merecem ênfase. As quatro submétricas que determinam o impacto
+foram unânimes em todas as invocações; a variação residual concentrou-se na
+única submétrica temporal cujo valor depende de um juízo sobre o estado do
+mundo. Nenhuma das 150 invocações recorreu ao valor conservador, o mecanismo
+descrito na Secção~\ref{sub:llm-falhas} que se activa quando o modelo falha três
+tentativas de produzir saída válida. E, o que mais releva para a hipótese, a
+variação observada não se propaga: mesmo o único vector instável produz a mesma
+pontuação e a mesma banda.
+
+\subsection{Verificação por terceiros}
+\label{sub:manifesto-aval}
+
+Uma reprodutibilidade que só o autor consegue confirmar não é
+reprodutibilidade. Cada relatório transporta um manifesto que identifica o que
+produziu o número --- versão do instrumento, interpretador, ficheiro de base de
+dados e o seu resumo SHA-256, alvo e número de regras aplicadas. Quem recebe o
+relatório recalcula o resumo sobre a sua própria cópia e compara: se coincide,
+tem a garantia de que a mesma entrada produz a mesma pontuação sem confiar em
+quem o produziu; se não coincide, sabe exactamente o que mudou. É a diferença
+prática entre um número reprodutível e um número em que se pede para
+acreditar.
+
+\subsection{Leitura crítica}
+\label{sub:lei-rep}
+
+O determinismo da avaliação é uma consequência do desenho, e a experiência
+confirma-o sem o descobrir: seria surpreendente que código sem fontes de
+variação produzisse variação. O valor do ensaio está sobretudo em ter tornado
+verificável a exclusão da tabela de resultados do resumo, que era uma afirmação
+sobre a implementação e passou a ser uma observação.
+
+A estabilidade da construção é, pelo contrário, um resultado genuinamente
+empírico, com limites claros: mediram-se um modelo, uma temperatura, um
+referencial e trinta controlos, com cinco repetições. Nada autoriza a
+extrapolação para outro modelo, e o intervalo de Wilson para a unanimidade,
+$[83{,}3\,\%;\ 99{,}4\,\%]$, mostra que trinta controlos são poucos. A
+experiência mede ainda \emph{acordo} e não correcção --- cinco execuções que
+concordassem no mesmo erro dariam o mesmo resultado ---, e é por isso que a
+revisão humana da construção não é dispensável: a estabilidade torna a revisão
+possível, não desnecessária.
+
+\section{QI4 --- Posicionamento face às ferramentas estabelecidas}
+\label{sec:posicionamento}
+
+A questão do posicionamento não é retórica. Se o instrumento proposto se limita
+a fazer pior o que o Trivy e o OpenSCAP já fazem bem, o trabalho não se
+justifica. A experiência consistiu em correr as ferramentas estabelecidas sobre
+exactamente as mesmas entradas e comparar o que cada uma vê e como o exprime.
+
+\subsection{Comparação com o Trivy}
+\label{sub:trivy-aval}
+
+O Trivy foi executado em modo \code{trivy config} sobre os dois ficheiros de
+infraestrutura como código do conjunto de teste. Sobre o
+\code{Dockerfile.vulnerable} reportou cinco achados contra os quatro do
+\caspar{}, com quatro em comum; sobre o \code{azure\_storage\_vulnerable.tf},
+doze contra nove, com cinco em comum, quatro exclusivos do \caspar{} e seis
+exclusivos do Trivy. Os pontos cegos são, portanto, recíprocos, e reflectem
+catálogos construídos a partir de prioridades diferentes.
+
+No \code{Dockerfile}, as quatro más configurações que o \caspar{} identifica
+--- utilizador \code{root}, porto 22 exposto, imagem sem etiqueta de versão e
+ausência de \code{HEALTHCHECK} --- correspondem uma a uma a regras do Trivy, e
+a regra que o Trivy acrescenta é um controlo de higiene de imagem que o CIS não
+trata como controlo de segurança.
+
+Há porém um caso que importa mais do que a contagem. O ficheiro contém a
+directiva
+\code{https\_traffic\_only\_enabled}; o \caspar{} tem a regra correspondente,
+mas sob o nome \code{secure\_transfer\_required}, porque a extracção reteve um
+dos dois sinónimos do mesmo controlo CIS e não o outro. O Trivy, cujo catálogo
+foi construído com conhecimento do dialecto \code{azurerm}, apanha o controlo
+sob ambos os nomes. É uma falha real, e a sua natureza é instrutiva: não é uma
+pontuação errada nem uma aproximação silenciosa, é um nome em falta,
+atribuível a um passo identificado da construção e corrigível pela promoção de
+uma regra. É o modo de falha que a metodologia escolheu ao recusar o
+emparelhamento aproximado, discutido na Secção~\ref{sec:alvo}.
+
+O contraste de fundo não está nas contagens. Para as treze ocorrências que
+reporta no ficheiro Terraform, o Trivy devolve quatro etiquetas ordinais; o
+\caspar{} devolve nove pontuações contínuas entre $5{,}0$ e $8{,}5$,
+acompanhadas do vector CCSS que as gera e do manifesto que as torna
+verificáveis. Não são respostas melhores ou piores à mesma pergunta: são
+respostas a perguntas diferentes.
+
+\subsection{Comparação com o OpenSCAP}
+\label{sub:oscap-aval}
+
+O OpenSCAP opera sobre o estado vivo do sistema, o que torna a comparação
+metodologicamente mais delicada. Fixou-se por isso um terreno comum: o
+subconjunto de controlos do perfil CIS Level~1 Server para Ubuntu decidíveis
+pela leitura de um valor de configuração, que é exactamente o terreno que o alvo
+\code{ubuntu} do \caspar{} cobre com as suas 18 regras de \code{sysctl} e
+\code{login.defs}. Nesse terreno, 38 regras do perfil sobrepõem-se.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap6/fig_fronteira}}}
+\caption[A fronteira entre configuração declarada e estado vivo]{A fronteira
+entre configuração declarada e estado vivo. Os dois instrumentos partilham um
+terreno comum e divergem em tudo o resto: no objecto que observam e na forma do
+veredicto que emitem.}
+\label{fig:fronteira}
+\end{figure}
+
+As ferramentas concordam sobre \emph{o que} importa --- a mesma família de
+controlos --- e divergem sobre \emph{como} o julgam. Num sistema Ubuntu~22.04 o
+OpenSCAP devolveu vinte e quatro falhas e uma passagem, cada uma com uma
+gravidade editorial de três níveis e nenhuma com ordenação; o \caspar{} devolveu
+nove achados e uma pontuação global de $5{,}8$, graduada, explicada e atestada.
+O veredicto do OpenSCAP varia legitimamente com o estado da máquina, porque
+auditar estado é o seu propósito; o do \caspar{} é idêntico onde quer que seja
+recalculado, porque o objecto que observa é o ficheiro declarado. A cada um
+falta exactamente o que o outro tem.
+
+Uma observação colhida por acaso ilustra a diferença de acoplamento. A máquina
+de avaliação corre Ubuntu~24.04 e o conteúdo do SCAP Security Guide nela
+disponível vai apenas até ao Ubuntu~22.04: executado com esse conteúdo, o
+OpenSCAP devolveu, para as 37 regras do terreno comum, zero veredictos --- 25
+não aplicáveis pela verificação de plataforma e 12 não seleccionadas ---
+enquanto o \caspar{} avaliou os mesmos ficheiros sem alteração nenhuma. Não é
+uma falha do OpenSCAP, é o preço racional de vincular o conteúdo à distribuição
+concreta que descreve; mas mostra que avaliar o ficheiro declarado, em vez do
+sistema, compra portabilidade.
+
+\subsection{Leitura crítica}
+\label{sub:lei-pos}
+
+Duas ressalvas. A comparação com o Trivy assentou em duas entradas, o que é
+pouco para caracterizar catálogos com centenas de regras; o que estabelece é a
+existência de pontos cegos recíprocos, não a sua dimensão. E a correspondência
+entre achados do \caspar{} e regras do Trivy foi estabelecida pela leitura dos
+títulos e não por um mapeamento formal, que não existe: os dois catálogos não
+partilham identificadores. Onde a correspondência é discutível, contou-se como
+exclusiva, que é a leitura menos favorável ao instrumento proposto.
+
+\section{Desempenho e custo das duas fases}
+\label{sec:desempenho}
+
+A separação em duas fases produz uma assimetria de custo que é ela própria um
+resultado: o trabalho caro é feito uma vez, e o trabalho que se repete é barato.
+
+O tempo de avaliação das dez configurações de teste foi medido com vinte
+repetições após aquecimento, da resolução da entrada ao resultado completo.
+Todas terminam abaixo de duzentos milissegundos, com medianas entre $14$ e
+$158$. O caso mais lento é o Apache, o alvo com mais cadeias declaradas, onze,
+por a detecção de cadeias percorrer combinações de achados: o tempo escala com
+o número de achados e de cadeias e não com o tamanho do ficheiro --- o
+\code{Dockerfile} de $120$ bytes e o \code{sysctl.conf} oito vezes maior custam
+praticamente o mesmo. Estes valores cabem confortavelmente no orçamento de um
+gancho de pré-commit ou de um passo de integração contínua, um dos requisitos
+assumidos no Capítulo~\ref{cap:metodo}.
+
+Do outro lado da fronteira, o custo é de outra ordem de grandeza. Os registos da
+experiência de determinismo dão a medida directa: 150 classificações CCSS com
+tempo mediano de $44{,}5$ segundos por controlo, entre $30{,}4$ e $63{,}5$
+segundos. Extrapolando para o artefacto completo, as 396 regras interpretadas
+por modelo de língua representam aproximadamente $4{,}9$ horas de computação; um
+alvo de dimensão média, como os 35 controlos do Apache, cerca de 26 minutos. A
+razão entre as duas escalas é de aproximadamente $1\,600$ para $1$ por operação,
+e é esta assimetria que justifica a arquitectura: seria absurdo pagar quarenta e
+cinco segundos de inferência por directiva em cada verificação de integração
+contínua, e é exactamente isso que uma abordagem que invocasse o modelo durante
+a avaliação teria de fazer --- além de perder a reprodutibilidade.
+
+O artefacto que daí resulta é pequeno: as quatro tabelas de conteúdo ocupam
+$1{,}2\,\mathrm{MiB}$, dos quais $968\,\mathrm{KiB}$ são as 514 regras
+pontuadas --- o conhecimento destilado de milhares de páginas de referenciais
+em prosa. O ficheiro de desenvolvimento ocupa, em contrapartida,
+$612\,\mathrm{MB}$, mais de $99\,\%$ dos quais registos acumulados de
+análises: conteúdo que não é conhecimento, não entra no resumo e não é
+distribuído.
+
+\section{Ameaças à validade}
+\label{sec:ameacas}
+
+\paragraph{Validade de constructo.} A ameaça mais séria já foi enunciada: a
+referência usada na QI1 é quase degenerada, com 46 das 50 entradas classificadas
+na mesma categoria, o que torna uma taxa de desvio nula compatível com um
+instrumento que não discrimina. Mitigá-la exige uma referência com distribuição
+equilibrada de gravidades --- por exemplo, um STIG completo em XCCDF, cuja
+gravidade é declarada regra a regra --- e é esse o desenho experimental que o
+Capítulo~\ref{cap:conclusao} propõe como prioridade. Uma segunda ameaça é o
+próprio mapeamento entre bandas CCSS e categorias DISA, fixado na
+Tabela~\ref{tab:bandas}: é uma convenção deste trabalho, escolhida antes de
+qualquer medição e nunca alterada, mas uma convenção diferente produziria uma
+taxa de desvio diferente sobre os mesmos dados.
+
+Uma terceira ameaça de constructo é o significado que a submétrica de remediação
+pode ter numa avaliação baseada em ficheiros. A aritmética segue a NISTIR~7502 à
+letra; o que não a pode seguir é a \emph{interpretação} do GRL, que a norma
+define como a fracção do parque instalado que já aplicou a remediação. Avaliar um
+ficheiro de configuração não observa parque instalado nenhum: observa um
+ficheiro. Todas as etiquetas de remediação são por isso mapeadas para o valor
+\emph{None} da norma, $1{,}000$, e o GRL deixa de modular a pontuação,
+sobrevivendo como metadado de relatório e não como termo do cálculo. Duas
+consequências merecem registo. A componente temporal é na prática
+unidimensional --- só o GEL a move, e metade da informação temporal que a norma
+prevê fica por usar. E, sendo o coeficiente $1{,}200$ associado a GEL~\emph{High}
+um amplificador, a pontuação temporal pode exceder a base, como sucede em 7 das
+514 regras: quem lê as duas lado a lado não deve presumir que a temporal é
+sempre a mais benigna.
+
+\paragraph{Validade interna.} Os ficheiros de teste da QI2 foram escritos por
+quem construiu o instrumento, o que cria um risco de circularidade: escrever um
+ficheiro que exercita as regras que se sabe existirem. A mitigação adoptada foi
+fixar as listas de achados esperados no código antes da execução, o que impede o
+ajuste retrospectivo do critério mas não elimina o enviesamento de selecção na
+escrita dos ficheiros. Uma segunda ameaça é que as medições foram feitas na
+máquina de desenvolvimento, com o interpretador quente; os tempos da
+Secção~\ref{sec:desempenho} devem ser lidos como ordens de grandeza e não como
+valores transportáveis para outro ambiente.
+
+\paragraph{Validade externa.} A generalização é limitada segundo três eixos. Na
+cobertura: doze tecnologias, nenhuma delas avaliada contra configurações de
+produção reais e não curadas. Nos referenciais: duas famílias, CIS e STIG, ambas
+de tradição anglo-saxónica e ambas orientadas a servidores; um referencial
+sectorial ou regulamentar poderia comportar-se de outra forma na extracção. Nos
+modelos: um único modelo de língua, de dimensão média, executado localmente. O
+caso do OpenSCAP em Ubuntu~24.04 acrescenta uma nota lateral com valor de aviso:
+os instrumentos de segurança dependem, na prática, da disponibilidade de
+conteúdo actualizado para a plataforma concreta, e essa dependência é uma fonte
+real de falha que nenhuma métrica de exactidão capta.
+
+\paragraph{Validade de conclusão.} Todas as amostras são pequenas: vinte
+controlos para a fidelidade, noventa e seis achados para a detecção, trinta
+controlos com cinco repetições para a estabilidade, duas entradas para a
+comparação. Os intervalos de Wilson foram reportados para tornar essa pequenez
+visível em vez de a esconder atrás de percentagens redondas. Nenhuma conclusão
+deste capítulo deve ser lida como estimativa pontual do desempenho
+populacional, mas pelo que é --- verificação de que o instrumento se comporta
+como especificado nas condições testadas, com os limites dessas condições
+declarados.
+
+\section{Síntese}
+\label{sec:sintese-avaliacao}
+
+O instrumento faz o que a hipótese previa. A avaliação é determinística de forma
+verificável e não apenas por afirmação: cem execuções sobre dois ficheiros que
+diferem em seiscentos megabytes produziram um único resultado por entrada, e o
+manifesto permite a terceiros confirmá-lo. A construção, não determinística por
+natureza, revelou-se estável o bastante para que congelar uma execução seja
+defensável, com a variação restante confinada a uma submétrica temporal.
+
+Quanto à qualidade dos números, o resultado é sólido no que verifica e estreito
+no que alcança. Nenhuma das pontuações base confrontadas com o juízo pericial
+cai fora da banda prevista, mas todas pertencem à mesma banda e a capacidade de
+discriminar gravidades continua por demonstrar; a detecção é perfeita sobre
+material de teste, que é o caso favorável. E o instrumento não domina as
+ferramentas estabelecidas: o sinónimo de directiva que o Trivy apanha e ele não
+é uma falha genuína. O que acrescenta é um número contínuo, rastreável até à
+linha que o origina e reprodutível por quem o recebe --- a lacuna que o
+Capítulo~\ref{cap:estadoarte} identificou.

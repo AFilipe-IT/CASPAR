@@ -1,0 +1,25 @@
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,align=center,fill=white,
+             text width=40mm,minimum height=15mm,inner sep=4pt,font=\small},
+  fl/.style={-{Latex[length=2.8mm]},thick}]
+
+  \node[st,fill=boxblue] (cc) at (0,0) {Candidate control\\\scriptsize directive + bad/good value};
+  \node[st,fill=boxyellow,right=11mm of cc] (rc)
+    {Retrieve benchmark context\\\scriptsize \code{section\_id} $\to$ directive $\to$ TF-IDF};
+  \node[st,fill=boxred,right=11mm of rc] (llm) {LLM\\\scriptsize Appendix C.5 prompt};
+  \node[st,fill=boxyellow,right=11mm of llm] (jv) {JSON validation};
+
+  \node[st,fill=boxyellow,below=24mm of cc] (cs) {Consensus\\\scriptsize (optional)};
+  \node[st,fill=boxyellow,right=11mm of cs] (fb) {Fallback\\\scriptsize (if necessary)};
+  \node[st,fill=boxyellow,right=11mm of fb] (mv) {CCSS metric vector};
+  \node[st,fill=boxgray,right=11mm of mv] (sc)
+    {Base Score +\\Temporal Score\\\scriptsize NISTIR 7502};
+
+  \draw[fl] (cc) -- (rc);
+  \draw[fl] (rc) -- (llm);
+  \draw[fl] (llm) -- (jv);
+  \draw[fl] (jv.south) -- ++(0,-10mm) -| (cs.north);
+  \draw[fl] (cs) -- (fb);
+  \draw[fl] (fb) -- (mv);
+  \draw[fl] (mv) -- (sc);
+\end{tikzpicture}

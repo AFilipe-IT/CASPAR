@@ -1,0 +1,245 @@
+% Chapter 3 --- Related Work
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Related Work}
+\label{cap:estadoarte}
+
+This chapter reviews the work most closely related to the problem addressed in
+this dissertation, from two complementary perspectives.
+Section~\ref{sec:c3-industrial-practice} examines the state of practice through
+the compliance and configuration assessment tools used in operational
+environments and the empirical studies evaluating them;
+Section~\ref{sec:c3-research-on-configuration-risk-assessmen} reviews research on
+configuration risk assessment, with particular attention to quantifying
+configuration severity, modelling the composition of multiple weaknesses into
+attack paths, and applying language models to security analysis; and
+Section~\ref{sec:c3-comparative-analysis-and-research-gap} compares these
+approaches across the dimensions relevant to this work, identifying the common
+limitations that motivate the research gap addressed in
+Chapter~\ref{cap:metodo}. The distinction between practice and research is
+deliberate: security configuration assessment is an area in which operational
+tools and scientific research have evolved in close alignment, supported by
+standards such as the CIS Benchmarks, DISA STIGs and SCAP, so reviewing only the
+literature would overlook how assessment is actually performed, while looking
+only at tools would give limited insight into the scientific advances and their
+remaining limitations.
+
+\section{Industrial Practice}
+\label{sec:c3-industrial-practice}
+
+Industrial practice addresses security configuration assessment through two
+closely related paradigms --- compliance assessment and cloud-native
+configuration analysis --- which target different artefacts and execution stages
+but ultimately produce similar forms of security judgement. Before turning to
+research aimed at quantifying configuration severity, it is worth clarifying what
+current tools do, how they produce their results and which security decisions
+those results support.
+
+The first paradigm, compliance assessment, verifies whether a system's
+configuration meets a predefined checklist. OpenSCAP exemplifies this approach
+by executing a compliance profile against a target system and evaluating each
+rule to a discrete result: Pass, Fail, Not Applicable, or Not Checked, with
+full traceability to the originating rule \cite{ref31}. CIS-CAT, maintained by
+the CIS, applies the same logic to CIS Benchmarks, aggregating individual
+results into an overall compliance percentage \cite{ref32}. In contrast, Lynis
+employs its own heuristic checks and condenses the results into a single
+hardening index ranging from 0 to 100 \cite{ref33}. Despite differences in scope, these tools support similar decisions: their
+objective is to determine whether a configuration meets a predefined baseline,
+not to estimate the relative security impact of individual findings. The outputs
+suit compliance reporting, audit evidence and regulatory verification --- a
+compliance percentage measures coverage over time, a hardening index monitors
+overall posture --- but help little when an administrator must prioritise
+remediation among several simultaneously failing controls. The distinction is
+significant: compliance assessment determines whether requirements are met,
+whereas risk prioritisation identifies which unmet requirements are most
+critical.
+
+A second, more recent paradigm has emerged around cloud-native infrastructure and
+Infrastructure as Code. Tools such as Trivy, Checkov, kube-bench and kube-score
+analyse declarative templates statically rather than inspecting a running system,
+operating before deployment and integrating configuration assessment into the
+delivery pipeline instead of performing it after installation. This has reduced
+the cost of identifying insecure configurations considerably, letting
+organisations reject unsafe infrastructure definitions before production, so the
+output supports the decision to block a pipeline rather than to audit an existing
+system. The semantics, however, are largely unchanged: each finding carries a
+severity label fixed by the rule's author, and no tool adjusts that label in the
+light of the other findings in the same scan. These tools therefore improve the
+timing of configuration assessment without enhancing its informational value.
+
+Industrial tools illustrate how configuration assessment is conducted in
+practice. Their strengths and limitations have been evaluated in several
+empirical studies, providing independent assessments of their capabilities.
+For example, Rahman, Parnin, and Williams analysed approximately 15,000
+Ansible and Chef scripts and identified over 21,000 security smells that
+persisted in repositories for months before remediation \cite{ref4}. A
+subsequent large scale study of open-source Kubernetes manifests found that
+missing controls accounted for a significant portion of more than 1,000
+insecure occurrences across the corpus \cite{ref5}. Verdet et al., examining
+over 1,600 repositories with widely adopted static analysis tools, confirmed
+the persistence of these vulnerabilities at scale \cite{ref38}. Meanwhile,
+Chiari, De Pascalis, and Pradella systematically reviewed the field and
+concluded that it focuses almost exclusively on defect detection and formal
+verification, without addressing the quantification of defect severity as a
+distinct dimension \cite{ref39}. Another instructive study by Krieger et al.
+compared several Kubernetes configuration scanners against the same set of
+configurations and found substantial disagreement among the tools regarding
+the importance of findings. The researchers had to construct an independent
+reference ranking through expert consensus, rather than relying on the tools'
+outputs \cite{ref28}.
+
+Together these studies point out two things: insecure configurations remain
+common despite the maturity of the available tools, and none of the methods
+examined attempts to establish a quantitative severity measure comparable
+across findings. Detection has become an operational capability at every stage
+of the software lifecycle; what remains open is how the findings should be
+prioritised on a more principled basis than the judgement of whoever wrote the
+rule that detected them. The following section concerns that question and the
+research carried out to answer it.
+
+\section{Research on Configuration Risk Assessment}
+\label{sec:c3-research-on-configuration-risk-assessmen}
+
+While the Common Configuration Scoring System provides a formal model for
+assessing configuration severity \cite{ref9}, comparatively little research
+has focused on operationalising that model in practical assessment tools. Wu
+and Wang, in their ECAT prototype, were the first to attempt this directly
+\cite{ref29}: they automated the extraction of configuration data from target
+systems and allowed metric assignment decisions to be reused across similar
+systems. This approach reduced, but did not eliminate, the effort required to
+score each control individually. Human judgement remained indispensable when
+assigning submetrics, and the tool supported a single configuration
+source format. More than a decade later, Krieger et al. met the same constraint
+from a different angle \cite{ref28}: comparing Kubernetes compliance standards
+and configuration scanners, they found no official CCSS vectors for the
+configurations under study and had to recruit three independent security experts,
+resolving their disagreements by majority consensus, before any comparison could
+proceed. Across the fifteen years separating the two studies the obstacle
+persists --- the scoring model is robust, but populating it with values remains a
+manual exercise that neither work removed from the critical path.
+
+A separate body of research addresses a different question altogether: how
+individually assessed weaknesses combine into system-level risk. Schneier's
+attack trees offered an initial formalism for representing how discrete
+weaknesses compose into multi-step attacks \cite{ref40}, and Sheyner et al.
+subsequently automated the generation and analysis of such structures at scale
+\cite{ref41}. Wang, Singhal and Jajodia extended this reasoning to network configurations with
+an aggregate security metric that avoids the common fallacy of treating a network
+with fewer individually identified vulnerabilities as necessarily more secure
+\cite{ref42} --- precisely the composition a per-control compliance report cannot
+express --- and Homer et al. went further with a probabilistic model for
+combining vulnerability metrics along an enterprise-wide attack graph, with
+explicit semantics for the dependencies shared between attack paths
+\cite{ref43}. Across this body of work, however, the object of composition
+remains software vulnerabilities and network topology rather than configuration
+weaknesses: severity is taken as a given input, never as a quantity to be derived
+from the configuration itself.
+
+Recent advances in large language models have shifted attention from
+rule-based extraction towards semantic interpretation of security
+documentation. As discussed in Chapter~\ref{cap:fundamentos}, transformer
+architectures \cite{ref19} and retrieval-augmented generation \cite{ref22}
+have enabled the extraction of structured security knowledge from
+heterogeneous technical documents with far greater flexibility than earlier
+NLP approaches. The system most directly comparable to the problem addressed
+in this dissertation is LLMSecConfig \cite{ref44}. This system combines a
+static analysis tool with a language model and retrieval-augmented generation
+to automatically repair insecure configurations of container orchestrators,
+reporting a 94\% repair success rate across 1,000 real Kubernetes
+configurations. Its architecture closes the loop between generation and verification: a candidate
+repair is checked against the static analyser that flagged the original weakness
+and, if it fails, a new generation attempt is triggered with the analyser's error
+as additional context. The design works because a binary, mechanically verifiable
+oracle exists --- the analyser either still detects the vulnerability or it does
+not --- a condition that holds for repairing a configuration but does not extend
+to assigning a continuous severity score, for which no equivalent oracle is
+available.
+
+Two further efforts approach the same intersection of large language models
+and standardised scoring from different directions, but neither reaches the
+specific combination of CCSS and configuration benchmarks. Snyk announced, as
+a matter of reported industrial practice rather than peer-reviewed research,
+the adoption of CCSS as the severity standard for its Infrastructure-as-Code
+ruleset \cite{ref45}. The company replaced a proprietary scoring process with a prompt-guided language
+model assigning vectors to an existing rule catalogue, but disclosed only the
+resulting aggregate severity distribution --- not the prompts, the vectors
+assigned to individual rules, or any evaluation of consistency across repeated
+runs --- which prevents any independent judgement of the method's
+reproducibility. On the academic side, Sanvito et al. evaluated more rigorously
+the ability of large language models to predict CVSS vectors directly from
+vulnerability descriptions, comparing zero-shot and few-shot prompting against
+supervised baselines and measuring accuracy against expert-assigned vectors
+\cite{ref46}. Their results show, under controlled evaluation, that a language
+model can produce standardised outputs from natural-language text, and that it
+complements supervised approaches particularly well where annotated data is
+scarce, as in the transition to a new version of a scoring standard. The standard
+in question, however, is CVSS applied to disclosed software vulnerabilities; the
+same capability has not been evaluated against CCSS or configuration
+benchmarks.
+
+The pattern holds at the level of the field as a whole. Minna's doctoral work on
+the automatic detection and remediation of misconfigurations in cloud ecosystems,
+broad enough to address dependencies between cloud resources, still focuses on
+the coverage and correctness of remediation rather than on the quantitative
+severity of what is remediated \cite{ref47}; and a systematic mapping study by
+Rahaman et al. over 50 primary studies on static analysis for cloud-native
+security reaches the same conclusion methodologically \cite{ref48}: detection
+techniques dominate the literature, while quantification of what is detected is
+at best a secondary concern.
+
+Taken together, the literature has progressed in three largely independent
+directions: improving the detection of insecure configurations, modelling how
+weaknesses combine into broader attack paths, and using language models to
+automate the interpretation of security documentation and, more recently, the
+assignment of standardised severity vectors. Each direction addresses an
+important aspect of the problem, but none brings these capabilities together
+in a unified approach. As a result, the literature still lacks a reproducible
+method for automatically deriving CCSS metrics from benchmark prose while
+retaining the resulting knowledge in a reusable form.
+
+\section{Comparative Analysis and Research Gap}
+\label{sec:c3-comparative-analysis-and-research-gap}
+
+The approaches reviewed in this chapter address different aspects of security
+configuration assessment --- compliance verification, cloud-native analysis,
+severity scoring, attack graph modelling and language-model-assisted security
+analysis --- and, although their objectives differ, they can be compared by the
+capabilities they provide and, equally important, by what they leave unresolved.
+Table~\ref{tab:c3-comparative-principal-approaches-reviewe} summarises the
+comparison.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Approach} & \textbf{Misconfig.} & \textbf{Quantitative} & \textbf{Standardised} & \textbf{Automated} \\
+ & \textbf{detection} & \textbf{severity} & \textbf{scoring} & \textbf{assessment} \\
+\midrule
+Compliance frameworks & Yes & No & Partial & Yes \\
+Cloud-native analysers & Yes & No & No & Yes \\
+CCSS-based research & Yes & Yes & Yes & Partial \\
+Attack graph models & Partial & No & Partial & Partial \\
+LLM-assisted approaches & Partial & Partial & Partial & Yes \\
+\bottomrule
+\end{tabular}
+\caption{Comparative principal approaches reviewed in this chapter}
+\label{tab:c3-comparative-principal-approaches-reviewe}
+\end{table}
+
+The table exposes a consistent pattern across industrial practice and academic
+research: the individual components required for automated configuration risk
+assessment already exist, but they evolved independently. Detection is highly
+automated yet reports categorical findings; the works that adopt CCSS show that
+quantitative configuration scoring is feasible but still depend on manual expert
+judgement to assign the metric values; attack graph research aggregates severity
+values it assumes to exist rather than deriving them; and language-model
+approaches, which do extract standardised metrics from natural-language text,
+have targeted software vulnerabilities or automated remediation rather than
+configuration benchmarks.
+
+No reviewed approach combines these capabilities into a reproducible method that
+automatically derives CCSS metrics from configuration benchmarks while preserving
+the resulting knowledge for subsequent assessments. None is deficient within its
+intended scope; they address different parts of the broader problem, and it is
+their integration that remains unresolved. That gap motivates the approach
+presented in the following chapter.

@@ -1,0 +1,42 @@
+\section{Limites da implementação}
+\label{sec:limitacoes}
+
+A descrição precedente acompanhou o percurso dos dados e assinalou, à medida que surgiram, as decisões que o determinaram. Esta secção reúne o que ficou por resolver, incluindo aquilo que está implementado mas não activo e aquilo que funciona por razões que não deveriam ser suficientes.
+
+O caso mais notável é o da votação por auto-consistência. O sistema implementa um mecanismo que consulta o modelo de linguagem várias vezes sobre a mesma secção e agrega as respostas por maioria, atribuindo a cada regra uma confiança proporcional ao grau de concordância entre amostras. O mecanismo tem ainda uma propriedade elegante: quando duas interpretações empatam, o desempate é feito pelos próprios coeficientes do CCSS, escolhendo a interpretação de maior gravidade e mantendo assim a orientação pessimista que atravessa todo o sistema. Nada disto está em uso. As 514 regras da base distribuída têm todas confiança igual a um, o que significa amostra única. O mecanismo não foi activado porque multiplica o custo da construção pelo número de amostras, e essa multiplicação não foi considerada justificável durante o desenvolvimento. A consequência é que o campo de confiança existe na base, é apresentado nos relatórios e não transporta informação: distingue entre estados que nunca ocorreram.
+
+O recurso silencioso ao substituto do modelo, já referido, é a limitação com maior potencial de consequência prática. Uma construção executada num ambiente sem acesso ao modelo produz uma base sintaticamente correcta cujo conteúdo não corresponde ao referencial, e essa base é indistinguível de uma base legítima até que os seus resultados sejam confrontados com a realidade. A correcção adequada seria registar no manifesto se o substituto foi accionado, o que tornaria a condição detectável a partir de qualquer relatório produzido.
+
+A avaliação de condições opera em âmbito global. Uma regra pode declarar que só se aplica quando outra directiva tem determinado valor, e a verificação dessa condição é feita sobre a totalidade das directivas extraídas, sem consideração pelo bloco onde ocorrem. Em configurações com múltiplos servidores virtuais, a presença de uma directiva num bloco pode suprimir um achado noutro bloco onde ela não existe. É um falso negativo silencioso, e a correcção exige que a estrutura hierárquica sobreviva à análise em vez de ser aplanada num fluxo linear.
+
+Duas questões de organização do código merecem registo. A primeira é que o construtor genérico, usado por todos os alvos, reside fisicamente dentro do \emph{plugin} do Apache, por ter sido aí que foi originalmente escrito antes de se ter reconhecido a sua generalidade. O código funciona, mas a sua localização inverte a relação de dependência que o resto do sistema respeita, e um leitor que procure o construtor genérico não o encontrará onde a estrutura o levaria a procurar. A segunda é a existência de um módulo de utilitários de construção que nenhum outro módulo importa --- código morto que sobreviveu a uma reorganização.
+
+A promoção de regras da avaliação para a base de conhecimento, que constitui a única excepção à unidireccionalidade descrita na Secção~\ref{sec:organizacao}, marca a proveniência das regras promovidas por uma cadeia de caracteres inserida no texto da justificação. Registar proveniência em prosa em vez de a registar numa coluna significa que a distinção entre conhecimento extraído de um referencial publicado e conhecimento promovido a partir de uma observação não é consultável.
+
+Por fim, o catálogo de fontes para descarregamento automático de referenciais está inoperante. As 44 entradas apontam para um serviço que passou a exigir autenticação, e todas devolvem erro. O comando \texttt{plugin add} continua a funcionar sobre documentos obtidos manualmente, mas o passo de obtenção automática deixou de estar disponível --- uma dependência de um serviço externo cuja política mudou depois de a implementação estar concluída.
+
+\section{Estado da segunda versão}
+\label{sec:v2}
+
+A segunda versão do CVM propõe estender o método a fontes de configuração que não são ficheiros: estado obtido por interrogação de APIs de nuvem, parâmetros expostos por serviços em execução, definições retiradas de sistemas de gestão de configuração. A questão relevante para este capítulo é o que a implementação actual permite ou impede dessa extensão, e a Figura~\ref{fig:v2} localiza a fronteira.
+
+\begin{figure}[H]
+\centering
+\input{fig_v2}
+\caption[Fronteira entre recolha e pontuação]{Fronteira entre recolha e pontuação. O que está à direita da linha é independente da origem da configuração; o que está à esquerda assume, na implementação actual, que a origem é um ficheiro.}
+\label{fig:v2}
+\end{figure}
+
+O modelo de dados que representa uma má configuração já é independente da origem: guarda uma directiva, valores e coeficientes, e nada nele exige que a directiva tenha vindo de um ficheiro. A pontuação, a detecção de cadeias e a agregação operam exclusivamente sobre esse modelo. Toda a metade direita da figura está, portanto, preparada.
+
+A dependência de ficheiros está confinada à recolha. O tipo que representa uma directiva transporta ficheiro de origem e número de linha, e é referenciado por cinco módulos do núcleo. É essa a superfície que uma segunda versão teria de generalizar --- substituindo a referência a ficheiro e linha por uma referência a uma origem abstracta, que num caso é um ficheiro e uma linha e noutro é um recurso e uma propriedade. O contrato \texttt{Target} teria igualmente de admitir uma recolha que não recebe caminhos.
+
+Que essa fronteira esteja onde está não resultou de planeamento para uma segunda versão que ainda não existia. Resultou de o núcleo ter sido mantido ignorante das tecnologias, exigência que a extensibilidade por alvo impôs desde o início. A independência face à origem da configuração é um efeito colateral dessa exigência, e o custo da extensão é hoje uma questão de generalizar um tipo em cinco pontos, em vez de reescrever o motor de avaliação.
+
+\section{Síntese}
+
+Este capítulo percorreu a implementação no sentido em que os dados a atravessam: a partir do documento publicado por uma organização de segurança, através da sua indexação, extracção e interpretação, até à base congelada; e desta, através da detecção, análise, correspondência e pontuação, até ao relatório com o seu manifesto.
+
+Duas propriedades do sistema resultam menos de decisões pontuais do que da orientação que o percurso impõe. A primeira é a separação entre o que é caro, lento e não determinista --- a construção --- e o que é barato, rápido e reproduzível --- a avaliação; separação que a direcção das importações torna verificável mecanicamente. A segunda é a preferência sistemática pelo caminho determinista sempre que ele existe: heurísticas antes do modelo, tabela local antes de consulta em rede, pior caso antes de declaração não confirmada. O modelo de linguagem intervém uma única vez em todo o percurso, sobre aquilo que os métodos determinísticos não resolveram, e o que produz é congelado antes de ser usado.
+
+O capítulo assinalou também o que a implementação não resolveu: um mecanismo de auto-consistência implementado e nunca activado, um recurso silencioso a respostas sintéticas que pode produzir conhecimento vazio sem o assinalar, uma avaliação de condições que ignora a hierarquia da configuração, e uma amplificação por cadeias que teve de ser revertida por destruir a capacidade de discriminação da métrica. São limites da implementação de referência, não do método; e o facto de a fronteira entre recolha e pontuação ter emergido no lugar certo sem ter sido planeada sugere que a exigência de extensibilidade que os moldou continua a ser a restrição estruturante correcta.

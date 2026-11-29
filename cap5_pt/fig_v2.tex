@@ -1,0 +1,51 @@
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  col/.style={draw, rounded corners=2pt, align=center, fill=white,
+              text width=32mm, minimum height=8mm, inner sep=3pt},
+  shared/.style={draw, rounded corners=2pt, align=center, fill=okgreen!10,
+                 text width=34mm, minimum height=8mm, inner sep=3pt},
+  newc/.style={col, fill=warnred!10, dashed},
+  fl/.style={-{Latex[length=2.2mm]}, thick},
+  th/.style={-{Latex[length=2mm]}, thin}
+]
+
+% ---- collection layer (must generalise) ----
+\node[col] (c1) {\textbf{configuração}\\\scriptsize \texttt{parse\_config} $\rightarrow$ Directive};
+\node[newc, below=4mm of c1] (c2) {\textbf{permissões}\\\scriptsize V2: modo, dono, ACL};
+\node[newc, below=4mm of c2] (c3) {\textbf{exposição em rede}\\\scriptsize V2: sockets em escuta};
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, inner sep=6pt, fit=(c1)(c2)(c3),
+      label={[font=\scriptsize\itshape, align=center]above:\textbf{Recolha} --- a \emph{única} camada\\que pressupõe ficheiros}] (cg) {};
+\end{scope}
+
+% ---- normalisation point ----
+\node[draw, rounded corners=2pt, fill=white, align=center, text width=30mm,
+      minimum height=13mm, inner sep=3pt, right=13mm of c2] (norm)
+  {\textbf{Evidence}\\\scriptsize (identificador, valor observado)\\[2pt]\scriptsize\itshape generalização de Directive};
+
+\draw[fl] (c1.east) -- (norm.west|-c1) ;
+\draw[fl] (c2) -- (norm);
+\draw[fl] (c3.east) -- (norm.west|-c3);
+
+% ---- unchanged downstream ----
+\node[shared, right=13mm of norm, yshift=21mm] (d1) {correspondência};
+\node[shared, below=3.5mm of d1] (d2) {pontuação CCSS};
+\node[shared, below=3.5mm of d2] (d3) {cadeias de ataque};
+\node[shared, below=3.5mm of d3] (d4) {persistência};
+\node[shared, below=3.5mm of d4] (d5) {manifesto};
+\node[shared, below=3.5mm of d5] (d6) {API, relatórios, consola};
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, inner sep=6pt, fit=(d1)(d2)(d3)(d4)(d5)(d6),
+      label={[font=\scriptsize\itshape, align=center]above:\textbf{Avaliação} --- \textcolor{okgreen}{inalterada}\\\texttt{Misconfiguration} já é agnóstico à proveniência}] (dg) {};
+\end{scope}
+
+\draw[fl] (norm.east) -- (dg.west|-norm);
+
+\node[font=\scriptsize\itshape, align=center, below=6mm of cg, text width=76mm]
+  {\texttt{Directive} é referenciado em apenas cinco módulos do núcleo:\\
+   a V2 é uma \emph{extensão} localizada, não uma reescrita};
+\end{tikzpicture}
+}

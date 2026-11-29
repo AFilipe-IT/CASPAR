@@ -1,0 +1,55 @@
+\begin{tikzpicture}[font=\footnotesize]
+
+% ---- quadrantes ----
+\fill[okgreen!12]    (0,0)        rectangle (52mm,42mm);
+\fill[kwblue!10]     (52mm,0)     rectangle (104mm,42mm);
+\fill[rulegray!12]   (0,-42mm)    rectangle (52mm,0);
+\fill[warnred!7]     (52mm,-42mm) rectangle (104mm,0);
+
+\draw[rulegray!60, thin] (0,0) -- (104mm,0);
+\draw[rulegray!60, thin] (52mm,-42mm) -- (52mm,42mm);
+\draw[rulegray!70] (0,-42mm) rectangle (104mm,42mm);
+
+\node[font=\scriptsize\bfseries, okgreen!45!black, anchor=north west]
+  at (2mm,40mm) {do first};
+\node[font=\scriptsize\bfseries, kwblue!55!black, anchor=north east]
+  at (102mm,40mm) {worth the investment};
+\node[font=\scriptsize\bfseries, rulegray!50!black, anchor=south west]
+  at (2mm,-40mm) {when there is slack};
+\node[font=\scriptsize\bfseries, warnred!55!black, anchor=south east]
+  at (102mm,-40mm) {postpone};
+
+% ---- eixos ----
+\draw[-{Latex[length=2.4mm]}, thick] (-5mm,-46mm) -- (109mm,-46mm);
+\draw[-{Latex[length=2.4mm]}, thick] (-5mm,-46mm) -- (-5mm,46mm);
+\node[font=\scriptsize, rotate=90] at (-10mm,0) {evidential value};
+\node[font=\scriptsize, anchor=north] at (52mm,-53mm) {estimated effort};
+\node[font=\scriptsize, anchor=north] at (8mm,-47mm) {low};
+\node[font=\scriptsize, anchor=north] at (96mm,-47mm) {high};
+
+% ---- itens ----
+\tikzset{pt/.style={circle, draw=kwblue!70!black, fill=kwblue!30,
+                    inner sep=0pt, minimum size=6.4mm,
+                    font=\scriptsize\bfseries},
+         lb/.style={font=\scriptsize, align=left, inner sep=1.5pt},
+         lr/.style={font=\scriptsize, align=right, inner sep=1.5pt}}
+
+\node[pt] (t1) at (20mm, 30mm) {T1};
+\node[pt] (t2) at (10mm, 14mm) {T2};
+\node[pt] (t5) at (28mm,-10mm) {T5};
+\node[pt] (t4) at (44mm,  6mm) {T4};
+\node[pt] (t6) at (64mm, 22mm) {T6};
+\node[pt] (t3) at (84mm, 30mm) {T3};
+\node[pt] (t7) at (94mm, 10mm) {T7};
+\node[pt] (t8) at (70mm,-18mm) {T8};
+
+\node[lb, anchor=west] at ($(t1.east)+(1.5mm,0)$) {fidelity against\\a complete STIG};
+\node[lb, anchor=west] at ($(t2.east)+(1.5mm,0)$) {manifest declares\\the substitute};
+\node[lb, anchor=west] at ($(t5.east)+(1.5mm,0)$) {enable\\self-consistency};
+\node[lr, anchor=east] at ($(t4.west)+(-1.5mm,0)$) {hierarchical parsing};
+\node[lb, anchor=west] at ($(t6.east)+(1.5mm,0)$) {several models};
+\node[lr, anchor=east] at ($(t3.west)+(-1.5mm,0)$) {real production\\configurations};
+\node[lr, anchor=east] at ($(t7.west)+(-1.5mm,0)$) {live-state\\assessment};
+\node[lr, anchor=east] at ($(t8.west)+(-1.5mm,0)$) {more benchmarks};
+
+\end{tikzpicture}

@@ -1,0 +1,65 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  art/.style={draw, rounded corners=2pt, fill=backcolour, align=center,
+              inner sep=4pt, text width=150mm},
+  exp/.style={draw, rounded corners=2pt, fill=white, align=center,
+              text width=33mm, minimum height=15mm, inner sep=3pt},
+  mat/.style={draw, dashed, rounded corners=2pt, fill=white, align=center,
+              text width=33mm, minimum height=14mm, inner sep=3pt,
+              font=\scriptsize, anchor=north},
+  qi/.style={draw, rounded corners=2pt, fill=boxblue!12, align=center,
+             text width=33mm, minimum height=11mm, inner sep=3pt,
+             anchor=north},
+  fl/.style={-{Latex[length=2.2mm]}, thick},
+  th/.style={-{Latex[length=2mm]}, thin}
+]
+
+% ---- artefacto sob avaliacao ----
+\node[art] (art) at (0,0)
+  {\textbf{Artefact under evaluation} --- \caspar{} 1.0.0\\[1pt]
+   \scriptsize frozen knowledge base: 12 targets $\cdot$ 514 rules
+   $\cdot$ 32 chains $\cdot$ SHA-256 digest \code{83b3ee01\ldots}};
+
+% ---- experiencias ----
+\node[exp, anchor=north] (e1) at ($(art.north west)+(19mm,-12mm)$)
+  {\textbf{E1} Confrontation with expert judgement\\[2pt]
+   \scriptsize CCSS band \emph{vs.}\ DISA severity};
+\node[exp, anchor=north] (e2) at ($(art.north west)+(58mm,-12mm)$)
+  {\textbf{E2} Vulnerable / hardened pairs\\[2pt]
+   \scriptsize recall and specificity};
+\node[exp, anchor=north] (e3) at ($(art.north west)+(96mm,-12mm)$)
+  {\textbf{E3} Controlled repetition\\[2pt]
+   \scriptsize build (LLM) and assessment};
+\node[exp, anchor=north] (e4) at ($(art.north west)+(134mm,-12mm)$)
+  {\textbf{E4} Side-by-side execution\\[2pt]
+   \scriptsize same inputs, other tools};
+
+\foreach \e in {e1,e2,e3,e4} \draw[fl] (art.south-|\e) -- (\e.north);
+
+% ---- materiais ----
+\node[mat] (m1) at ($(e1.south)+(0,-4mm)$)
+  {105 Apache HTTP Server\\ CCE entries with\\ a CIS reference};
+\node[mat] (m2) at ($(e2.south)+(0,-4mm)$)
+  {10 pairs of\\ configuration files\\ (96 expected findings)};
+\node[mat] (m3) at ($(e3.south)+(0,-4mm)$)
+  {150 classifications\\ (5 $\times$ 30 controls)\\ and 100 assessments};
+\node[mat] (m4) at ($(e4.south)+(0,-4mm)$)
+  {Trivy 0.70 (IaC,\\ containers) and OpenSCAP\\ 1.3.9 (operating system)};
+
+\foreach \e/\m in {e1/m1,e2/m2,e3/m3,e4/m4} \draw[th] (\e) -- (\m);
+
+% ---- questoes ----
+\coordinate (qrow) at ($(m1.south)+(0,-6mm)$);
+\node[qi] (q1) at (qrow -| e1) {\textbf{RQ1}\\ Fidelity};
+\node[qi] (q2) at (qrow -| e2) {\textbf{RQ2}\\ Detection};
+\node[qi] (q3) at (qrow -| e3) {\textbf{RQ3}\\ Reproducibility};
+\node[qi] (q4) at (qrow -| e4) {\textbf{RQ4}\\ Positioning};
+
+\foreach \m/\q in {m1/q1,m2/q2,m3/q3,m4/q4} \draw[fl] (\m) -- (\q);
+
+% ---- nota lateral ----
+\node[font=\scriptsize\itshape, anchor=north, align=center, text width=150mm]
+  at ($(q1.south-|art)+(0,-4mm)$)
+  {The four experiments share the same frozen artefact: none of them rebuilds
+   the knowledge base, and none touches the network.};
+\end{tikzpicture}

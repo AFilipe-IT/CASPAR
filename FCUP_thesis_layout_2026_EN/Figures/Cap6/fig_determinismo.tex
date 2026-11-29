@@ -1,0 +1,54 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax,
+  width=98mm, height=62mm,
+  xbar, bar width=3.6mm, bar shift=0pt,
+  xmin=90, xmax=104,
+  xtick={90,92,94,96,98,100},
+  y=6.2mm, enlarge y limits={abs=4.5mm},
+  axis x line*=bottom, axis y line*=left,
+  xlabel={agreement across the five runs (\%)},
+  xlabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  ytick={unan,gel,grl,a,i,c,ac,banda},
+  symbolic y coords={unan,gel,grl,a,i,c,ac,banda},
+  yticklabels={{unanimous CCSS vector},GEL,GRL,A,I,C,AC,{stable CAT band}},
+  y tick label style={font=\scriptsize},
+  point meta=explicit symbolic,
+  nodes near coords, nodes near coords style={font=\scriptsize, anchor=west},
+  xmajorgrids, grid style={rulegray!35, very thin},
+]
+\addplot[xbar, draw=kwblue!70!black, fill=kwblue!22,
+         nodes near coords={\textcolor{kwblue!60!black}{\pgfplotspointmeta}}]
+  coordinates {
+  (100,banda) [100.0] (100,ac) [100.0] (100,c) [100.0] (100,i) [100.0]
+  (100,a) [100.0] (100,grl) [100.0]};
+\addplot[xbar, draw=strorange!70!black, fill=strorange!30,
+         nodes near coords={\textcolor{strorange!60!black}{\pgfplotspointmeta}}]
+  coordinates {(98.7,gel) [98.7] (96.7,unan) [96.7]};
+\end{axis}
+
+% ---- painel direito: a avaliacao ----
+\node[draw, rounded corners=2pt, fill=backcolour, align=left, inner sep=5pt,
+      text width=50mm, anchor=north west, font=\scriptsize]
+      (pd) at ($(ax.north east)+(8mm,0)$)
+  {{\bfseries\footnotesize Build phase}\\[2pt]
+   model \code{qwen2.5:14b}, $T=0.1$\\
+   5 runs $\times$ 30 controls\\
+   150 calls, 0 conservative fallbacks\\[3pt]
+   base score range: $0.00$\\
+   a single divergence (CIS 7.4)};
+
+\node[draw, rounded corners=2pt, fill=okgreen!12, align=left, inner sep=5pt,
+      text width=50mm, anchor=north west, font=\scriptsize]
+      (pa) at ($(pd.south west)+(0,-5mm)$)
+  {{\bfseries\footnotesize Assessment phase}\\[2pt]
+   10 configurations $\times$ 10 runs\\
+   over 2 distinct database files\\[3pt]
+   \textcolor{okgreen!60!black}{\textbf{1 distinct digest per configuration}}\\
+   variation observed: none};
+
+\node[font=\scriptsize\itshape, anchor=north west, align=left, text width=50mm]
+      at ($(pa.south west)+(0,-3mm)$)
+  {The build approaches determinism; assessment obtains it by construction.};
+\end{tikzpicture}

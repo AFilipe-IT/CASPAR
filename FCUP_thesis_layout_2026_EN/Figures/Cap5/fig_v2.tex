@@ -1,0 +1,53 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  col/.style={draw, rounded corners=2pt, align=center, fill=white,
+              text width=34mm, minimum height=8mm, inner sep=3pt},
+  newc/.style={col, fill=boxgreen},
+  shared/.style={draw, rounded corners=2pt, align=center, fill=boxgray,
+                 text width=32mm, minimum height=7.5mm, inner sep=3pt},
+  roll/.style={draw, rounded corners=2pt, align=center, fill=boxblue,
+               text width=30mm, minimum height=13mm, inner sep=3pt},
+  fl/.style={-{Latex[length=2.2mm]}, thick}
+]
+
+% ---- collection layer (the only layer that changed) ----
+\node[col] (c1) {\textbf{configuration files}\\\scriptsize v1: \texttt{parse\_config}};
+\node[newc, below=4mm of c1] (c2) {\textbf{file modes, owners}\\\scriptsize v2: permissions collector};
+\node[newc, below=4mm of c2] (c3) {\textbf{listening sockets}\\\scriptsize v2: exposure collector};
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, inner sep=6pt, fit=(c1)(c2)(c3),
+      label={[font=\scriptsize\itshape, align=center]above:\textbf{Collection} --- the only layer generalised}] (cg) {};
+\end{scope}
+
+% ---- the join key ----
+\node[draw, rounded corners=2pt, fill=white, align=center, text width=27mm,
+      minimum height=12mm, inner sep=3pt, right=12mm of c2] (dir)
+  {\texttt{Directive}\\\scriptsize (name, value)\\[2pt]\scriptsize\itshape no new type needed};
+
+\draw[fl] (c1.east) -- (dir.west|-c1);
+\draw[fl] (c2) -- (dir);
+\draw[fl] (c3.east) -- (dir.west|-c3);
+
+% ---- unchanged downstream ----
+\node[shared, right=12mm of dir, yshift=15mm] (d1) {matching};
+\node[shared, below=3.5mm of d1] (d2) {CCSS scoring};
+\node[shared, below=3.5mm of d2] (d3) {attack chains};
+\node[shared, below=3.5mm of d3] (d4) {persistence, manifest};
+\node[shared, below=3.5mm of d4] (d5) {reports, console};
+
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, inner sep=6pt, fit=(d1)(d2)(d3)(d4)(d5),
+      label={[font=\scriptsize\itshape, align=center]above:\textbf{Assessment} --- \textcolor{okgreen}{unchanged}\\matching never asks provenance}] (dg) {};
+\end{scope}
+
+\draw[fl] (dir.east) -- (dg.west|-dir);
+
+% ---- v2 roll-up ----
+\node[roll, right=11mm of dg.east, anchor=west] (r)
+  {\textbf{dimension roll-up}\\\scriptsize v2: status, weights,\\\scriptsize coverage};
+\draw[fl] (dg.east) -- (r.west);
+
+\node[font=\scriptsize\itshape, align=center, below=6mm of cg, text width=80mm]
+  {System state is expressed as directives, so one scoring path\\serves every dimension};
+\end{tikzpicture}

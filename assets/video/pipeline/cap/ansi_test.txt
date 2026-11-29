@@ -1,0 +1,86 @@
+
+  CASPAR 1.0.0
+  Configuration Vulnerability Meter · Reference Implementation
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ASSESSMENT SUMMARY
+
+  Plugin        : nginx
+  Configuration : /home/albertojf/caspar/test_target/nginx.conf
+  Mode          : file
+  Date          : 2026-11-14 22:53:07
+  Profile       : AV:N Au:N
+
+  ┌──────────────────────────────────────────┐
+  │    CONFIGURATION VULNERABILITY SCORE     │
+  │                                          │
+  │                 7.5 / 10                 │
+  │                                          │
+  │  ████████████████████████████░░░░░░░░░░  │
+  │  0       2.5       5        7.5      10  │
+  │                                          │
+  │                   HIGH                   │
+  └──────────────────────────────────────────┘
+
+  Highest finding 7.5   Highest chain 8.9   Chains triggered 3   → score from findings; chains not scored
+
+  FINDINGS BY SEVERITY
+
+  ┌──────────────────┬──────────────────┬──────────────────┬──────────────────┬──────────────────┐
+  │     CRITICAL     │       HIGH       │      MEDIUM      │       LOW        │       NONE       │
+  │        0         │        1         │        12        │        1         │        0         │
+  └──────────────────┴──────────────────┴──────────────────┴──────────────────┴──────────────────┘
+
+  TOP FINDINGS
+
+  #  Severity  Directive      Score  CCSS Vector                   File / Location
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  1  HIGH      server_tokens    7.5  AV:N AC:L Au:N C:P I:N A:N    ...rget/nginx.conf:10 [http]
+  2  MEDIUM    add_header       5.5  AV:N AC:L Au:N C:P I:P A:N    -
+  3  MEDIUM    send_timeout     5.0  AV:N AC:L Au:N C:N I:N A:P    ...rget/nginx.conf:11 [http]
+  4  MEDIUM    client_max...    5.0  AV:N AC:L Au:N C:N I:N A:P    ...rget/nginx.conf:12 [http]
+  5  MEDIUM    keepalive_...    5.0  AV:N AC:L Au:N C:N I:N A:P    ...inx.conf:19 [http>server]
+  6  MEDIUM    ssl_protocols    5.0  AV:N AC:L Au:N C:P I:N A:N    ...inx.conf:20 [http>server]
+  7  MEDIUM    proxy_pass       5.0  AV:N AC:L Au:N C:P I:N A:N    ...erver>location(/backend)]
+  8  MEDIUM    keepalive_...    5.0  AV:N AC:L Au:N C:N I:N A:P    ...inx.conf:29 [http>server]
+  9  MEDIUM    ssl_protocols    5.0  AV:N AC:L Au:N C:P I:N A:N    ...inx.conf:30 [http>server]
+  10 MEDIUM    ssl_sessio...    5.0  AV:N AC:L Au:N C:N I:N A:P    ...inx.conf:31 [http>server]
+
+  ATTACK CHAINS TRIGGERED
+
+  [HIGH] server-info-to-tls-downgrade: server_tokens -> ssl_protocols   Score: 8.9
+  [HIGH] dos-resource-exhaustion: send_timeout -> client_max_body_size -> keepalive_timeout   Score: 7.5
+  [HIGH] unencrypted-proxy-with-weak-tls: proxy_pass -> ssl_protocols   Score: 7.0
+
+  RECOMMENDATION
+
+  !  This configuration scores 7.5 — HIGH overall vulnerability.
+     Highest-value fix: server_tokens (7.5)
+     → Set 'server_tokens off' to hide the server version and reduce attack surface.
+
+     Note: these findings compose into server-info-to-tls-downgrade, rated 8.9 — higher than any single finding.
+     Chain: server_tokens + ssl_protocols
+     The score reflects individual findings; breaking this chain
+     removes more risk than its component scores suggest.
+
+  COVERAGE
+
+  9 of 14 directives read from the configuration were matched against the knowledge base
+  5 directive(s) have no rule yet — use --show-uncovered to list them
+  18 rules available for nginx
+
+  --verbose          # every finding in full detail
+  --show-chains      # full attack-chain analysis
+  --show-uncovered   # every uncovered directive
+
+  NEXT STEPS
+
+  caspar scan test_target/nginx.conf --report -f html -o reports   # Full HTML report
+  caspar fix test_target/nginx.conf --dry-run                      # Preview remediation
+  caspar watch test_target/nginx.conf                              # Continuous monitoring
+
+  REPRODUCIBILITY
+
+  reproducible: caspar 1.0.0 · kb sha256:83b3ee01f415 · 18 rules (nginx)
+

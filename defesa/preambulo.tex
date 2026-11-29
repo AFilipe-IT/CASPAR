@@ -1,0 +1,79 @@
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.4cm,right=2.4cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Arial}
+\usepackage[portuguese]{babel}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tinta}{RGB}{30,30,34}
+\definecolor{azul}{RGB}{28,72,138}
+\definecolor{vermelho}{RGB}{168,32,32}
+\definecolor{verde}{RGB}{24,110,58}
+\definecolor{cinza}{RGB}{120,120,120}
+\definecolor{fundo}{RGB}{243,243,240}
+\definecolor{fundoaviso}{RGB}{252,236,236}
+\definecolor{fundodiz}{RGB}{237,243,251}
+
+\color{tinta}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.5em}{}
+\titlespacing{\section}{0pt}{20pt}{6pt}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing{\subsection}{0pt}{13pt}{3pt}
+\titleformat{\subsubsection}[runin]{\bfseries}{}{0em}{}[\ ---]
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{cinza}Guião de defesa --- Configuration Vulnerability Meter}
+\fancyhead[R]{\footnotesize\color{cinza}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Termo literal
+\newcommand{\code}[1]{\texttt{\small #1}}
+% Identificador de etapa/objectivo
+\newcommand{\id}[1]{\textsf{\bfseries #1}}
+
+% O que dizer em voz alta
+\newsavebox{\dizbox}
+\newenvironment{diz}{%
+  \par\medskip\noindent
+  \begin{lrbox}{\dizbox}%
+  \begin{minipage}{\dimexpr\linewidth-14pt\relax}%
+  \itshape\color{azul!85!black}\ignorespaces}
+  {\end{minipage}\end{lrbox}%
+   \noindent
+   \textcolor{azul}{\rule[-\dp\dizbox]{2.5pt}{\dimexpr\ht\dizbox+\dp\dizbox\relax}}%
+   \hspace{11.5pt}\usebox{\dizbox}\par\medskip}
+
+% Pergunta do júri
+\newcommand{\pergunta}[1]{\par\medskip\needspace{5\baselineskip}\noindent\textbf{\color{vermelho}P.}\ \textbf{#1}\par}
+\newcommand{\resposta}{\par\noindent\textbf{\color{verde}R.}\ \ignorespaces}
+
+% Aviso
+\newsavebox{\avisobox}
+\newenvironment{aviso}[1][Atenção]{%
+  \par\medskip\noindent\setlength{\fboxsep}{8pt}%
+  \begin{lrbox}{\avisobox}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  \small\noindent\textbf{\color{vermelho}#1.}\ }
+  {\end{minipage}\end{lrbox}%
+   \noindent\fcolorbox{vermelho!45}{fundoaviso}{\usebox{\avisobox}}\par\medskip}
+
+% Nota neutra
+\newsavebox{\notabox}
+\newenvironment{nota}[1][Nota]{%
+  \par\medskip\noindent\setlength{\fboxsep}{8pt}%
+  \begin{lrbox}{\notabox}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  \small\noindent\textbf{#1.}\ }
+  {\end{minipage}\end{lrbox}%
+   \noindent\fcolorbox{cinza!60}{fundo}{\usebox{\notabox}}\par\medskip}

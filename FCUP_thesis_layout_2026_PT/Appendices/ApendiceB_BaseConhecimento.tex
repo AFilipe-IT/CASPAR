@@ -1,0 +1,302 @@
+\chapter{Composição da base de conhecimento}
+\label{ap:base}
+
+O artefacto avaliado no Capítulo~\ref{cap:avaliacao} não é o programa: é a base de
+conhecimento que o programa consulta. O programa é aritmética fixa, e duas
+execuções do mesmo código sobre bases diferentes produzem resultados diferentes,
+pelo que descrever a base com rigor é condição para que os números reportados
+tenham significado. Todos os valores aqui apresentados foram extraídos da base
+distribuída com o \caspar{}~1.0.0, identificada pelo resumo da
+Secção~\ref{sec:ap-resumo}, e podem ser recalculados pelos comandos do
+Apêndice~\ref{ap:reproducao}.
+
+\section{As quatro tabelas de conteúdo}
+\label{sec:ap-tabelas}
+
+A base é um único ficheiro SQLite. Nem tudo o que contém é conhecimento: a tabela
+\texttt{scan\_results} é um registo histórico que cresce a cada avaliação, e várias
+colunas guardam apenas marcas temporais de escrita. O conhecimento propriamente
+dito reside em quatro tabelas, descritas na Tabela~\ref{tab:ap-tabelas}, e é
+exclusivamente sobre elas que é calculado o resumo criptográfico.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Tabela} & \textbf{O que contém} & \textbf{Linhas} \\
+\midrule
+\code{targets}           & tecnologias suportadas e \emph{benchmark} de origem  & 12 \\
+\code{misconfigurations} & regras pontuadas: directiva, valor, vector CCSS      & 514 \\
+\code{attack\_chains}    & combinações de regras com um factor de amplificação  & 32 \\
+\code{version\_exploits} & CVE e presença no catálogo KEV, por versão           & 19 \\
+\bottomrule
+\end{tabular}
+\caption[As quatro tabelas de conteúdo]{As quatro tabelas que constituem o
+conhecimento pericial da base. A coluna \emph{Linhas} refere-se à base distribuída
+com o \caspar{}~1.0.0.}
+\label{tab:ap-tabelas}
+\end{table}
+
+Cada linha de \texttt{misconfigurations} é uma regra completa e autónoma. Contém a
+directiva e o valor inseguro que a accionam, o valor recomendado que a corrige, as
+seis métricas base do CCSS e as duas temporais, as pontuações delas derivadas, a
+secção do \emph{benchmark} e o identificador CCE que lhe dão proveniência, e uma
+narrativa em JSON com a justificação de cada métrica --- que é o que o comando
+\texttt{caspar explain} devolve. Três colunas adicionais suportam as regras de
+ausência: \texttt{rule\_type} distingue uma regra de valor de uma regra de ausência,
+\texttt{required\_when} permite que uma regra se aplique apenas na presença de outra
+directiva, e \texttt{expected\_value\_prefix} trata as directivas que podem ocorrer
+várias vezes no mesmo ficheiro, como o \texttt{add\_header} do nginx.
+
+\section{O resumo criptográfico}
+\label{sec:ap-resumo}
+
+A afirmação de reprodutibilidade da Secção~\ref{sec:c6-reprodutibilidade} --- a mesma
+configuração e a mesma base implicam as mesmas pontuações --- só é verificável se
+se puder provar que duas execuções usaram a mesma base. O resumo é um SHA-256
+calculado sobre uma extracção canónica das quatro tabelas de conteúdo: linhas
+ordenadas pela chave primária, campos concatenados com um separador fixo e colunas
+de marcas temporais de escrita omitidas. A omissão é importante, uma vez que
+incluí-las faria o resumo diferir entre duas máquinas que construíssem a mesma base
+em momentos diferentes; a tabela \texttt{scan\_results} é excluída pela mesma razão,
+já que ganha uma linha a cada avaliação.
+
+O valor para a base avaliada nesta dissertação é
+
+\begin{center}
+\code{83b3ee01f415be3710b9f05abca329cc54467d0f7a956b54574e88d266523fd7}
+\end{center}
+
+\noindent e os seus primeiros doze caracteres são impressos no final de cada
+avaliação, na linha de reprodutibilidade, juntamente com a versão do artefacto e o
+número de regras aplicadas:
+
+\begin{lstlisting}[style=Bash]
+reproducible: caspar 1.0.0 | kb sha256:83b3ee01f415 | 18 rules (nginx)
+\end{lstlisting}
+
+O mesmo trio --- versão, resumo, alvo --- é registado em cada linha de
+\texttt{scan\_results}, na coluna \texttt{manifest\_json}, juntamente com a versão do
+interpretador. Duas avaliações cujos manifestos coincidam e cuja entrada tenha o
+mesmo resumo têm de produzir pontuações idênticas; se não produzirem, uma das duas
+está errada, e a discrepância é detectável sem confiar no relatório.
+
+\section{Distribuição das métricas}
+\label{sec:ap-metricas}
+
+A Tabela~\ref{tab:ap-metricas} apresenta a distribuição das seis métricas base
+pelas 514 regras. Duas observações são necessárias para que os números se leiam
+correctamente. A primeira é que o \emph{access vector} e a \emph{authentication}
+estão fixados em \emph{Network} e \emph{None} nas 514 regras; isto não é um juízo
+de que toda a má configuração é explorável remotamente sem credenciais, mas a
+atribuição de pior caso descrita na Secção~\ref{sub:atribuicao}, adoptada porque
+essas duas métricas dependem de onde a máquina está e não do que o ficheiro diz, e
+ambas são revistas em baixa no momento da avaliação a partir do perfil de
+exposição declarado. A segunda é que a confidencialidade domina o impacto ---
+parcial ou completa em 432 das 514 regras, contra 66 para a integridade e 225 para
+a disponibilidade ---, o que é uma propriedade dos \emph{benchmarks} e não do
+instrumento, já que a maior parte das recomendações de \emph{hardening} visa
+reduzir o que um sistema revela.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Métrica} & \textbf{Valor} & \textbf{Regras} \\
+\midrule
+\emph{Access vector} (AV)  & Rede (N)      & 514 \\
+\emph{Authentication} (Au) & Nenhuma (N)   & 514 \\
+\midrule
+\multirow{3}{*}{Complexidade (AC)}
+  & Baixa (L)     & 219 \\
+  & Média (M)     & 273 \\
+  & Alta (H)      &  22 \\
+\midrule
+\multirow{3}{*}{Confidencialidade (C)}
+  & Nenhum (N)    &  82 \\
+  & Parcial (P)   & 412 \\
+  & Completo (C)  &  20 \\
+\midrule
+\multirow{3}{*}{Integridade (I)}
+  & Nenhum (N)    & 448 \\
+  & Parcial (P)   &  41 \\
+  & Completo (C)  &  25 \\
+\midrule
+\multirow{3}{*}{Disponibilidade (A)}
+  & Nenhum (N)    & 289 \\
+  & Parcial (P)   &  94 \\
+  & Completo (C)  & 131 \\
+\bottomrule
+\end{tabular}
+\caption[Distribuição das métricas base]{Distribuição das seis métricas base pelas
+514 regras da base de conhecimento.}
+\label{tab:ap-metricas}
+\end{table}
+
+A Tabela~\ref{tab:ap-temporais} apresenta os pares temporais efectivamente
+observados. Metade das regras --- 253 de 514 --- mantém o par neutro \emph{Not
+Defined} da Secção~\ref{sub:fund-metricas}, por não terem informação de ameaças
+associada a uma versão concreta de produto, pelo que a sua pontuação temporal
+coincide com a pontuação base; as restantes 261 foram ancoradas em dados reais
+pelo procedimento de actualização, que consulta a NVD e o catálogo KEV da CISA e
+reescreve ambos os factores. A distinção face ao juízo inicial do modelo merece
+ser sublinhada: para a regra \texttt{ServerTokens}, a narrativa registada na
+construção justifica \emph{GEL=M}, mas o valor em vigor é \emph{L}, porque a
+actualização posterior o corrigiu à luz dos CVE conhecidos.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{GEL} & \textbf{GRL} & \textbf{Coeficiente} & \textbf{Regras} \\
+\midrule
+Not Defined & Not Defined  & 1,000 & 253 \\
+Medium      & High         & 1,000 & 116 \\
+Low         & High         & 0,800 &  90 \\
+Low         & Workaround   & 0,800 &  15 \\
+High        & High         & 1,200 &  10 \\
+None        & High         & 0,600 &   9 \\
+Low         & Unavailable  & 0,800 &   9 \\
+High        & Unavailable  & 1,200 &   7 \\
+Not Defined & Unavailable  & 1,000 &   3 \\
+Not Defined & High         & 1,000 &   2 \\
+\midrule
+\textbf{Total} & & & \textbf{514} \\
+\bottomrule
+\end{tabular}
+\caption[Pares de métricas temporais observados]{Pares GEL/GRL observados na base de
+conhecimento. Todos os rótulos de correcção normalizam para o valor \emph{None} do
+NISTIR~7502 (coeficiente $1{,}000$), pelo que o coeficiente apresentado, que actua
+sobre a componente de explorabilidade, é apenas o do GEL.}
+\label{tab:ap-temporais}
+\end{table}
+
+O efeito agregado é assimétrico: das 514 regras, 102 vêem a pontuação temporal
+afastar-se da base --- 95 em baixa, porque o nível de exploração observado está
+abaixo do neutro, e 7 em alta com o coeficiente $1{,}200$ ---, e a média do
+catálogo desce de $5{,}58$ para $5{,}41$. As restantes 412 coincidem nas duas
+leituras, ou porque o par temporal é neutro ou porque a componente de
+explorabilidade saturou, caso em que a equação da Secção~\ref{sub:fund-calculo}
+trunca a amplificação.
+
+\section{Distribuição das pontuações}
+\label{sec:ap-pontuacoes}
+
+A Figura~\ref{fig:ap-distribuicao} apresenta a distribuição das pontuações
+temporais pelas 514 regras; a forma merece comentário, porque é ela que dá
+consistência --- ou a retira --- à afirmação de que o instrumento discrimina
+gravidades.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{0.99\textwidth}{!}{\input{Figures/ApB/fig_distribuicao}}}
+\caption[Distribuição das pontuações temporais]{Distribuição das pontuações
+temporais pelas 514 regras da base de conhecimento. A concentração no intervalo
+$[4;\,6[$ e a moda secundária em $[7;\,8[$ são propriedades dos \emph{benchmarks} de
+origem e não do algoritmo de pontuação.}
+\label{fig:ap-distribuicao}
+\end{figure}
+
+A distribuição é bimodal e estreita: 266 das 514 regras caem em $[4;\,6[$ e um
+segundo grupo de 113 ocupa $[7;\,8[$, ao passo que os extremos estão quase
+desertos --- uma regra atinge $10{,}0$ e oito situam-se entre $9$ e $10$. Abaixo de
+$4$ encontram-se 38 regras, praticamente todas em $[3;\,4[$ e aí colocadas pela
+atenuação temporal; as 37 regras com pontuação zero são aquelas cujo impacto é
+nulo nas três dimensões, que a norma anula por construção. A forma é uma
+consequência aritmética de fixar $AV$ e $Au$ no pior caso: com duas métricas
+constantes, a pontuação depende apenas de quatro, e a fórmula consegue produzir
+poucos valores distintos. Esta é uma limitação real do instrumento tal como foi
+construído, e a contrapartida directa da decisão conservadora descrita acima.
+
+Regista-se um pormenor por honestidade. Vinte das 514 regras são regras de
+ausência, em que o achado é uma directiva em falta e não um valor errado, e
+dezoito delas --- as do Apache, do nginx e do SSH --- armazenam zero nas colunas
+\texttt{base\_score} e \texttt{temporal\_score}. Pontuam, ainda assim, normalmente
+quando são accionadas, porque o motor recalcula as pontuações a partir das métricas
+no momento da avaliação e nunca lê o valor armazenado para esse efeito: uma
+avaliação de \texttt{nginx\_absence.conf} devolve achados de $5{,}5$, $5{,}0$ e
+$3{,}5$. O zero armazenado é um resíduo do caminho de construção destas regras, sem
+consequências para nenhum número reportado nesta dissertação, mas as duas regras de
+ausência curadas manualmente do alvo \texttt{dockerfile} armazenam o valor
+correcto, e a assimetria não tem justificação de concepção.
+
+\section{Cadeias de ataque}
+\label{sec:ap-cadeias}
+
+A base declara 32 cadeias de ataque em oito dos doze alvos, cada uma identificando
+um conjunto de regras cuja ocorrência simultânea vale mais do que a soma das
+partes e associando-lhe um factor de amplificação.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Alvo} & \textbf{Cadeias} & \textbf{Amplificação} \\
+\midrule
+\code{apache-httpd} & 11 & 1,3 a 1,7 \\
+\code{postgresql}   &  5 & 1,4 \\
+\code{redis}        &  5 & 1,2 a 1,4 \\
+\code{mysql}        &  3 & 1,6 \\
+\code{nginx}        &  3 & 1,4 a 1,5 \\
+\code{tomcat}       &  3 & 1,2 \\
+\code{docker}       &  1 & 1,4 \\
+\code{kubernetes}   &  1 & 1,3 \\
+\midrule
+\textbf{Total}      & \textbf{32} & \\
+\bottomrule
+\end{tabular}
+\caption[Cadeias de ataque declaradas]{Cadeias de ataque declaradas na base de
+conhecimento, por alvo, com o intervalo dos factores de amplificação.}
+\label{tab:ap-cadeias}
+\end{table}
+
+Três propriedades do conjunto são relevantes. As cadeias são curtas: 29 das 32
+combinam exactamente duas directivas e as restantes três combinam três. A
+amplificação é contida, com mediana $1{,}4$ e máximo $1{,}7$, porque exprime que
+duas falhas em conjunto agravam o risco e não que constroem uma nova pontuação. E
+nenhuma cruza alvos: o esquema suporta-o através da coluna \texttt{cross\_target},
+mas nenhuma cadeia desse tipo foi declarada, e a Secção~\ref{sec:trabalho-futuro}
+identifica isto como trabalho ainda por fazer. Recorde-se, por fim, que as cadeias
+são detectadas e reportadas mas a sua amplificação nunca entra na pontuação
+global, que continua a ser a da pior regra individual
+(Secção~\ref{sub:agregacao}), preservando a rastreabilidade do número até uma
+linha de configuração corrigível.
+
+\section{Exploração por versão}
+\label{sec:ap-exploits}
+
+A tabela \texttt{version\_exploits} guarda, para cada par produto/versão, o número
+de CVE conhecidos, quantos constam do catálogo KEV da CISA e a pontuação CVSS
+máxima observada; é ela que alimenta o ajuste temporal descrito acima.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Produto} & \textbf{Versões} & \textbf{CVE} & \textbf{KEV} &
+\textbf{CVSS máx.} \\
+\midrule
+\code{apache-httpd} & 6 & 365 & 8 & 9,8 \\
+\code{mysql}        & 4 & 237 & 0 & 7,7 \\
+\code{ssh}          & 4 &  71 & 0 & 9,8 \\
+\code{nginx}        & 5 &  40 & 3 & 9,8 \\
+\midrule
+\textbf{Total}      & \textbf{19} & \textbf{713} & \textbf{11} & \\
+\bottomrule
+\end{tabular}
+\caption[Exploração conhecida por produto]{Conteúdo da tabela
+\texttt{version\_exploits} agregado por produto. A coluna KEV conta as
+vulnerabilidades com exploração confirmada \emph{in the wild}.}
+\label{tab:ap-exploits}
+\end{table}
+
+A cobertura é estreita --- quatro produtos em doze alvos ---, o que explica que
+metade das regras mantenha métricas temporais por definir, e desigual em
+qualidade: as onze entradas KEV concentram-se no Apache e no nginx, e nenhum CVE do
+MySQL ou do SSH tem exploração confirmada registada, pelo que, para esses alvos, o
+ajuste temporal opera apenas sobre a quantidade de vulnerabilidades conhecidas.

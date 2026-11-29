@@ -1,0 +1,58 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  bar/.style={draw, fill=white, minimum width=6mm},
+  fl/.style={-{Latex[length=2.2mm]}, thick},
+  ax/.style={-{Latex[length=2mm]}, thin}
+]
+
+% ================= LEFT: original behaviour =================
+\begin{scope}
+\node[font=\small\bfseries, align=center] at (17mm, 34mm) {Original behaviour};
+\node[font=\scriptsize\itshape, align=center] at (17mm, 30mm) {score $=\max(\text{worst finding},\ \text{worst chain})$};
+
+\draw[ax] (0,0) -- (0,26mm) node[right, font=\scriptsize, inner sep=1pt] {CCSS};
+\draw[thin] (0,0) -- (36mm,0);
+
+\draw[fill=backcolour] (4mm,0) rectangle (12mm, 15mm);
+\node[font=\scriptsize, anchor=north, align=center] at (8mm,-1mm) {worst\\finding};
+\node[font=\scriptsize] at (8mm, 20mm) {6.0};
+
+\draw[fill=warnred!18] (20mm,0) rectangle (28mm, 21mm);
+\node[font=\scriptsize, anchor=north, align=center] at (24mm,-1mm) {amplified\\chain};
+\node[font=\scriptsize] at (24mm, 24.5mm) {8.4};
+
+\draw[dashed, warnred, thick] (0,21mm) -- (36mm,21mm);
+\node[font=\scriptsize\itshape, warnred, anchor=west, align=left, text width=30mm]
+  at (37mm, 21mm) {published score};
+
+\node[font=\scriptsize, align=flush left, text width=52mm, anchor=north west] at (-2mm,-11mm)
+  {\textcolor{warnred}{\textbf{The operator hunts the list for an 8.4 finding that does not exist.}} The number traces back to no correctable configuration line.};
+\end{scope}
+
+% ================= divider =================
+\draw[dashed, thick] (64mm,-24mm) -- (64mm,32mm);
+
+% ================= RIGHT: implemented =================
+\begin{scope}[xshift=76mm]
+\node[font=\small\bfseries, align=center] at (17mm, 34mm) {Implemented behaviour};
+\node[font=\scriptsize\itshape, align=center] at (17mm, 30mm) {score $=$ worst individual finding};
+
+\draw[ax] (0,0) -- (0,26mm) node[right, font=\scriptsize, inner sep=1pt] {CCSS};
+\draw[thin] (0,0) -- (36mm,0);
+
+\draw[fill=okgreen!16] (4mm,0) rectangle (12mm, 15mm);
+\node[font=\scriptsize, anchor=north, align=center] at (8mm,-1mm) {worst\\finding};
+\node[font=\scriptsize] at (8mm, 20mm) {6.0};
+
+\draw[fill=backcolour, dashed] (20mm,0) rectangle (28mm, 21mm);
+\node[font=\scriptsize, anchor=north, align=center] at (24mm,-1mm) {chain\\(reported)};
+\node[font=\scriptsize] at (24mm, 24.5mm) {8.4};
+
+\draw[dashed, okgreen, thick] (0,15mm) -- (36mm,15mm);
+\node[font=\scriptsize\itshape, okgreen, anchor=west, align=left, text width=30mm]
+  at (37mm, 15mm) {published score};
+
+\node[font=\scriptsize, align=flush left, text width=52mm, anchor=north west] at (-2mm,-11mm)
+  {\textcolor{okgreen}{\textbf{The number is traceable to a directive.}} The chain is still detected and highlighted in the report; \texttt{chain\_exceeds\_score} flags when it exceeds the global value.};
+\end{scope}
+\end{tikzpicture}

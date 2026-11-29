@@ -1,0 +1,34 @@
+\begin{tikzpicture}[font=\footnotesize,
+  bx/.style={draw,rounded corners=2pt,align=left,fill=white,
+             text width=100mm,inner sep=5mm,font=\scriptsize},
+  fl/.style={-{Latex[length=2.4mm]},thick},
+  lb/.style={font=\scriptsize\itshape,align=left,fill=white,inner sep=1.5pt}]
+
+  \node[bx,fill=boxgray] (pdf)
+    {\ttfamily\bfseries 9.2 Ensure KeepAlive is Enabled (Automated)\\[3pt]
+     \ttfamily\mdseries
+     Profile Applicability: Level 1\\
+     Description: \dots\\
+     Rationale: \dots\\
+     Audit: \dots\\
+     Remediation: KeepAlive On\\
+     Default Value: KeepAlive Off\\
+     References: \dots};
+
+  \node[bx,fill=boxyellow,below=14mm of pdf] (rec)
+    {\ttfamily
+     \{\\
+     \hspace*{4mm}id: \textquotedbl 9.2\textquotedbl ,\\
+     \hspace*{4mm}title: \textquotedbl Ensure KeepAlive is Enabled\textquotedbl ,\\
+     \hspace*{4mm}level: \textquotedbl Level 1\textquotedbl ,\\
+     \hspace*{4mm}remediation: \textquotedbl KeepAlive On\textquotedbl ,\\
+     \hspace*{4mm}default\_value: \textquotedbl KeepAlive Off\textquotedbl \\
+     \}};
+
+  \draw[fl] (pdf.south) -- (rec.north)
+      node[lb,midway,right=1mm]{extração por expressão regular:\\[2pt]
+        \ttfamily\upshape\textasciicircum(\textbackslash{}d+(?:\textbackslash.\textbackslash{}d+)+)\textbackslash{}s+Ensure\textbackslash{}s+(.+)};
+
+  \node[font=\scriptsize\itshape,anchor=south west] at (pdf.north west) {texto do benchmark (como impresso)};
+  \node[font=\scriptsize\itshape,anchor=south west] at (rec.north west) {recomendação estruturada};
+\end{tikzpicture}

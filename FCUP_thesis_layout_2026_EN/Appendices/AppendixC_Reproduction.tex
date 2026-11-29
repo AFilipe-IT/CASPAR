@@ -1,0 +1,31 @@
+\chapter{Reproduction material}
+\label{ap:reproducao}
+
+The full reproduction guide, and a working instance of the artefact, are kept
+in the source repository rather than duplicated here:
+\url{https://github.com/AFilipe-IT/Configuration-Vulnerability-Meter}. The
+commands below are the essential path to redo the numbers of
+Chapter~\ref{cap:avaliacao} against artefact version \caspar{}~1.0.0,
+identified by the knowledge-base digest of Section~\ref{sec:ap-resumo}.
+
+\begin{lstlisting}[style=Bash]
+git clone https://github.com/AFilipe-IT/Configuration-Vulnerability-Meter caspar
+cd caspar && python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+
+caspar doctor                          # confirms sha256:83b3ee01f415
+python -m scripts.evaluate             # RQ1/RQ2: score fidelity and detection
+python -m scripts.determinism_scan --runs 10 \
+       --db ccss.db --alt-db /tmp/ccss_alt.db   # RQ3: reproducibility
+python -m scripts.baseline_compare     # RQ4: positioning vs. Trivy/OpenSCAP
+python -m scripts.perf_scan --runs 10  # performance
+pytest                                 # test suite
+\end{lstlisting}
+
+Rebuilding the knowledge base itself is the only non-deterministic part of
+the work and additionally requires a local Ollama server with the
+\code{qwen2.5:14b} model; CIS benchmark PDFs are licensed and are not
+redistributed with the artefact, so they have to be obtained separately,
+while public STIGs are fetched directly by \code{caspar plugin fetch}. The
+step-by-step procedure is kept in the repository, and
+Appendix~\ref{ap:prompts} reproduces the exact prompts the language model is
+asked during it.

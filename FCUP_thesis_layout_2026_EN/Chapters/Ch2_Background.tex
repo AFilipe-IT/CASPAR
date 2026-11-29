@@ -1,0 +1,556 @@
+% Chapter 2 --- Background
+\chapter{Background}
+\label{cap:fundamentos}
+
+Assessing the vulnerability that arises from security configurations requires
+an understanding of the concepts, standards and technologies underpinning this
+work: security configurations and misconfigurations, security benchmarks, the
+standardised mechanisms for identifying and scoring configuration weaknesses,
+and the language-processing techniques that make knowledge extraction
+automatable. This chapter presents that background, in the depth the remainder
+of the dissertation actually requires.
+
+\section{Security Misconfigurations}
+\label{sec:c2-security-misconfigurations}
+\label{sub:c2-security-configurations}
+\label{sub:c2-security-misconfigurations}
+\label{sub:c2-configuration-vulnerabilities}
+
+Configurations determine how systems behave once they are deployed. Software
+defines the functionality a system provides; configuration specifies how that
+functionality is enabled, restricted and exposed during operation.
+Configuration decisions therefore act directly on the security posture of a
+system, and only a subset of them does so. Many parameters govern purely
+functional behaviour, while others control authentication, access control,
+cryptographic algorithms, service exposure and privilege management. NISTIR
+7502 calls this subset the security configuration settings, because they
+directly affect the ability of a system to resist attack \cite{ref9}. The same
+distinction underlies NIST's Security-Focused Configuration Management, which
+treats configuration as a continuous process across the system lifecycle rather
+than a deployment-time task \cite{ref10}; control CM-6 of SP~800-53, which
+requires organisations to define, document and monitor secure configuration
+settings as part of the security baseline \cite{ref11}; and ISO/IEC~27002,
+which recommends that secure configurations be established for hardware,
+software, services and network devices and reviewed regularly \cite{ref12}.
+Changing the interface language or the location of temporary files affects
+functionality; enabling multi-factor authentication, disabling outdated
+cryptographic algorithms or deactivating unnecessary services changes how well
+the system resists attack.
+
+A security configuration becomes a \emph{security misconfiguration} when the
+value assigned to a security-relevant setting weakens that posture even though
+the software behaves exactly as instructed. NISTIR 7502 formalises this as a
+security configuration issue: the use of a security configuration setting in a
+manner that adversely affects the security of the software \cite{ref9}. Unlike
+software vulnerabilities, misconfigurations do not arise from implementation
+defects; they result from decisions that reduce the effectiveness of existing
+mechanisms, enlarge the attack surface, or expose functionality that should
+remain restricted. Two properties of this class of weakness matter for the rest
+of this dissertation. The first is context dependence: a configuration that is
+appropriate in one environment may be inadequate in another, according to
+network exposure, trust boundaries, system role or organisational requirements,
+so assessment must consider both the configured value and the environment. The
+second is that insecurity need not take the form of an explicitly insecure
+value. Disabling audit logging permits no unauthorised action by itself, yet it
+prevents security events from being recorded and so degrades the ability to
+detect and investigate attacks; Scarfone and Mell single out this absence-based
+form as a distinguishing feature of configuration issues \cite{ref10}.
+
+A misconfiguration becomes a \emph{configuration vulnerability} when the
+resulting weakness can be exploited to compromise confidentiality, integrity or
+availability. The vulnerability arises not from a defect in the software but
+from the way the software was configured, and the CCSS defines it in exactly
+those terms \cite{ref9}. The distinction carries a practical consequence:
+software vulnerabilities are typically identified through the Common
+Vulnerabilities and Exposures (CVE) programme and remedied by the vendor
+through a patch, whereas configuration vulnerabilities follow from
+administrative decisions or insecure defaults and are usually eliminated by
+changing the configuration, which places responsibility on whoever deploys and
+operates the system. Their consequences, however, converge: excessive
+permissions, insecure protocol settings, exposed administrative interfaces or
+weak cryptographic parameters can all yield unauthorised access, information
+disclosure, privilege escalation or denial of service in software containing no
+defect whatsoever.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image4.png}
+\caption{Relationship between security configurations, misconfigurations and configuration vulnerabilities}
+\label{fig:c2-relationship-between-security-configurat}
+\end{figure}
+
+Configuration vulnerabilities are therefore increasingly treated as a distinct
+category of weakness needing its own mechanisms for identification, assessment
+and prioritisation. Where software vulnerabilities are served by CVE and CVSS,
+configuration vulnerabilities rest on security benchmarks and on the Common
+Configuration Scoring System, introduced in the sections that follow.
+
+\section{Security Benchmarks}
+\label{sec:c2-security-benchmarks}
+\label{sub:c2-cis-benchmarks}
+\label{sub:c2-disa-stigs}
+\label{sub:c2-the-scap-ecosystem}
+
+Which configuration settings are secure is not left to the judgement of
+individual administrators but is set out in security benchmarks maintained by
+specialised organisations. For each security-relevant setting a benchmark
+states the recommended value, the rationale behind it, the risk of
+non-compliance and guidance for verification and remediation. Two families have
+become the de facto references and are the knowledge sources used throughout
+this dissertation: the CIS Benchmarks, published by the Center for Internet
+Security, and the Security Technical Implementation Guides (STIGs), maintained
+by the Defense Information Systems Agency. Between them they cover operating
+systems, databases, web servers, cloud platforms and networking equipment.
+
+The CIS Benchmarks are produced through a consensus process involving
+practitioners, vendors, government agencies and private organisations, which
+aims at recommendations that are both defensible and operationally feasible
+\cite{ref13}. Each benchmark addresses one product and is organised as a
+collection of independent recommendations whose structure is remarkably stable
+across technologies: a title naming the recommendation and usually the
+directive involved, a description of its purpose, a rationale stating the
+security implications of ignoring it, an audit procedure, remediation guidance,
+the default value where applicable, and a profile applicability.
+Figure~\ref{fig:c2-anatomy-of-a-cis-recommendation-abbrevia} shows a
+recommendation from the Apache HTTP Server benchmark. Profiles separate
+recommendations that apply broadly and cost little operationally (Level~1) from
+stricter ones intended for environments that accept additional constraints
+(Level~2) --- a reminder that the right configuration depends on the deployment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image5.png}
+\caption{Anatomy of a CIS recommendation (abbreviated excerpt from the Apache HTTP Server benchmark).}
+\label{fig:c2-anatomy-of-a-cis-recommendation-abbrevia}
+\end{figure}
+
+Two characteristics of these benchmarks shape the present work. First, despite
+their internal regularity, they are distributed as human-readable PDF documents
+rather than machine-readable specifications, so the information needed for
+automated assessment is embedded in prose and must be interpreted semantically
+before it can become a structured rule. Second, not every recommendation can be
+answered from a configuration file: some concern file ownership, permissions,
+service management or operational procedure, and therefore require evidence
+about the running system. That boundary is examined in
+Chapter~\ref{cap:implementacao}.
+
+The STIGs provide equivalent technology-specific hardening guidance for systems
+operated by the United States Department of Defense \cite{ref15}. Each rule
+states the required configuration, its rationale, the verification procedure
+and the remediation, and --- unlike CIS --- carries a severity category assigned
+by DISA analysts: CAT~I for weaknesses that may directly cause loss of
+confidentiality, integrity or availability; CAT~II for those that may lead to
+such loss if left unaddressed; and CAT~III for those that weaken the defensive
+posture or reduce the effectiveness of existing controls. Crude as it is, this
+classification is an expert judgement published independently of this work, and
+Chapter~\ref{cap:avaliacao} uses it as an external reference against which the
+severity scores produced by the Configuration Vulnerability Meter are compared.
+For automation, the decisive difference is the distribution format: STIGs are
+also published as XCCDF documents, an XML specification of the SCAP ecosystem
+standardised by NIST \cite{ref16}, in which each recommendation is an element
+carrying its identifier, severity, description, verification procedure and
+remediation. Extracting knowledge from CIS Benchmarks is thus a problem of
+semantic interpretation, while processing a STIG is largely structured document
+traversal; supporting both demands an ingestion process that handles
+machine-readable and human-oriented guidance alike.
+
+That ecosystem exists because the growing adoption of benchmarks created a need
+to exchange configuration guidance, vulnerability data and assessment results
+between tools. The Security Content Automation Protocol (SCAP) does not define
+recommendations of its own; it provides the common framework in which they are
+represented \cite{ref17}. XCCDF represents checklists and baselines and OVAL the
+technical tests that verify an individual setting; CPE names platforms and
+products, CVE identifies software vulnerabilities and CCE identifies security
+configuration settings; CVSS and CCSS measure the severity of software
+vulnerabilities and of misconfigurations respectively \cite{ref16,ref17}. The
+last two components of that list are the subject of the two sections that
+follow.
+
+\section{Common Configuration Enumeration (CCE)}
+\label{sec:c2-common-configuration-enumeration-cce}
+
+The Common Configuration Enumeration assigns persistent, unique identifiers to
+security configuration settings across technologies, benchmarks and assessment
+tools. Developed by MITRE and maintained by NIST since 2013, it prescribes no
+configuration of its own; it supplies the common vocabulary that lets the same
+underlying setting, described differently by different benchmarks, be
+recognised as one concept \cite{ref18}. Benchmarks expressed in XCCDF may
+associate each recommendation with a CCE identifier, which allows tools to
+correlate equivalent settings across benchmarks and to track how a
+recommendation evolves between benchmark versions without comparing prose
+\cite{ref17,ref18}.
+
+Identification is deliberately separated from evaluation. CCE does not state
+secure values, define verification procedures or assign severities: benchmarks
+define the recommended configuration, XCCDF and OVAL describe how compliance is
+checked, and the CCSS quantifies how serious an insecure setting is. That
+modularity is what the following section builds upon.
+
+\section{Common Configuration Scoring System (CCSS)}
+\label{sec:c2-common-configuration-scoring-system-ccss}
+
+Once a configuration weakness has been identified, its severity has to be
+assessed. Software vulnerabilities are routinely quantified with CVSS;
+configuration vulnerabilities need a model built around the characteristics of
+settings rather than defects, and the CCSS was developed for that purpose.
+Introduced as NISTIR 7502 in 2010 by Scarfone and Mell, it adapts the CVSS
+version~2 framework to security configurations and was validated by scoring 187
+entries of the CCE catalogue \cite{ref9}; it was later incorporated into SCAP
+version~1.2 as its configuration scoring component \cite{ref17}.
+
+The motivation is a practical gap in the benchmarks themselves. CIS Benchmarks
+and DISA STIGs describe hundreds of recommended settings without quantifying
+their relative importance, so compliance tools report only pass or fail and
+treat every failed recommendation as equivalent. Two violated recommendations
+may nevertheless carry very different risk, according to exploitability, impact
+and the nature of the affected setting. A numerical score makes that difference
+explicit and prioritisation reproducible. The model organises its metrics into
+Base, Temporal and Environmental groups: intrinsic characteristics,
+time-dependent factors, and organisation-specific adaptation \cite{ref9}. The
+first two are described below; the third is not used in this work.
+
+\subsection{Base Metrics}
+\label{sub:c2-base-metrics}
+
+The Base metrics express the intrinsic characteristics of a configuration
+weakness, independently of time and environment \cite{ref9}, and fall into two
+groups. The Exploitability group holds three: Access Vector (AV), the proximity
+exploitation requires, from access to the affected system through the same
+network to remote reachability; Access Complexity (AC), the conditions
+exploitation depends on, from exceptional circumstances to no significant
+mitigating condition; and Authentication (Au), the number of authentication
+events required beforehand. The Impact group holds Confidentiality (C),
+Integrity (I) and Availability (A), each expressing the expected effect on one of
+the three fundamental properties as None, Partial or Complete. Each qualitative
+value maps to the numerical coefficient of
+Table~\ref{tab:c2-ccss-base-metrics-adapted-from-nistir-75}, from which the Base
+Score is computed.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Coefficient} \\
+\midrule
+Access Vector (AV) & Local (L) & 0.395 \\
+Access Vector (AV) & Adjacent Network (A) & 0.646 \\
+Access Vector (AV) & Network (N) & 1.000 \\
+Access Complexity (AC) & High (H) & 0.350 \\
+Access Complexity (AC) & Medium (M) & 0.610 \\
+Access Complexity (AC) & Low (L) & 0.710 \\
+Authentication (Au) & Multiple (M) & 0.450 \\
+Authentication (Au) & Single (S) & 0.560 \\
+Authentication (Au) & None (N) & 0.704 \\
+Confidentiality (C), Integrity (I), & None (N) / Partial (P) / Complete (C) & 0.000 / 0.275 / 0.660 \\
+\quad Availability (A) & & \\
+\bottomrule
+\end{tabular}
+\caption{CCSS Base metrics (adapted from NISTIR 7502 \cite{ref9}).}
+\label{tab:c2-ccss-base-metrics-adapted-from-nistir-75}
+\end{table}
+
+Consider again the ServerTokens Full recommendation of
+Figure~\ref{fig:c2-anatomy-of-a-cis-recommendation-abbrevia}. Because the
+directive discloses the Apache version to any remote client, the weakness is
+remotely exploitable (AV~=~N), depends on no particular precondition
+(AC~=~L) and requires no authentication (Au~=~N); its consequence is limited to
+information disclosure, giving C~=~P and I~=~A~=~N. Arriving at that vector is
+not mechanical. It requires reading the recommendation, understanding its
+security implications and mapping them onto the semantic definitions of the
+standard, and doing so by hand for hundreds of recommendations across several
+benchmarks is precisely the knowledge acquisition problem this dissertation
+addresses. NISTIR 7502 additionally defines Exploitability Method and Privilege
+Level, which do not enter the Base Score --- the first only guides the
+assignment of the exploitability metrics and the second serves the
+Environmental group --- and neither is inferred here \cite{ref9}.
+
+\subsection{Temporal Metrics}
+\label{sub:c2-temporal-metrics}
+
+The Temporal metrics adjust the score for circumstances that change over time,
+and CCSS defines two \cite{ref9}. General Exploit Level (GEL) states how
+frequently the weakness is exploited in practice and so describes the current
+threat landscape rather than a property of the configuration. General Remediation
+Level (GRL) measures the availability of mitigations that reduce the risk without
+correcting the setting itself --- compensating controls that contain the effect
+while preserving the affected functionality --- and therefore reports whether
+effective alternatives exist, not how widely they have been deployed. The two act
+in opposite directions: a higher GEL raises the exploitability contribution, a
+higher GRL lowers the score. Their coefficients are given in
+Table~\ref{tab:c2-metric-values-and-the-numerical-coeffici}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Coefficient} \\
+\midrule
+General Exploit Level (GEL) & None & 0.60 \\
+General Exploit Level (GEL) & Low & 0.80 \\
+General Exploit Level (GEL) & Medium & 1.00 \\
+General Exploit Level (GEL) & High & 1.20 \\
+General Exploit Level (GEL) & Not Defined & 1.00 \\
+General Remediation Level (GRL) & None & 1.00 \\
+General Remediation Level (GRL) & Low & 0.80 \\
+General Remediation Level (GRL) & Medium & 0.60 \\
+General Remediation Level (GRL) & High & 0.40 \\
+General Remediation Level (GRL) & Not Defined & 1.00 \\
+\bottomrule
+\end{tabular}
+\caption{Temporal metric values and the numerical coefficients defined by NISTIR 7502.}
+\label{tab:c2-metric-values-and-the-numerical-coeffici}
+\end{table}
+
+Unlike the Base metrics, these depend on evidence that lies outside the
+benchmark and changes over time, so assigning GEL and GRL belongs to the
+assessment methodology rather than to benchmark interpretation. The way this
+dissertation assigns them is described in Chapter~\ref{cap:metodo}.
+
+\subsection{Score Calculation and Severity Ratings}
+\label{sub:c2-score-calculation-and-severity-ratings}
+
+Once the qualitative values are fixed, the score follows deterministically from
+the expressions of NISTIR 7502 \cite{ref9}; no further interpretation is
+involved. The Impact function aggregates the three impact metrics,
+
+\begin{equation}
+\mathit{Impact} = 10.41 \times 1-(1-C)(1-I)(1-A)
+\label{eq:impact}
+\end{equation}
+
+and the Exploitability function the three exploitability metrics,
+
+\begin{equation}
+\mathit{Exploitability} = 20 \times AV \times Au \times AC.
+\label{eq:exploit}
+\end{equation}
+
+The Base Score combines them as
+
+\begin{equation}
+\mathit{BaseScore} = \mathrm{round}\,\bigl((0.6*\mathit{Impact}+0.4*\mathit{Exploitability}-1.5)*f(\mathit{Impact}),1\bigr)
+\label{eq:basescore}
+\end{equation}
+
+where
+
+\begin{equation}
+f(\mathit{Impact}) = \begin{cases}0, & \mathit{Impact}=0 \\ 1.176, & \mathit{Impact}>0\end{cases}
+\label{eq:fimpact}
+\end{equation}
+
+so that a weakness with no security impact scores 0.0 whatever its
+exploitability \cite{ref9}. The Temporal Score modifies the exploitability
+component alone,
+
+\begin{equation}
+\mathit{ExploitabilityT} = \min(10,\mathit{Exploitability}\times \mathit{GEL} \times \mathit{GRL})
+\label{eq:exploitt}
+\end{equation}
+
+and recomputes the weighted average with the impact left untouched,
+
+\begin{equation}
+\mathit{Temporal} = \mathrm{round}\,\bigl((0.6\times\mathit{Impact}+0.4\times\mathit{ExploitabilityT}-1.5)\times f(\mathit{Impact}),1\bigr)
+\label{eq:temporal}
+\end{equation}
+
+which follows the rationale of the standard: temporal factors bear on the
+likelihood of exploitation, not on its consequences \cite{ref9}.
+
+NISTIR 7502 defines no qualitative bands, only a continuous 0.0--10.0 scale.
+The five-band classification used in this dissertation --- None, Low, Medium,
+High and Critical --- is taken from the qualitative rating scheme FIRST
+introduced for CVSS~v3.x \cite{ref25}. It is not part of the CCSS
+specification, but it makes continuous scores interpretable while staying
+consistent with the scale both standards share.
+Table~\ref{tab:c2-ccss-qualitative-bands-vs-disa-severity} gives the ranges and
+their correspondence with the DISA categories, which is the basis on which
+Chapter~\ref{cap:avaliacao} compares CCSS-derived scores with the expert
+classifications published in the STIGs.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{CCSS Score} & \textbf{Severity Band} & \textbf{DISA Severity} \\
+\midrule
+0.0 & None & --- \\
+0.1--3.9 & Low & CAT III \\
+4.0--6.9 & Medium & CAT II \\
+7.0--8.9 & High & CAT I \\
+9.0--10.0 & Critical & CAT I \\
+\bottomrule
+\end{tabular}
+\caption{CCSS qualitative bands vs DISA severity categories.}
+\label{tab:c2-ccss-qualitative-bands-vs-disa-severity}
+\end{table}
+
+\subsection{Adoption and Limitations}
+\label{sub:c2-ccss-and-cvss}
+\label{sub:c2-limitations-of-ccss}
+
+Because CCSS borrows the metric structure and equations of CVSS version~2, the
+two are often taken to be interchangeable \cite{ref27}; they are not. CVSS
+scores disclosed software vulnerabilities, normally carrying a CVE, and serves
+the remediation of known defects; CCSS scores configuration weaknesses that
+raise exposure without any defect, and serves prioritisation before
+exploitation occurs. Metrics that share a name are read differently: Access
+Complexity in CVSS concerns conditions outside the attacker's control that
+follow from the nature of the flaw, whereas in CCSS it concerns conditions of
+the deployment context, which may differ between installations of identical
+software \cite{ref24}. That divergence follows from the two properties
+established in Section~\ref{sub:c2-security-misconfigurations} --- a setting may
+have no universally correct value, and insecurity may consist in an absence.
+The standards are therefore complementary: a system without known software
+vulnerabilities may be badly exposed by its configuration, and a well
+configured system may still be vulnerable through a defect.
+
+What has held CCSS back is not its scoring model but the absence of an
+operational ecosystem around it. Vectors must be derived by an analyst from each
+recommendation, where CVSS vectors are published routinely by the National
+Vulnerability Database --- a process Wu and Wang found prohibitive in enterprise
+settings where hundreds of rules must be analysed per system \cite{ref29}, and
+one whose reliance on human judgement introduces an inter-analyst variability
+never studied for CCSS. Nor is there a public repository: NIST acknowledged on
+publication that the long-term utility of the standard depended on assigning
+vectors to configuration issues in widely used products and disseminating them
+\cite{ref9}, yet more than a decade later recent work comparing Kubernetes
+benchmarks with automated assessment tools still had to construct its reference
+datasets by expert consensus \cite{ref28}. Behind both lies the harder problem of
+extracting security knowledge from natural-language instructions: Stöckle et al.
+evaluated several NLP techniques, a transformer-based model among them, for
+identifying security-relevant settings in documentation, and none reached recall
+sufficient to replace expert analysis \cite{ref30}. If merely deciding whether an
+option is security-relevant is difficult, assigning six metrics that demand a
+finer semantic reading is harder still;
+Table~\ref{tab:c2-comparison-of-the-supporting-ecosystem-s} summarises the
+contrast.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Aspect} & \textbf{CVSS} & \textbf{CCSS} \\
+\midrule
+Standardised scoring model & Yes & Yes \\
+Public repository of published scores & Yes (NVD) & No \\
+Automatic vector assignment & Yes & No \\
+Mature tool ecosystem & Yes & Limited \\
+Standard maintenance & Continuous revisions & Last revised in 2010 \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of the supporting ecosystem surrounding CVSS and CCSS.}
+\label{tab:c2-comparison-of-the-supporting-ecosystem-s}
+\end{table}
+
+None of this questions the validity of the model. It locates the obstacle in
+the difficulty of producing and maintaining the knowledge the standard needs,
+at the scale of whole benchmarks --- which is the problem the following chapters
+attack.
+
+\section{Large Language Models}
+\label{sec:c2-large-language-models}
+
+The preceding sections assembled the components of configuration assessment:
+benchmarks define what a secure configuration is, CCE names the settings, CCSS
+quantifies their severity. One difficulty remains. Benchmarks are written for
+human readers, and much of what automated assessment needs sits in
+natural-language prose rather than in a machine-readable field. This section
+states the capabilities this work relies on to bridge that gap, and the
+limitations it must contain.
+
+\subsection{LLMs for Security Analysis}
+\label{sub:c2-llms-for-security-analysis}
+
+Large language models are neural networks built on the Transformer architecture
+of Vaswani et al. \cite{ref19}. Trained on large corpora, they learn statistical
+relationships between linguistic elements and interpret and generate natural
+language with a contextual grasp beyond that of rule-based or pattern-matching
+approaches, reducing the need for hand-engineered extraction rules \cite{ref20}.
+That capability matters because security knowledge remains largely unstructured:
+vulnerability reports, vendor documentation, hardening guides and benchmarks
+state requirements, practices and mitigations in prose. The benchmarks of
+Section~\ref{sec:c2-security-benchmarks} are the case in point, since what is
+needed to build a structured representation of a control --- the affected
+setting, the recommended value, the rationale, the expected impact --- is
+dispersed across explanatory text, audit procedures and remediation guidance
+rather than presented in a fixed format. Converting a benchmark into a reusable
+knowledge base is therefore a problem of semantic information extraction rather
+than of document parsing, which is the justification for using language models
+here.
+
+\subsection{Retrieval-Augmented Generation}
+\label{sub:c2-retrieval-augmented-generation}
+
+A language model answers from the knowledge encoded in its parameters, which
+means its output need not be grounded in the documents the user supplied; it
+can produce fluent statements that are not supported by any source, a
+phenomenon known as hallucination \cite{ref21}. The risk is acute for security
+benchmarks, which are revised frequently and demand precise reading, so relying
+on parametric memory invites outdated interpretations.
+
+Retrieval-Augmented Generation addresses this by placing retrieval before
+generation \cite{ref22}: the most relevant passages of an external collection are
+retrieved and supplied as context, so that the model reasons over explicit source
+material. Figure~\ref{fig:c2-rag-workflow} shows the workflow --- documents
+indexed into a searchable base, a query resolved into the most relevant
+fragments, those fragments placed in the model's context before the response is
+produced --- and, because retrieval and generation are separate, the base can be
+updated without touching the model. Grounding substantially reduces unsupported
+output and makes extracted information traceable, but does not remove
+uncertainty: the result still depends on the relevance of what was retrieved and
+on the probabilistic nature of generation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image8.png}
+\caption{RAG workflow}
+\label{fig:c2-rag-workflow}
+\end{figure}
+
+In this dissertation RAG is confined to knowledge acquisition. Benchmark
+documents and supporting technical documentation form the external base from
+which passages are retrieved to support extraction, and the validation applied
+before anything enters the knowledge base is described in
+Chapter~\ref{cap:metodo}. Once the base is built, assessment and scoring are
+entirely deterministic and the model is not consulted again.
+
+\subsection{Reliability and Reproducibility}
+\label{sub:c2-reliability-and-reproducibility}
+
+Language models are not deterministic instruments. Where a conventional
+algorithm returns the same result for the same input, a model generates text by
+probabilistic decoding, so repeated executions on identical inputs may diverge,
+particularly when sampling introduces randomness in token selection; and beyond
+that variability it may produce fluent, plausible statements unsupported by the
+available evidence \cite{ref20,ref21}. For this work the implication is direct:
+variation in how a recommendation is interpreted changes the CCSS metrics
+assigned to it, and those metrics determine the severity scores.
+
+Several mechanisms reduce, without eliminating, this variability: lower sampling
+temperatures narrow the range of outputs, requiring structured output restricts
+the space of valid completions and makes automated validation possible, and
+grounding on retrieved documentation lessens reliance on parametric memory. Since
+none removes non-determinism, the methodology treats it as a property to be
+measured and bounded rather than assumed away \cite{ref20}. Evaluation of
+language models is conventionally divided into intrinsic assessment, of the model
+itself, and extrinsic assessment, of whether it serves a particular application
+\cite{ref20}; the emphasis here falls on the extrinsic, since the concern is the
+automated interpretation of security benchmarks rather than the comparison of
+models. In extraction tasks reliability depends not only on whether an answer is
+correct but on whether it is stable enough to be processed downstream --- a
+consideration sharpened by the absence of any deterministic oracle for assigning
+CCSS metrics --- so repeated executions on identical inputs are used to assess
+the stability of extracted information before it is admitted to the knowledge
+base.
+
+This is the separation the chapter has been building towards. Language models are
+used only to interpret documentation and extract structured information; after
+validation, every subsequent stage runs on deterministic algorithms. Rather than
+pretending the variability away, the methodology confines it to a stage where it
+can be measured, validated and bounded.

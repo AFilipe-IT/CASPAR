@@ -1,0 +1,39 @@
+% What separates CVSS from CCSS is not the model but the infrastructure built
+% around it.  Belongs to Section 2.4.6, after the reader knows CCE, CCSS and
+% CVSS.  Drawn at Arial 11 pt and placed at natural size.
+\begin{tikzpicture}[
+  font=\fontsize{11}{13.2}\selectfont,
+  head/.style={font=\fontsize{11}{13.2}\bfseries\selectfont},
+  rowlab/.style={anchor=west},
+  note/.style={font=\fontsize{11}{13.2}\itshape\selectfont,text=cmtgray},
+  pics/tick/.style={code={\draw[okgreen,line width=1.7pt,line cap=round,
+        line join=round] (-0.20,0.03) -- (-0.06,-0.14) -- (0.24,0.24);}},
+  pics/cross/.style={code={\draw[warnred,line width=1.7pt,line cap=round]
+        (-0.17,-0.17) -- (0.17,0.17) (-0.17,0.17) -- (0.17,-0.17);}}]
+
+  \def\cvss{6.30}
+  \def\ccss{10.20}
+
+  \node[head] at (6.00,1.15) {Quantification standards};
+
+  \node[head] at (\cvss,0.35) {CVSS};
+  \node[head] at (\ccss,0.35) {CCSS};
+  \draw[rulegray,line width=0.9pt] (\cvss-1.30,0.02) -- (\cvss+1.30,0.02);
+  \draw[rulegray,line width=0.9pt] (\ccss-1.80,0.02) -- (\ccss+1.80,0.02);
+
+  \foreach \y/\lab in {-0.55/{Standard}, -1.25/{Public repository},
+                       -1.95/{Automatic vectors}, -2.65/{Tool ecosystem},
+                       -3.35/{Continuous updates}} {
+    \node[rowlab] at (0.05,\y) {\lab};
+    \pic at (\cvss,\y) {tick};
+  }
+
+  \foreach \y in {-0.90,-1.60,-2.30,-3.00}
+    \draw[rulegray!35,line width=0.5pt] (0,\y) -- (12.00,\y);
+
+  \pic at (\ccss,-0.55) {tick};
+  \pic at (\ccss,-1.25) {cross};
+  \pic at (\ccss,-1.95) {cross};
+  \node[note] at (\ccss,-2.65) {limited};
+  \node[note] at (\ccss,-3.35) {last revision 2010};
+\end{tikzpicture}

@@ -1,0 +1,36 @@
+\begin{tikzpicture}[font=\small]
+
+  \begin{scope}[on background layer]
+    \fill[boxblue,opacity=0.75]   (-2.6,0) ellipse (4.3cm and 3.0cm);
+    \fill[boxyellow,opacity=0.75] ( 2.6,0) ellipse (4.3cm and 3.0cm);
+  \end{scope}
+  \draw[rulegray,thick] (-2.6,0) ellipse (4.3cm and 3.0cm);
+  \draw[rulegray,thick] ( 2.6,0) ellipse (4.3cm and 3.0cm);
+
+  \node[font=\footnotesize\bfseries,align=center,text width=5cm,anchor=south]
+       at (-4.0,3.15) {Interpretação automática\\por modelos de linguagem};
+  \node[font=\footnotesize\bfseries,align=center,text width=5cm,anchor=south]
+       at ( 4.0,3.15) {Gravidade quantificada\\sob uma norma};
+
+  \node[align=center,text width=3.3cm,font=\scriptsize] at (-4.35,0)
+       {LLMSecConfig\\{\itshape reparação de IaC}\\[5pt]
+        Minna\\{\itshape remediação em nuvem}\\[5pt]
+        Rahaman \emph{et al.}\\{\itshape mapeamento sistemático}};
+
+  \node[align=center,text width=3.3cm,font=\scriptsize] at (4.35,0)
+       {Scarfone e Mell\\{\itshape proposta de 2008}\\[5pt]
+        NISTIR 7502\\{\itshape a norma}\\[5pt]
+        ECAT\\{\itshape atribuição manual}\\[5pt]
+        Mohan \emph{et al.}\\{\itshape estudo pontual}};
+
+  \node[draw,very thick,rounded corners,fill=boxgreen,align=center,
+        text width=2.0cm,inner sep=4pt,font=\scriptsize] (cvm) at (0,0)
+       {\textbf{CVM}\\\emph{vazio}};
+
+  \node[align=center,font=\scriptsize\itshape,text width=13cm,anchor=north]
+       at (0,-3.55)
+       {nenhuma das publicações revistas ocupa esta intersecção: a
+        interpretação automática e a quantificação normalizada foram até
+        aqui prosseguidas em literaturas disjuntas};
+  \draw[-{Stealth[length=2.6mm]},thick] (0,-3.45) -- (cvm.south);
+\end{tikzpicture}

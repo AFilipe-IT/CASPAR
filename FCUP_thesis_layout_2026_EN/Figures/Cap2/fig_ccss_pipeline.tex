@@ -1,0 +1,56 @@
+\begin{tikzpicture}[font=\small,node distance=0.62cm,
+    etapa/.style={draw,rounded corners,align=left,text width=11.4cm,
+                  inner sep=7pt,font=\scriptsize},
+    lado/.style={align=center,text width=2.8cm,font=\scriptsize\itshape},
+    seta/.style={-{Stealth[length=2.8mm]},thick}]
+
+  \node[etapa,fill=boxgray] (s1)
+       {\textbf{1. Recommendation published in the benchmark}, in prose
+        intended for a human reader\\[3pt]
+        \ttfamily\scriptsize
+        Ensure ServerTokens is set to 'Prod'\\
+        Rationale: information disclosed in the Server header may aid
+        attackers in fingerprinting the server version...};
+
+  \node[etapa,fill=boxblue,very thick,below=of s1] (s2)
+       {\textbf{2. Assignment of the six base metrics} --- the only step that
+        requires interpreting the text\\[4pt]
+        $AV = \text{Network}$ \quad $AC = \text{Low}$ \quad $Au = \text{None}$
+        \quad $C = \text{Partial}$ \quad $I = \text{None}$ \quad
+        $A = \text{None}$\\[3pt]
+        \emph{exposed to any client, with no conditions and no authentication;
+        consequence limited to information disclosure}};
+
+  \node[etapa,fill=boxgray,below=of s2] (s3)
+       {\textbf{3. Substitution by the coefficients fixed in NISTIR 7502}\\[3pt]
+        $AV = 1.000$ \quad $AC = 0.710$ \quad $Au = 0.704$ \quad
+        $C = 0.275$ \quad $I = 0.000$ \quad $A = 0.000$};
+
+  \node[etapa,fill=boxgray,below=of s3] (s4)
+       {\textbf{4. Application of the formulas}\\[4pt]
+        $f_{\text{impact}} = 10.41 \times \bigl(1-(1-0.275)(1-0)(1-0)\bigr) = 2.863$\\[2pt]
+        $f_{\text{exploit}} = 20 \times 1.000 \times 0.704 \times 0.710 = 9.997$\\[2pt]
+        $\text{Base} = \bigl(0.6 \times 2.863 + 0.4 \times 9.997 - 1.5\bigr) \times 1.176 = 4.96$\\[2pt]
+        $f_{\text{exploit}}^{\,T} = \min\bigl(10,\ 9.997 \times 0.80 \times 1.00\bigr) = 7.997$
+        \quad\emph{($GEL = $ Low, $GRL \rightarrow$ None)}\\[2pt]
+        $\text{Temporal} = \bigl(0.6 \times 2.863 + 0.4 \times 7.997 - 1.5\bigr) \times 1.176 = 4.02$};
+
+  \node[etapa,fill=boxgreen,below=of s4] (s5)
+       {\textbf{5. Result}\quad base $\mathbf{5.0}$ \quad temporal
+        $\mathbf{4.0}$ \quad within $[0.0;\,10.0]$
+        \quad$\rightarrow$\quad band \textbf{Medium}, equivalent to CAT~II on
+        the DISA scale};
+
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5}
+     \draw[seta] (\a) -- (\b);
+
+  \draw[decorate,decoration={brace,amplitude=6pt},thick]
+       ([xshift=-4mm]s2.south west) -- ([xshift=-4mm]s2.north west);
+  \node[lado,anchor=east] at ([xshift=-8mm]s2.west)
+       {semantic judgement\\ \textmd{(what this dissertation automates)}};
+
+  \draw[decorate,decoration={brace,amplitude=6pt},thick]
+       ([xshift=-4mm]s5.south west) -- ([xshift=-4mm]s3.north west);
+  \node[lado,anchor=east] at ([xshift=-8mm]$(s3.west)!0.5!(s5.west)$)
+       {arithmetic fixed by the standard\\ \textmd{(entirely deterministic)}};
+\end{tikzpicture}

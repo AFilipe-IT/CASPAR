@@ -1,0 +1,424 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{footline}{}
+\setbeamersize{text margin left=1cm,text margin right=1cm}
+
+\usepackage{fontspec}
+\setmainfont[Path=fonts/,UprightFont=InstrumentSans-Regular.ttf,BoldFont=InstrumentSans-Bold.ttf,ItalicFont=InstrumentSans-Italic.ttf]{InstrumentSans}
+\setsansfont[Path=fonts/,UprightFont=InstrumentSans-Regular.ttf,BoldFont=InstrumentSans-Bold.ttf,ItalicFont=InstrumentSans-Italic.ttf]{InstrumentSans}
+\newfontfamily\serif[Path=fonts/,UprightFont=InstrumentSerif-Regular.ttf,ItalicFont=InstrumentSerif-Italic.ttf]{InstrumentSerif}
+\newfontfamily\mono[Path=fonts/,UprightFont=DMMono-Regular.ttf]{DMMono}
+\usepackage[portuguese]{babel}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+\usepackage{amsmath}
+
+\definecolor{ink}{HTML}{1C1C21}
+\definecolor{paper}{HTML}{F4F1EA}
+\definecolor{verm}{HTML}{C73820}
+\definecolor{mist}{HTML}{8A8A8F}
+\definecolor{sand}{HTML}{E6E1D4}
+
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=ink}
+\color{ink}
+
+% ---------- primitivas ----------
+\newcommand{\darkon}[1]{\setbeamercolor{background canvas}{bg=ink}\setbeamercolor{normal text}{fg=paper}%
+  \setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{img/#1}}\color{paper}}
+\newcommand{\kt}[2]{% kicker + título (slide claro)
+\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)}]
+\node[anchor=north west,font=\mono\fontsize{7}{8}\selectfont,text=verm,inner sep=0] at (1,-0.75) {\MakeUppercase{#1}};
+\node[anchor=north west,font=\serif\fontsize{26}{28}\selectfont,text=ink,inner sep=0,text width=14cm] at (1,-1.15) {#2};
+\node[anchor=south east,font=\mono\fontsize{6}{7}\selectfont,text=mist,inner sep=0] at (15,-8.55) {\insertframenumber};
+\end{tikzpicture}}
+\newcommand{\mlf}{\mono\fontsize{7}{8}\selectfont}
+\newcommand{\mlabel}[1]{{\mlf #1}}
+\newcommand{\ov}[1]{\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)}]#1\end{tikzpicture}}
+% grelha de pontos: x y colunas linhas passo raio
+\newcommand{\dotgrid}[7]{\foreach \i in {0,...,#3}{\foreach \j in {0,...,#4}{\fill[#7] (#1+\i*#5,#2-\j*#5) circle (#6);}}}
+\newcommand{\chip}[1][ink]{\node[anchor=west,draw=#1,rounded corners=1.5pt,inner xsep=5pt,inner ysep=3pt,font=\mono\fontsize{6.5}{8}\selectfont,text=#1,line width=0.4pt]}
+
+\title{Configuration Vulnerability Meter}
+\author{Alberto Januário Filipe}
+
+\begin{document}
+
+%================= 1 · capa
+{\darkon{bg_title.pdf}
+\begin{frame}[plain]
+\ov{
+\node[anchor=north west,font=\mono\fontsize{7}{8}\selectfont,text=verm,inner sep=0] at (1,-0.8) {DISSERTAÇÃO DE MESTRADO · FCUP};
+\node[anchor=west,font=\serif\fontsize{31}{32}\selectfont,text=paper,inner sep=0,text width=11cm] at (1,-3.4) {Configuration\\Vulnerability\\\emph{Meter}};
+\node[anchor=north west,font=\fontsize{12}{15}\selectfont,text=paper,inner sep=0,text width=8cm] at (1,-6.2) {Uma abordagem quantitativa à avaliação da configuração de segurança};
+\node[anchor=south west,font=\mono\fontsize{7}{9}\selectfont,text=mist,inner sep=0,align=left] at (1,-8.2) {ALBERTO JANUÁRIO FILIPE\\MESTRADO EM ENGENHARIA DE REDES E SISTEMAS INFORMÁTICOS};
+}
+\end{frame}}
+
+%================= 2 · problema
+{\darkon{bg_dark.pdf}
+\begin{frame}[plain]
+\ov{
+\node[anchor=north west,font=\mono\fontsize{7}{8}\selectfont,text=verm,inner sep=0] at (1,-0.75) {01 · O PROBLEMA};
+\node[anchor=west,fill=ink,draw=mist,inner xsep=10pt,inner ysep=9pt,font=\mono\fontsize{14}{16}\selectfont,text=paper] at (1,-2.9) {\textcolor{mist}{Server:} \textcolor{verm}{Apache/2.4.52 (Ubuntu)}};
+\node[anchor=north west,font=\serif\fontsize{25}{27}\selectfont,text=paper,inner sep=0,text width=13cm] at (1,-4.2) {Uma má configuração\\é uma \emph{decisão}, não um defeito.};
+\node[anchor=south west,font=\mono\fontsize{7}{9}\selectfont,text=mist,inner sep=0] at (1,-8.2) {O CÓDIGO ESTÁ CORRECTO. A DECISÃO DE OPERAÇÃO NÃO ESTÁ.};
+}
+\end{frame}}
+
+%================= 3 · lacuna
+\begin{frame}[plain]
+\kt{02 · A lacuna}{Entre dois instrumentos, um vazio}
+\ov{
+% esquerda
+\node[draw=ink,line width=0.5pt,minimum width=4.2cm,minimum height=3.6cm,rounded corners=2pt] (a) at (3.3,-5.2) {};
+\node[font=\mlf,anchor=north west] at (1.25,-3.6) {CONFORMIDADE};
+\chip[mist] at (1.4,-4.8) {conforme};
+\chip[verm] at (3.15,-4.8) {não conforme};
+\node[font=\small\itshape,text=mist] at (3.3,-6.3) {binário, sem gradação};
+% direita
+\node[draw=ink,line width=0.5pt,minimum width=4.2cm,minimum height=3.6cm,rounded corners=2pt] (c) at (12.7,-5.2) {};
+\node[font=\mlf,anchor=north west] at (10.65,-3.6) {VULNERABILIDADES};
+\draw[ink,line width=0.5pt] (11.1,-5.1)--(14.3,-5.1);
+\foreach \x in {0,1,...,10}{\draw[ink,line width=0.4pt] ({11.1+\x*0.32},-5.1)--++(0,-0.1);}
+\node[font=\mono\fontsize{6}{7}\selectfont] at (11.1,-5.45) {0};\node[font=\mono\fontsize{6}{7}\selectfont] at (14.3,-5.45) {10};
+\node[font=\small\itshape,text=mist] at (12.7,-6.3) {só defeitos de \emph{software}};
+% centro
+\draw[verm,dashed,line width=0.8pt] (8,-5.2) circle (1.35);
+\node[font=\serif\fontsize{28}{28}\selectfont,text=verm] at (8,-5.0) {?};
+\node[font=\mlf,text=verm,align=center] at (8,-5.95) {UM NÚMERO\\CONTÍNUO};
+\draw[mist,line width=0.5pt,-{Stealth[length=2mm]}] (5.4,-5.2)--(6.5,-5.2);
+\draw[mist,line width=0.5pt,-{Stealth[length=2mm]}] (10.6,-5.2)--(9.5,-5.2);
+\node[font=\serif\fontsize{17}{19}\selectfont,text=ink] at (8,-7.7) {a categoria que falta: \emph{Configuration Vulnerability Meter}};
+}
+\end{frame}
+
+%================= 4 · hipótese
+\begin{frame}[plain]
+\kt{03 · A hipótese}{Separar o que é incerto do que é exacto}
+\ov{
+\node[anchor=north west,font=\serif\fontsize{34}{35}\selectfont,text=ink,inner sep=0,align=left] at (1,-3.3) {Interpretar\\\textcolor{verm}{uma vez.}};
+\node[anchor=north west,font=\serif\fontsize{34}{35}\selectfont,text=ink,inner sep=0,align=left] at (8.7,-3.3) {Avaliar\\\textcolor{verm}{sempre igual.}};
+\draw[verm,line width=1pt,-{Stealth[length=3mm]}] (6.5,-4.0)--(8.1,-4.0);
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=5.2cm] at (1,-6.4) {construção revista por humanos, sobre dados congelados};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=6.5cm] at (8.7,-6.4) {análise sintáctica, consulta exacta, aritmética};
+\node[anchor=south west,font=\mono\fontsize{7}{9}\selectfont,text=ink,inner sep=0] at (1,-8.25) {ALEGAÇÃO FALSIFICÁVEL — BASTAVA QUE A AVALIAÇÃO VARIASSE};
+}
+\end{frame}
+
+%================= 5 · questões
+\begin{frame}[plain]
+\kt{04 · Questões de investigação}{Quatro perguntas, quatro provas}
+\ov{
+\foreach \n/\t/\q [count=\i from 0] in {1/Fidelidade/{Concorda com\\peritos?},2/Detecção/{Encontra o que\\existe?},3/Reprodutibilidade/{Mesma entrada,\\mesmo resultado?},4/Posicionamento/{Substitui ou\\complementa?}}{
+ \node[anchor=north west,fill=sand,minimum width=3.15cm,minimum height=4.4cm,inner sep=0] at ({1+\i*3.4},-3.2) {};
+ \node[anchor=north west,font=\serif\fontsize{38}{38}\selectfont,text=verm,inner sep=0] at ({1.3+\i*3.4},-3.4) {\n};
+ \node[anchor=north west,font=\bfseries\fontsize{10}{12}\selectfont,inner sep=0] at ({1.3+\i*3.4},-5.5) {\t};
+ \node[anchor=north west,font=\small,text=mist,inner sep=0,align=left] at ({1.3+\i*3.4},-6.1) {\q};
+}
+}
+\end{frame}
+
+%================= 6 · fronteira
+\begin{frame}[plain]
+\kt{05 · A ideia}{A fronteira}
+\ov{
+\node[anchor=north west,inner sep=0] at (1.7,-2.4) {\includegraphics[width=12.6cm]{img/boundary.pdf}};
+\node[anchor=north west,font=\small,inner sep=0,text width=6cm] at (1,-7.0) {modelo de língua \textperiodcentered{} rede (NVD, KEV) \textperiodcentered{} revisão humana};
+\node[anchor=north east,font=\small,inner sep=0,align=right,text width=6cm] at (15,-7.0) {$<$200 ms \textperiodcentered{} sem rede \textperiodcentered{} sem modelo};
+\node[font=\mono\fontsize{6}{8}\selectfont,text=verm] at (9.15,-8.1) {514 REGRAS · SHA-256 83B3EE01…};
+}
+\end{frame}
+
+%================= 7 · construção
+\begin{frame}[plain]
+\kt{06 · Construção}{Da prosa à regra pontuada}
+\ov{
+\foreach \n/\t/\d [count=\i from 0] in {1/Segmentar/as secções do referencial\\que descrevem configuração,2/Extrair/{directiva, valor inseguro,\\valor recomendado},3/Pontuar/{oito submétricas CCSS,\\ameaça real, consolidação}}{
+ \node[anchor=north west,font=\serif\fontsize{45}{42}\selectfont,text=verm,inner sep=0] at ({1+\i*4.9},-2.5) {\n};
+ \node[anchor=north west,font=\bfseries\fontsize{13}{15}\selectfont,inner sep=0] at ({1+\i*4.9},-4.4) {\t};
+ \node[anchor=north west,font=\small,text=mist,inner sep=0,align=left] at ({1+\i*4.9},-5.0) {\d};
+ \ifnum\i<2 \draw[mist,line width=0.5pt,-{Stealth[length=2mm]}] ({4.2+\i*4.9},-3.3)--++(1.3,0);\fi
+}
+\node[anchor=west,font=\mlf] at (1,-6.75) {O MODELO NUNCA É LIVRE};
+\chip at (1.00,-7.4) {vocabulário fechado};
+\chip at (4.26,-7.4) {saída validada};
+\chip at (6.82,-7.4) {reserva, não palpite};
+\chip at (10.22,-7.4) {config. nunca vista};
+}
+\end{frame}
+
+%================= 8 · avaliação
+\begin{frame}[plain]
+\kt{07 · Avaliação}{Uma directiva, do princípio ao fim}
+\ov{
+\node[fill=ink,text=paper,font=\mono\fontsize{11}{12}\selectfont,inner xsep=10pt,inner ysep=6pt,anchor=west] at (1,-3.1) {ServerTokens Full};
+\foreach \t/\v [count=\i from 0] in {Ler/,Consultar/,Pontuar/4{,}0,Ajustar/4{,}8,Amplificar/{$\times\alpha$},Agregar/}{
+ \node[anchor=north west,minimum width=2.1cm,minimum height=1.9cm,fill=sand,inner sep=0] at ({1+\i*2.35},-4.2) {};
+ \node[font=\mlf,text=mist,anchor=north west,inner sep=0] at ({1.2+\i*2.35},-4.4) {0\the\numexpr\i+1\relax};
+ \node[font=\bfseries\small,anchor=north west,inner sep=0] at ({1.2+\i*2.35},-5.1) {\t};
+ \node[font=\serif\fontsize{19}{19}\selectfont,text=verm,anchor=north west,inner sep=0] at ({1.2+\i*2.35},-5.5) {\v};
+}
+\node[anchor=west,font=\mlf] at (1,-6.95) {NESTE PERCURSO NÃO HOUVE};
+\chip at (1.00,-7.55) {chamada a modelo};
+\chip at (3.84,-7.55) {acesso à rede};
+\chip at (6.26,-7.55) {leitura de relógio};
+\chip at (9.38,-7.55) {gerador aleatório};
+}
+\end{frame}
+
+%================= 9 · três coisas
+\begin{frame}[plain]
+\kt{08 · Para lá do binário}{O que o binário não sabe dizer}
+\ov{
+\node[anchor=north west,font=\serif\fontsize{49}{49}\selectfont,text=verm,inner sep=0] at (1,-2.7) {32};
+\node[anchor=north west,font=\bfseries,inner sep=0] at (1,-5.9) {Cadeias de ataque};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=3.9cm] at (1,-6.4) {Duas más configurações que, juntas, valem mais. Nunca somadas: o pior membro, amplificado.};
+\node[anchor=north west,font=\serif\fontsize{28}{28}\selectfont,text=verm,inner sep=0,align=left] at (6,-2.9) {6,0\\4,1\\2,5};
+\node[anchor=north west,font=\mono\fontsize{6}{28}\selectfont,text=mist,inner sep=0,align=left] at (7.5,-3.0) {PRODUÇÃO\\INTERNA\\DESENVOLVIMENTO};
+\node[anchor=north west,font=\bfseries,inner sep=0] at (6,-5.9) {Perfis de ambiente};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=3.9cm] at (6,-6.4) {A mesma configuração; o contexto entra por um tecto no vector de acesso.};
+\node[anchor=north west,font=\mono\fontsize{17}{19}\selectfont,text=verm,inner sep=0,align=left] at (11,-2.7) {83b3\\ee01\\f415\\be37};
+\node[anchor=north west,font=\bfseries,inner sep=0] at (11,-5.9) {Manifesto};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=3.9cm] at (11,-6.4) {Versão, interpretador e SHA-256 da base em cada relatório. Quem recebe, recalcula.};
+}
+\end{frame}
+
+%================= 10 · secção
+{\darkon{bg_dark.pdf}
+\begin{frame}[plain]
+\ov{
+\node[font=\mono\fontsize{7}{8}\selectfont,text=verm] at (8,-3.7) {II};
+\node[font=\serif\fontsize{38}{39}\selectfont,text=paper] at (8,-4.7) {A prova};
+}
+\end{frame}}
+
+%================= 11 · QI1
+\begin{frame}[plain]
+\kt{QI1 · Fidelidade}{Concordância com o juízo pericial}
+\ov{
+% escala 0-10 : x = 1+1.4*v ; mapa 0..10 -> 1..15
+\foreach \a/\b/\t/\n in {0.1/3.9/CAT III/0,4/6.9/CAT II/20,7/10/CAT I/0}{
+ \pgfmathsetmacro{\xa}{1+1.4*\a}\pgfmathsetmacro{\xb}{1+1.4*\b}
+ \draw[ink,line width=0.4pt] (\xa,-3.1) rectangle (\xb,-5.6);
+ \node[font=\mlf,anchor=south west] at (\xa+0.1,-3.1) {\t};
+}
+\fill[verm!14] (6.6,-3.1) rectangle (10.66,-5.6);
+\draw[verm,line width=0.7pt] (6.6,-3.1) rectangle (10.66,-5.6);
+\dotgrid{7.53}{-3.85}{4}{3}{0.55}{0.09}{verm}
+\node[font=\mono\fontsize{6}{8}\selectfont,text=mist] at (3.6,-4.35) {0};
+\node[font=\mono\fontsize{6}{8}\selectfont,text=mist] at (13,-4.35) {0};
+\node[font=\mono\fontsize{6}{7}\selectfont,anchor=north west,text=mist] at (1,-5.7) {CCSS 0};
+\node[font=\mono\fontsize{6}{7}\selectfont,anchor=north east,text=mist] at (15,-5.7) {10};
+\node[anchor=north west,font=\serif\fontsize{38}{38}\selectfont,inner sep=0] at (1,-6.0) {20/20};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=3.2cm] at (4.5,-6.25) {pontuação base dentro da banda DISA (D = 0,00)};
+\node[anchor=north west,font=\serif\fontsize{38}{38}\selectfont,text=mist,inner sep=0] at (8.2,-6.0) {17/20};
+\node[anchor=north west,font=\small,text=mist,inner sep=0,text width=3.2cm] at (11.7,-6.25) {temporal; 4,0\,$\to$\,3,5 junto à fronteira};
+\node[font=\serif\itshape\fontsize{14}{16}\selectfont,text=verm,anchor=south west] at (1,-8.2) {Todos CAT II: mede ausência de desvio, não capacidade de discriminar.};
+}
+\end{frame}
+
+%================= 12 · QI2
+\begin{frame}[plain]
+\kt{QI2 · Detecção}{Tudo o que devia ser encontrado, foi}
+\ov{
+\dotgrid{1.4}{-3.3}{11}{7}{0.5}{0.13}{ink}
+\node[anchor=north west,font=\serif\fontsize{46}{46}\selectfont,text=verm,inner sep=0] at (8,-2.8) {96/96};
+\node[anchor=north west,font=\small,inner sep=0,text width=6cm] at (8,-4.4) {achados esperados detectados em dez pares de ficheiros, vulnerável e endurecido};
+\node[anchor=north west,font=\mono\fontsize{9}{12}\selectfont,text=ink,inner sep=0,align=left] at (8,-6.2) {RECALL    100 \%\\PRECISÃO  100 \%\\FALSOS +    0};
+\node[font=\serif\itshape\fontsize{14}{16}\selectfont,text=verm,anchor=south west] at (1,-8.2) {Ficheiros escritos para exercitar as regras: valida o motor, não a produção.};
+}
+\end{frame}
+
+%================= 13 · QI3
+\begin{frame}[plain]
+\kt{QI3 · Reprodutibilidade}{Avaliação fixa, construção quase fixa}
+\ov{
+\dotgrid{1.2}{-3.4}{9}{9}{0.34}{0.09}{ink}
+\node[anchor=north west,font=\serif\fontsize{31}{31}\selectfont,inner sep=0] at (5.2,-3.0) {100};
+\node[anchor=north west,font=\small,inner sep=0,text width=2.4cm] at (5.2,-4.3) {execuções, dois ficheiros de base, \textcolor{verm}{um só resumo} por configuração};
+\foreach \j in {0,1,2}{\foreach \i in {0,...,9}{
+  \ifnum\numexpr\j*10+\i=17 \fill[verm] ({9.3+\i*0.44},{-3.4-\j*0.44}) circle (0.12);
+  \else \fill[ink] ({9.3+\i*0.44},{-3.4-\j*0.44}) circle (0.12);\fi}}
+\node[anchor=north west,font=\serif\fontsize{31}{31}\selectfont,inner sep=0] at (9.3,-4.8) {29/30};
+\node[anchor=north west,font=\small,inner sep=0,text width=4.4cm] at (9.3,-5.8) {vectores CCSS idênticos em 5 repetições; a única variação (GEL) não altera a pontuação base};
+\node[font=\serif\itshape\fontsize{14}{16}\selectfont,text=verm,anchor=south west] at (1,-8.2) {O resumo prova estabilidade, não correcção.};
+}
+\end{frame}
+
+%================= 14 · QI4
+\begin{frame}[plain]
+\kt{QI4 · Posicionamento}{Cobertura diferente, logo complementar}
+\ov{
+\begin{scope}
+\fill[mist!25,opacity=0.8] (6.6,-5.1) circle (1.55);
+\fill[mist!25,opacity=0.8] (9.4,-5.1) circle (1.55);
+\fill[verm!35,opacity=0.8] (8,-6.4) circle (1.55);
+\draw[ink,line width=0.4pt] (6.6,-5.1) circle (1.55);
+\draw[ink,line width=0.4pt] (9.4,-5.1) circle (1.55);
+\draw[verm,line width=0.6pt] (8,-6.4) circle (1.55);
+\end{scope}
+\node[font=\bfseries\small] at (5.9,-4.7) {Trivy};
+\node[font=\bfseries\small] at (10.2,-4.7) {OpenSCAP};
+\node[font=\bfseries\small,text=verm!80!ink] at (8,-7.55) {CVM};
+\node[font=\mono\fontsize{6}{7}\selectfont,text=mist,align=center] at (5.9,-5.15) {IaC};
+\node[font=\mono\fontsize{6}{7}\selectfont,text=mist,align=center] at (10.3,-5.15) {SISTEMA};
+\node[anchor=north west,font=\small,inner sep=0,text width=3.4cm] at (1,-3.1) {\textbf{Trivy.} Dockerfile: 4 falhas iguais. Terraform: 5 comuns, o resto exclusivo. \textcolor{verm}{Uma falha minha:} dois atributos numa só directiva.};
+\node[anchor=north west,font=\small,inner sep=0,text width=3.4cm] at (11.6,-3.1) {\textbf{OpenSCAP.} Conteúdo só para Ubuntu 22.04; em 24.04 muitos controlos \emph{não aplicáveis}. O CVM analisou os mesmos ficheiros.};
+\node[anchor=north west,font=\small,inner sep=0,text width=3.4cm,text=mist] at (11.6,-6.5) {Contrapartida: não vê estado de execução, permissões nem \emph{kernel}.};
+}
+\end{frame}
+
+%================= 15 · custo
+\begin{frame}[plain]
+\kt{Desempenho}{O custo vive onde deve viver}
+\ov{
+% eixo log: 10 ms (x=1.5) .. 10^5 ms (x=14.5): 3.25 cm por década
+\draw[ink,line width=0.5pt] (1.5,-5.5)--(14.5,-5.5);
+\foreach \e/\l in {1/10 ms,2/100 ms,3/1 s,4/10 s,5/100 s}{
+ \pgfmathsetmacro{\x}{1.5+(\e-1)*3.25}
+ \draw[ink,line width=0.4pt] (\x,-5.5)--++(0,-0.12);
+ \node[font=\mono\fontsize{6}{7}\selectfont,text=mist,anchor=north] at (\x,-5.65) {\l};}
+% avaliação 14-158 ms : log10(14)=1.146 -> x=1.5+0.146*3.25 ; 158: 2.199 -> 1.5+1.199*3.25
+\fill[verm] (1.97,-4.15) rectangle (5.4,-4.55);
+\node[font=\mlf,anchor=south west] at (1.97,-4.15) {AVALIAÇÃO · 14–158 MS};
+% construção 44,5 s = 44500 ms: log10=4.648 -> 1.5+3.648*3.25
+\fill[ink] (13.35,-4.15) circle (0.2);
+\node[font=\mlf,anchor=south east] at (13.2,-4.0) {CONSTRUÇÃO · 44,5 S POR CONTROLO};
+\node[anchor=north west,font=\serif\fontsize{17}{19}\selectfont,inner sep=0,text width=13cm] at (1,-6.4) {396 regras $\approx$ 4,9 horas, \emph{uma vez}. Cada verificação seguinte cabe num \emph{pre-commit}.};
+\node[anchor=north west,font=\mono\fontsize{6}{8}\selectfont,text=mist,inner sep=0] at (1,-8.2) {ARTEFACTO DISTRIBUÍDO ≈ 1,2 MIB · ESCALA LOGARÍTMICA};
+}
+\end{frame}
+
+%================= 16 · limites
+\begin{frame}[plain]
+\kt{Honestidade}{O que não fica demonstrado}
+\ov{
+\foreach \t/\d [count=\i from 0] in {Uma só banda/{20 controlos, todos CAT II},Ficheiros de teste/escritos para exercitar as regras,Temporal parcial/{GRL constante; só o GEL actua},Um modelo/{um benchmark, 30 controlos},Só configuração declarada/{sem estado de execução}}{
+ \node[anchor=north west,font=\serif\fontsize{20}{20}\selectfont,text=verm,inner sep=0] at (1,{-2.75-\i*0.78}) {\the\numexpr\i+1\relax};
+ \node[anchor=north west,font=\bfseries\fontsize{13}{15}\selectfont,inner sep=0] at (2.2,{-2.85-\i*0.78}) {\t};
+ \node[anchor=north west,font=\small,text=mist,inner sep=0] at (8.4,{-2.9-\i*0.78}) {\d};
+}
+\node[font=\serif\itshape\fontsize{16}{18}\selectfont,anchor=south west] at (1,-8.2) {Uma pontuação de 0,0 nunca significa «este sistema é seguro».};
+}
+\end{frame}
+
+%================= 17 · contribuições
+\begin{frame}[plain]
+\kt{Contribuições}{Cinco entregas}
+\ov{
+\foreach \c/\t/\d [count=\i from 0] in {C1/CCSS operacionalizado/aplicação automática e reproduzível,C2/Base de conhecimento/{514 regras com proveniência},C3/Cadeias de ataque/{32, sem inflacionar a global},C4/Ameaça informada/{NVD e KEV, determinista},C5/CASPAR/{12 tecnologias, código aberto}}{
+ \node[anchor=north west,fill=sand,minimum width=2.6cm,minimum height=5.1cm,inner sep=0] at ({1+\i*2.85},-3.0) {};
+ \node[anchor=north west,font=\serif\fontsize{22}{22}\selectfont,text=verm,inner sep=0] at ({1.25+\i*2.85},-3.25) {\c};
+ \node[anchor=north west,font=\bfseries\footnotesize,inner sep=0,text width=2.2cm,align=left] at ({1.25+\i*2.85},-5.2) {\t};
+ \node[anchor=north west,font=\scriptsize,text=mist,inner sep=0,text width=2.2cm,align=left] at ({1.25+\i*2.85},-6.6) {\d};
+}
+}
+\end{frame}
+
+%================= 18 · conclusão
+{\darkon{bg_end.pdf}
+\begin{frame}[plain]
+\ov{
+\node[anchor=north west,font=\mono\fontsize{7}{8}\selectfont,text=verm,inner sep=0] at (1,-0.75) {CONCLUSÃO};
+\node[anchor=west,font=\serif\fontsize{28}{31}\selectfont,text=paper,inner sep=0,align=left] at (1,-3.7) {Interpretar uma vez.\\Avaliar sempre igual.\\\textcolor{verm}{Verificar por qualquer pessoa.}};
+\node[anchor=south west,font=\mono\fontsize{7}{9}\selectfont,text=mist,inner sep=0] at (1,-8.2) {FALTA: DISCRIMINAR GRAVIDADES FINAS · REFERÊNCIAS MAIORES · CONFIGURAÇÕES REAIS};
+}
+\end{frame}}
+
+%================= 19 · fim
+{\darkon{bg_title.pdf}
+\begin{frame}[plain]
+\ov{
+\node[anchor=west,font=\serif\fontsize{31}{32}\selectfont,text=paper,inner sep=0] at (1,-4.1) {Obrigado.};
+\node[anchor=north west,font=\mono\fontsize{6}{8}\selectfont,text=mist,inner sep=0,text width=9cm,align=left] at (1,-5.2) {514 REGRAS · 12 TECNOLOGIAS · 32 CADEIAS\\SHA-256 83B3EE01F415BE3710B9F05ABCA329CC\\54467D0F7A956B54574E88D266523FD7};
+}
+\end{frame}}
+
+%================= reservas
+{\darkon{bg_dark.pdf}
+\begin{frame}[plain]
+\ov{
+\node[font=\mono\fontsize{7}{8}\selectfont,text=verm] at (8,-3.9) {RESERVA};
+\node[font=\serif\fontsize{28}{29}\selectfont,text=paper] at (8,-4.8) {Para as perguntas};
+}
+\end{frame}}
+
+\begin{frame}[plain]
+\kt{Reserva}{A aritmética do CCSS}
+\vspace{2.2cm}\small
+\begin{align*}
+\text{Impacto} &= 10{,}41\,\bigl(1-(1-C)(1-I)(1-A)\bigr) &
+\text{Explorabilidade} &= 20\cdot AV\cdot Au\cdot AC\\
+\textbf{Base} &= \operatorname{round}\bigl((0{,}6I+0{,}4E-1{,}5)\,f(I),1\bigr) &
+\textbf{Temporal} &= \min\bigl(10,\ E\cdot GEL\cdot GRL\bigr)
+\end{align*}
+\vspace{-4pt}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\footnotesize\textbf{Duas operações fora da norma}\\[3pt]
+amplificação por versão $\times\alpha$ (KEV 1,50 · $\ge$5 CVE 1,30 · $\ge$1 CVE 1,15), depois de arredondar;\\
+cadeia $=\min(10,\ \max(\text{temporal})\cdot\varphi)$.
+\column{0.45\textwidth}
+\footnotesize\textcolor{mist}{Os 18 vectores publicados na NISTIR 7502 são replicados por um teste automático contra uma transcrição literal da norma.}
+\end{columns}
+\end{frame}
+
+\begin{frame}[plain]
+\kt{Reserva}{A divergência do GRL}
+\vspace{2.3cm}
+\begin{columns}[T]
+\column{0.46\textwidth}
+\mlabel{\textcolor{verm}{A NORMA}}\\[4pt]
+Fracção do parque instalado que já aplicou a remediação.\\[4pt]
+\footnotesize\textcolor{mist}{None 1,00 · Low 0,80 · Medium 0,60 · High 0,40}
+\column{0.46\textwidth}
+\mlabel{\textcolor{verm}{O QUE SE OBSERVA}}\\[4pt]
+Se \emph{existe} remediação para a regra: outra pergunta. Todas as etiquetas resolvem para None $=1{,}000$.
+\end{columns}
+\vspace{0.6cm}
+{\serif\fontsize{17}{20}\selectfont A temporal fica unidimensional (só o GEL actua) e pode exceder a base: acontece em \textcolor{verm}{7 das 514} regras.}
+\end{frame}
+
+\begin{frame}[plain]
+\kt{Reserva}{Tecnologia nova: quatro ficheiros}
+\vspace{2.3cm}
+\begin{columns}[T]
+\column{0.44\textwidth}
+\mono\fontsize{9}{15}\selectfont
+\_\_init\_\_.py\\parser.py\\rules.py\\build\_<tec>.py\\[6pt]
+\textcolor{verm}{zero linhas no núcleo}
+\column{0.5\textwidth}
+\small
+\begin{tabular}{@{}lrr@{}}
+\mlabel{MÓDULO} & \mlabel{LINHAS} & \mlabel{REGRAS}\\[2pt]
+azure\_iac & \textcolor{verm}{440} & \textcolor{verm}{220}\\
+apache\_httpd & 3\,131 & 35\\
+nginx & 939 & 18\\
+ssh & 667 & 17\\
+docker & 185 & 57\\
+redis & 145 & 36
+\end{tabular}
+\end{columns}
+\vspace{0.4cm}
+{\serif\fontsize{17}{20}\selectfont O conhecimento está na base, não no código.}
+\end{frame}
+
+\begin{frame}[plain]
+\kt{Reserva}{Porquê o CCSS e não o CVSS v4}
+\vspace{2.3cm}
+\begin{columns}[T]
+\column{0.46\textwidth}
+\mlabel{\textcolor{verm}{CCSS · NISTIR 7502}}\\[4pt]
+Único sistema normalizado para \emph{configuração}; permite o confronto com juízo pericial. Herda a aritmética do CVSS v2.
+\column{0.46\textwidth}
+\mlabel{\textcolor{mist}{CVSS v4}}\\[4pt]
+Escala moderna, mas exigiria \emph{inventar} a semântica de cada submétrica, sem referência normativa nem validação externa.
+\end{columns}
+\vspace{0.6cm}
+{\serif\fontsize{17}{20}\selectfont Uma escala com autoridade e limitações conhecidas, em vez de uma moderna com semântica inventada.}\\[4pt]
+{\footnotesize\textcolor{mist}{A aritmética está isolada num ficheiro de 341 linhas, para ser substituível.}}
+\end{frame}
+
+\end{document}

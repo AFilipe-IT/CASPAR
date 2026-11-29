@@ -1,0 +1,2 @@
+{ "name": "acme-api", "version": "1.4.2", "private": true,
+  "dependencies": { "express": "^4.19.2" } }

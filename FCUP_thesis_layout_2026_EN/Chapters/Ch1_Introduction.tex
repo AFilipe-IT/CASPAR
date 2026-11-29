@@ -1,0 +1,225 @@
+% Chapter 1 --- Introduction
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Introduction}
+\label{cap:introducao}
+
+Modern computer infrastructures are increasingly provisioned through automated
+processes that use declarative specifications, prebuilt images, or
+infrastructure-as-code templates. Instead of configuring each system
+individually, organisations routinely reuse images, templates, and manifests
+across virtual machines, containers, and orchestration platforms. In this
+context, configuration is critical to system security, as it determines the
+behaviour of services, operating systems, databases, and platforms from
+deployment onward.
+
+In practice, many configurations are derived from vendor defaults, which are
+primarily intended to simplify installation, maximise compatibility, and
+reduce the complexity of initial deployment. Once incorporated into a base
+image or reusable template, these defaults often propagate throughout the
+infrastructure. A base image preserves these settings, an
+infrastructure-as-code template replicates them, and auto-scaling mechanisms
+further scale them. Consequently, a single insecure configuration may be
+replicated across numerous instances, thereby proportionally increasing the
+attack surface of the infrastructure.
+
+Since security configurations have become more important, benchmarks have been
+developed to set out recommended practices for a range of technologies, along
+with tools that assess compliance with these standards. Yet the increasing
+size and complexity of today's infrastructures bring new difficulties in
+assessing insecure configurations, especially in determining their severity,
+measuring their impact, and automating the assessment process.
+
+This dissertation addresses this gap by introducing a new class of security
+instrument: the Configuration Vulnerability Meter (CVM). The CVM addresses
+limitations inherent in compliance and vulnerability scanners. Compliance
+scanners evaluate configurations against security benchmarks and report
+whether each recommendation is satisfied, while vulnerability scanners examine
+installed software for known vulnerabilities (CVEs) and report those present.
+Neither approach provides a continuous and comparable measure of the
+vulnerability introduced by a configuration, in contrast to the assessment of
+software defects. The CVM specifically addresses this gap by analysing system
+configurations and producing quantitative, reproducible, auditable, and
+explainable assessments of the vulnerability introduced by the configuration
+itself. This enables configurations to be compared, prioritised, and analysed
+beyond binary compliance decisions.
+
+As shown in Figure~\ref{fig:c1-positioning-of-security-instruments}, the
+positioning can be understood across two dimensions, the kind of problem being
+assessed and the type of result generated. While vulnerability scanners use a
+continuous scoring method to measure software vulnerabilities, compliance
+scanners make binary compliance decisions when evaluating configuration
+recommendations. The upper-right quadrant, which relates to the continuous
+measurement of vulnerability caused by configuration, is not currently covered
+by existing security tools. This dissertation presents the Configuration
+Vulnerability Meter as the missing category.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image3.png}
+\caption{Positioning of security instruments.}
+\label{fig:c1-positioning-of-security-instruments}
+\end{figure}
+
+\section{Motivation}
+\label{sec:c1-motivation}
+
+Security misconfigurations represent one of the most significant causes of
+security incidents in contemporary computing infrastructures. The 2025 edition
+of the OWASP Top 10 identifies Security Misconfiguration as the second most
+critical web application security risk, an increase from fifth place in the
+previous edition. Notably, every application analysed had at least one
+insecure configuration, with over 719,000 occurrences linked to 1,375 distinct
+vulnerabilities \cite{ref1}. Government agencies and industry reports
+corroborate this trend. A joint advisory from the National Security Agency
+(NSA) and the Cybersecurity and Infrastructure Security Agency (CISA)
+highlights insecure defaults, excessive permissions, and default credentials
+as common weaknesses encountered in large enterprise environments \cite{ref2}.
+The Verizon Data Breach Investigations Report consistently attributes security
+breaches to configuration errors \cite{ref3}, and empirical analyses of
+Infrastructure as Code repositories demonstrate that insecure configurations
+are widespread rather than exceptional \cite{ref4,ref5}.
+
+The 2019 Capital One breach illustrates the practical implications of these
+statistics. A misconfigured Web Application Firewall permitted a Server-Side
+Request Forgery attack to access the cloud instance metadata service. The
+credentials obtained were excessively permissive relative to the task
+requirements, and this combination, rather than either weakness in isolation,
+enabled the exfiltration of personal data from Amazon S3 for approximately 106
+million customers \cite{ref6}. No software defect was exploited; instead, the
+breach resulted from a sequence of individually unremarkable configuration
+choices whose cumulative effect was significant.
+
+Similar patterns are evident in other incidents. In 2018, attackers discovered
+a Kubernetes administrative dashboard belonging to Tesla that was exposed to
+the Internet without authentication, with cloud credentials stored and
+cryptocurrency-mining functionality to deploy cryptocurrency-mining workloads
+\cite{ref7}. In 2021, default permissions in Microsoft Power Apps portals made
+the data of approximately 38 million individuals, including COVID-19
+contact-tracing records and Social Security numbers, publicly accessible
+across numerous organisations \cite{ref8}. In both cases, no software
+vulnerability was exploited; the systems operated precisely as configured.
+
+These incidents share three characteristics, each exposing a different
+limitation of current security tooling. First, the failures did not stem from
+individual software defects but from configuration choices, and, in the case
+of Capital One, from the interaction of several decisions that may each be
+unremarkable in isolation. Vulnerability scanners cannot detect such problems
+at all, since no CVE is assigned to a configuration decision or to the
+relationship between several of them. Compliance scanners fare only partially
+better: because they evaluate each recommendation against a benchmark
+independently, a set of decisions that are each compliant, or each a minor
+deviation, can combine into a critical exposure that no single control
+describes and that a scanner checking controls one at a time has no mechanism
+to surface. Second, the knowledge needed to prevent such incidents was already
+available: each pertinent control was described in publicly accessible
+hardening guidance, and scoring frameworks such as CCSS already define how to
+quantify the severity of a deviation once it has been identified. What does
+not scale is the assignment of that severity: producing a CCSS vector for a
+single control still requires an analyst to read the benchmark rationale and
+judge each metric by hand, and repeating that judgement consistently across
+the thousands of directive-and-value combinations a modern estate exposes is
+impractical. Third, and as a direct consequence, current tools offer little
+help in distinguishing findings of very different security significance: a
+compliance scanner may report disabled audit logging and a publicly
+accessible administrative dashboard as equivalent deviations from recommended
+practice, even though the former primarily affects post-incident detection
+and forensic capability, whereas the latter may grant an attacker immediate
+administrative access. Without an automated, quantitative measure of relative
+severity, deciding which findings deserve immediate remediation remains
+dependent on expert judgement, a process that does not scale as
+infrastructures grow.
+
+Taken together, these observations expose a limitation of current security
+assessment practice. Existing tools can detect known software vulnerabilities
+and assess compliance with security recommendations, but they cannot quantify
+the severity introduced by configuration choices themselves. As
+infrastructures become increasingly automated and configuration-driven, the
+ability to measure, compare and prioritise configuration risk becomes
+essential. This dissertation addresses that need.
+
+\section{Objectives}
+\label{sec:c1-objectives}
+
+The general objective of this dissertation is to define the Configuration
+Vulnerability Meter as a new class of security instrument for the quantitative
+assessment of security misconfigurations, and to develop and validate a
+methodology that enables automated, reproducible, and auditable configuration
+vulnerability assessment.
+
+To achieve this objective, the dissertation pursues the following specific
+objectives:
+
+O1 - Characterise the state of the art: analyse current approaches to security
+configuration assessment, identify their limitations, and establish the need
+for a new class of security instrument capable of quantitatively measuring
+configuration-induced vulnerability.
+
+O2 - Develop a methodology for automated quantitative configuration
+vulnerability assessment: design a methodology that transforms security
+guidance into a structured knowledge representation suitable for deterministic
+and automated assessment across heterogeneous technologies.
+
+O3 - Develop a reference implementation: implement the proposed methodology in
+a reference platform that demonstrates the feasibility of the Configuration
+Vulnerability Meter and supports automated vulnerability assessment across
+multiple technologies.
+
+O4 -- Validate the proposed approach: experimentally evaluate the proposed
+instrument with respect to correctness, reproducibility, extensibility,
+practical applicability, and its positioning relative to existing security
+tools.
+
+\section{Contributions}
+\label{sec:c1-contributions}
+
+The research carried out in this dissertation makes the following
+contributions to the field of security configuration assessment.
+
+C1 -- The operationalisation of the Common Configuration Scoring System
+(CCSS): a methodology that applies CCSS in a practical, automated and
+reproducible manner at scale, overcoming the limitations that have prevented
+the standard's adoption since its publication by transforming security
+benchmarks into structured knowledge and automating the assignment and
+evaluation of its metrics.
+
+C2 - A reusable knowledge base for configuration vulnerability assessment: A
+structured and reusable knowledge base containing scored security
+misconfigurations, attack chains, remediation guidance, and provenance
+information, enabling deterministic assessment across multiple technologies.
+
+C3 - Attack-chain analysis for configuration assessment: A method for
+identifying and evaluating interactions between configuration weaknesses,
+allowing combinations of individually assessed misconfigurations to be
+represented as additional attack opportunities.
+
+C4 -- Threat-informed configuration vulnerability assessment: An extension of
+quantitative configuration assessment that incorporates publicly available
+vulnerability and exploitation information to reflect the current threat
+landscape while preserving deterministic and reproducible scoring.
+
+C5 -- CASPAR: open-source reference implementation: An open-source reference
+implementation of the proposed methodology demonstrating its practical
+feasibility and providing an extensible platform for automated configuration
+vulnerability assessment across multiple technologies.
+
+\section{Dissertation Structure}
+\label{sec:c1-dissertation-structure}
+
+Chapter~\ref{cap:fundamentos} outlines the theoretical foundations of the
+research: security misconfigurations, configuration benchmarks, the Common
+Configuration Scoring System and the language-model concepts the approach
+relies on. Chapter~\ref{cap:estadoarte} reviews the state of the art in
+configuration security assessment --- compliance assessment, vulnerability
+scanning, Infrastructure-as-Code security and existing approaches to
+configuration scoring --- and identifies the research gap this dissertation
+addresses. Chapter~\ref{cap:metodo} introduces the Configuration Vulnerability
+Meter, detailing its design requirements, architecture, assessment procedure
+and scoring process. Chapter~\ref{cap:implementacao} presents the reference
+implementation that operationalises it. Chapter~\ref{cap:avaliacao} evaluates
+the approach experimentally, assessing score fidelity, detection capability,
+reproducibility and comparative positioning against existing tools.
+Chapter~\ref{cap:conclusao} summarises the conclusions, discusses the
+limitations and outlines directions for future research. Three appendices
+provide supporting material: the security benchmarks considered, the
+composition of the generated knowledge base, and the resources necessary to
+reproduce the reported experiments.

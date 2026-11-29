@@ -1,0 +1,748 @@
+% Capítulo 2 --- Fundamentos
+\chapter{Fundamentos}
+\label{cap:fundamentos}
+
+O capítulo anterior situou o problema e enunciou a hipótese. Este capítulo
+reúne os elementos de que a resposta se serve, pela ordem em que os conceitos
+se apoiam uns nos outros: o objecto a medir, os documentos em que o
+conhecimento sobre ele está codificado, como uma recomendação desses
+documentos é \emph{identificada}, como um controlo identificado é
+\emph{medido}, e por fim a tecnologia que faz a ponte entre prosa e vectores.
+
+A selecção é restritiva: inclui-se apenas o que os capítulos seguintes
+precisam, com o detalhe necessário para que as decisões do
+Capítulo~\ref{cap:metodo} se leiam como consequências e não como preferências.
+Onde uma norma é aplicada como publicada, reproduzem-se os seus coeficientes e
+fórmulas, para que a aritmética se verifique sem consultar a norma; onde uma
+tecnologia é usada apesar de propriedades indesejáveis, essas propriedades são
+expostas com o mesmo cuidado que as vantagens, por serem elas que ditam a
+arquitectura proposta.
+
+%---------------------------------------------------------------------------
+\section{Más configurações de segurança}
+\label{sec:masconfig}
+
+Três termos atravessam esta dissertação e são habitualmente tratados como
+sinónimos sem o serem: \emph{configuração}, \emph{má configuração de
+segurança} e \emph{vulnerabilidade de configuração}. Estão em contenção
+estrita, e o que separa cada conjunto daquele que o contém é uma propriedade
+concreta --- ser relevante para a segurança e enfraquecer o sistema, no
+primeiro caso; ser alcançável e explorável, no segundo. São essas duas
+propriedades que decidem o que um instrumento pode medir.
+
+\subsection{Configurações de segurança}
+\label{sub:configuracoes}
+
+Uma \emph{configuração} é o conjunto de decisões que determinam como um
+programa se comporta depois de estar em execução: em que interfaces escuta,
+que protocolos aceita, que identidades confia, o que regista, o que revela a
+quem pergunta. Vivem fora do código e são tomadas por quem opera o sistema,
+não por quem o escreveu; o mesmo binário, configurado de maneiras diferentes,
+é do ponto de vista da segurança dois sistemas diferentes.
+
+Duas propriedades desta superfície de decisão importam para tudo o que se
+segue. A primeira é a \emph{economia dos valores por omissão}: o software é
+distribuído configurado para funcionar em qualquer lado, isto é,
+permissivamente --- serviços ligados a todas as interfaces, pontos de
+administração activos, protocolos legados aceites. Cada omissão é uma decisão
+que o fornecedor tomou em nome do operador, e a alternativa segura exige um
+acto deliberado. O incidente das Power Apps do Capítulo~\ref{cap:introducao} é
+um caso puro: o comportamento inseguro era o de origem, e dezenas de
+organizações falharam independentemente em
+alterá-lo~\cite{upguard2021powerapps}.
+
+A segunda é a \emph{replicação}. Em operação nativa da nuvem, a configuração
+é escrita uma vez e instanciada muitas, pelo que uma única decisão se propaga
+silenciosamente a todas as instâncias dela derivadas. A orientação do NIST
+sobre segurança de contentores identifica esta amplificação como
+característica do paradigma~\cite{nistsp800190}, e os estudos sobre corpora
+de infraestrutura como código tornam-na concreta: Rahman, Parnin e Williams
+encontraram mais de 21\,000 ocorrências de \emph{security smells} em cerca de
+15\,000 \emph{scripts} Ansible e Chef, sobrevivendo durante meses nos
+repositórios~\cite{rahman2019sins}.
+
+Um sistema em produção transporta, portanto, um corpo de decisões de segurança
+muito maior do que o conjunto que o seu operador tomou conscientemente. O que
+torna este trabalho possível é que esse corpo está \emph{escrito}: está num
+ficheiro, e um ficheiro pode ser lido.
+
+\subsection{Configurações inseguras}
+\label{sub:inseguras}
+\label{sub:taxonomia}
+
+Uma \emph{má configuração de segurança} é uma definição de um sistema ou
+serviço que, sendo funcionalmente válida, expõe esse sistema a um risco de
+segurança evitável. O programa não está avariado: faz exactamente o que lhe
+mandaram fazer, e o que lhe mandaram fazer é perigoso.
+
+Scarfone e Mell, no trabalho que deu origem ao CCSS, identificam duas
+propriedades que fazem das questões de configuração um objecto de estudo
+distinto~\cite{scarfone2008scoring}. Uma definição pode não só \emph{permitir
+acções não autorizadas} como \emph{impedir acções autorizadas} --- o caso
+canónico é o registo de auditoria desactivado ---, e raramente tem um valor
+universalmente correcto: \code{PermitRootLogin yes} é indefensável num
+servidor exposto e tolerável numa máquina de laboratório. A primeira obriga a
+cobrir controlos cuja insegurança é uma \emph{ausência} e não um valor errado,
+e dá a taxonomia de trabalho desta dissertação
+(Figura~\ref{fig:taxonomia}); a segunda obriga a tornar o contexto uma entrada
+explícita da avaliação.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.96\textwidth}{!}{\input{Figures/Cap2/fig_taxonomia}}}
+\caption[Regras de valor e regras de ausência]{As duas categorias de má
+configuração adoptadas nesta dissertação. Numa, a directiva está presente com
+um valor inseguro; na outra, um controlo que deveria existir não aparece no
+ficheiro. A segunda só é decidível a partir de conhecimento previamente
+codificado.}
+\label{fig:taxonomia}
+\end{figure}
+
+Na primeira categoria, a \emph{regra de valor}, a directiva está presente mas
+carrega um valor inseguro: \code{ServerTokens Full} no Apache revela a versão
+completa do servidor, \code{ssl\_protocols TLSv1} no Nginx activa um protocolo
+quebrado, \code{privileged: true} numa especificação de \emph{pod} do
+Kubernetes desactiva o isolamento do contentor,
+\code{supportsHttpsTrafficOnly:\allowbreak{} false} num modelo de
+armazenamento do Azure permite transporte não cifrado. Detectar uma regra de
+valor é conceptualmente simples: localizar a directiva, comparar o seu valor
+com os valores inseguros conhecidos.
+
+Na segunda categoria, a \emph{regra de ausência}, um controlo que deveria
+existir simplesmente não existe: um aviso legal nunca configurado no OpenSSH,
+um \code{securityContext} em falta numa especificação de \emph{pod}, uma
+instrução \code{USER} ausente de um Dockerfile que deixa o contentor a correr
+como \emph{root}. A insegurança não é um valor errado, é um buraco, e a
+detecção tem de raciocinar sobre o que \emph{não} está no ficheiro --- o que
+exige saber o que lá deveria estar e, portanto, exactamente o conhecimento
+que os referenciais codificam. Não é uma categoria marginal: no estudo em
+larga escala de manifestos Kubernetes de Rahman \emph{et al.}, as categorias
+definidas por controlos em falta representam uma fatia substancial das mais de
+mil ocorrências identificadas~\cite{rahman2023kubernetes}. Como o
+Capítulo~\ref{cap:estadoarte} mostrará, o ferramental convencional lida melhor
+com valores do que com ausências, o que faz do tratamento sistemático destas
+um dos requisitos diferenciadores deste trabalho.
+
+A insegurança não é, além disso, uma propriedade fixa: uma configuração
+endurecida hoje pode tornar-se insegura amanhã sem que um byte mude, apenas
+porque um protocolo foi quebrado. É a \emph{deriva}, e o NIST enquadra a
+resposta como um ciclo de estabelecer, aplicar e verificar linhas de base
+seguras~\cite{nistsp800128} --- ciclo que pressupõe um instrumento executável
+repetidamente e de forma consistente, porque veredictos que variem entre
+execuções não permitem sequer determinar se um sistema derivou. É o requisito
+de reprodutibilidade do Capítulo~\ref{cap:metodo}. O fenómeno é reconhecido
+nas taxonomias: a \emph{Common Weakness Enumeration} agrupa as fragilidades de
+configuração numa categoria própria~\cite{mitre_cwe}, e o OWASP Top Ten inclui
+a má configuração em todas as edições desde 2013, actualmente como
+A05:2021~\cite{owasp_top10}.
+
+\subsection{Vulnerabilidades de configuração}
+\label{sub:vulnconfig}
+
+Uma definição insegura torna-se uma \emph{vulnerabilidade de configuração}
+quando é alcançável e consequente: quando algum atacante, nalguma posição,
+consegue usá-la para fazer algo que não deveria conseguir. O termo afirma um
+paralelo com as vulnerabilidades de software que se verifica num aspecto e
+falha em vários outros, e toda esta dissertação vive na distância entre os
+dois.
+
+Verifica-se no aspecto que conta operacionalmente: ambas são fragilidades
+exploráveis de um sistema em execução, e um atacante não se importa com qual
+das duas encontrou. Falha no aspecto que determina como cada uma é tratada.
+Uma vulnerabilidade de software resulta de um defeito no código e corrigi-la é
+responsabilidade do fornecedor; numa má configuração não há defeito nenhum ---
+o programa faz exactamente aquilo para que foi configurado, e o problema é que
+isso é perigoso. Não há correcção para uma definição permissiva, nenhum aviso
+de segurança a resolve e nenhum fornecedor a pode mitigar.
+
+As consequências dessa assimetria são tão institucionais quanto técnicas. Uma
+vulnerabilidade de software é \emph{nomeada} por um CVE, \emph{pontuada} por
+um vector CVSS e \emph{publicada} na National Vulnerability Database, de onde
+qualquer ferramenta a consome automaticamente. Uma vulnerabilidade de
+configuração não é nada disso, por uma razão estrutural: não é uma propriedade
+do produto mas de uma instalação do produto. Nenhum fornecedor a divulga,
+nenhuma base de dados de instâncias a publica, e não há nada com que um
+scanner a possa emparelhar. A maquinaria que tornou as vulnerabilidades de
+software uma classe de risco gerível não tem contrapartida do lado da
+configuração, e o resto deste capítulo é o inventário das peças que seriam
+precisas para a construir.
+
+A resposta estabelecida ao risco de configuração é o \emph{endurecimento}: o
+princípio do menor privilégio aplicado à configuração, de modo a que um
+serviço exponha apenas as capacidades que a sua função exige. A dificuldade
+prática não está em saber \emph{que} se deve endurecer, mas em decidir
+\emph{o quê}, por que ordem e com que prioridade. Responder a isso exige duas
+coisas que as secções seguintes fornecem: uma fonte que diga que definições
+são perigosas, e uma medida que diga quão perigosa é cada uma.
+
+%---------------------------------------------------------------------------
+\section{Referenciais de segurança}
+\label{sec:referenciais}
+
+O conhecimento de endurecimento está codificado em \emph{referenciais de
+configuração}: catálogos, por produto, de definições recomendadas. Duas
+famílias dominam a prática e ambas servem de fonte a este trabalho, diferindo
+na governação, na cobertura e, sobretudo para a automatização, no formato.
+
+\subsection{Os CIS Benchmarks}
+\label{sub:cis}
+
+Os CIS Benchmarks são produzidos pelo \emph{Center for Internet Security}
+através de um processo de consenso em que profissionais propõem, discutem e
+ratificam cada recomendação, com cobertura acima da centena de produtos, de
+sistemas operativos a equipamento de rede~\cite{cis_apache_2023}. Cada
+referencial é uma lista numerada de recomendações com uma anatomia interna
+regular, que o exemplo abreviado seguinte ilustra.
+
+\begin{lstlisting}[style=Config,title=\excerpttitle{Anatomia de uma
+recomendação CIS, abreviada do referencial do Apache HTTP Server}]
+2.4.2 Ensure ServerTokens is set to 'Prod' or 'ProductOnly'
+
+Profile Applicability: Level 1
+Description: The ServerTokens directive controls the server
+  information returned in the Server response header field.
+Rationale: Information disclosed in the Server header may
+  aid attackers in fingerprinting the server version and
+  targeting version-specific vulnerabilities.
+Audit: Verify that ServerTokens is set to Prod.
+Remediation: Add or modify: ServerTokens Prod
+Default Value: ServerTokens Full
+\end{lstlisting}
+
+Cinco elementos estruturais repetem-se em todas as recomendações e importam
+para a extracção automática. O \emph{título} enuncia a condição desejada e
+normalmente nomeia a directiva. A \emph{justificação} explica o risco e é a
+matéria-prima do juízo de impacto. O \emph{valor por omissão} revela se o
+estado inseguro é o estado distribuído de origem. Os procedimentos de
+\emph{auditoria} e de \emph{correcção} identificam o valor seguro. O
+\emph{perfil} gradua a recomendação, o nível 1 para endurecimento de aplicação
+geral e o nível 2 para definições mais estritas, reconhecendo assim, na
+própria estrutura do referencial, que o endurecimento é contextual.
+
+Duas características têm consequências metodológicas directas. Os
+referenciais CIS são distribuídos como PDF escritos em prosa para leitores
+humanos: fronteiras de secção, nomes de directivas e valores têm de ser
+recuperados de linguagem natural, o que faz da extracção um problema de
+processamento de língua e não de análise sintáctica. E nem toda a recomendação
+é decidível a partir de um ficheiro de configuração, já que muitas dizem
+respeito a permissões, gestão de serviços ou procedimento operacional ---
+fronteira examinada no Capítulo~\ref{cap:implementacao}.
+
+\subsection{Os DISA STIG}
+\label{sub:stig}
+
+Os \emph{Security Technical Implementation Guides} são publicados pela
+\emph{Defense Information Systems Agency} dos Estados Unidos como linhas de
+base de endurecimento obrigatórias para os sistemas do Departamento de
+Defesa~\cite{disa_stig}. A sua cobertura complementa o catálogo CIS, e
+repositórios públicos disponibilizam livremente centenas destes documentos.
+
+Cada regra STIG traz uma categoria de gravidade atribuída por analistas da
+DISA: CAT~I para fragilidades que podem conduzir directamente a perda de
+confidencialidade, integridade ou disponibilidade; CAT~II para as que têm
+potencial para o fazer; CAT~III para as que degradam as defesas. A atribuição
+é grosseira, mas independente, estável e publicada --- o que a torna
+utilizável como referência de validação externa no
+Capítulo~\ref{cap:avaliacao}.
+
+Para a automatização, a propriedade decisiva é o formato. Os STIG são
+distribuídos como documentos XCCDF, normalizado pelo NIST~\cite{nistir7275}:
+cada regra é um elemento \code{Rule} com um atributo de gravidade e elementos
+filhos para título, descrição, correcção e verificação. Onde a extracção a
+partir do CIS tem de interpretar prosa, a extracção a partir de um STIG é em
+larga medida travessia estrutural, e é esta heterogeneidade que motiva a fase
+de ingestão agnóstica ao formato do Capítulo~\ref{cap:metodo}.
+
+\subsection{O ecossistema SCAP}
+\label{sub:scap}
+
+Os referenciais respondem à pergunta sobre o que verificar; o \emph{Security
+Content Automation Protocol} responde à pergunta sobre como o verificar de
+forma interoperável. O SCAP, especificado pelo NIST, não é um formato único
+mas um conjunto coordenado de normas~\cite{nistsp800126}, cada uma cobrindo
+uma função de uma avaliação automatizada. Dois formatos exprimem \emph{o que
+verificar}: o XCCDF enuncia listas de verificação e perfis, o OVAL enuncia os
+testes de baixo nível que decidem cada regra mecanicamente. Três enumerações
+dizem \emph{como identificar} o que foi verificado: o CPE nomeia plataformas,
+o CVE nomeia vulnerabilidades de software e o CCE nomeia definições de
+configuração. Dois sistemas de pontuação dizem \emph{como quantificar} o que
+foi encontrado: o CVSS para vulnerabilidades e o CCSS para definições de
+configuração. Por fim, o ARF diz \emph{como reportar}, dando ao resultado de
+uma avaliação um formato único de intercâmbio.
+
+Uma observação enquadra o presente trabalho: o SCAP institucionalizou o
+paradigma da conformidade --- conteúdo normalizado, analisadores
+intercambiáveis, resultados auditáveis e uma saída de \emph{passa} ou
+\emph{falha} por regra. As suas virtudes são reais, e o método do
+Capítulo~\ref{cap:metodo} herda dele a ênfase no conteúdo rastreável. A suite
+fixa também a ordem dos conceitos seguintes: a identificação precede a
+quantificação, porque um controlo tem de ser nomeado sem ambiguidade antes de
+se poder dizer quão grave é.
+
+%---------------------------------------------------------------------------
+\section{Common Configuration Enumeration}
+\label{sec:cce}
+
+A \emph{Common Configuration Enumeration}, mantida sob a égide da MITRE e do
+NIST, é um dicionário de identificadores normalizados para questões de
+configuração de segurança~\cite{cce_nist}. Não prescreve nada: dá a cada
+definição de cada produto um CCE-ID único, para que ferramentas e documentos
+distintos se refiram à mesma definição sem ambiguidade. Cada entrada traz uma
+descrição, os parâmetros admissíveis, os mecanismos que a fixam e referências
+aos documentos que a discutem --- e são estas referências que ligam as
+entradas CCE a secções de referenciais CIS e a regras STIG com as suas
+categorias de gravidade. A analogia com o CVE é exacta: onde o CVE nomeia
+defeitos de software, o CCE nomeia definições de configuração.
+
+O catálogo está na prática arquivado, com a cobertura centrada em versões
+antigas dos produtos, e para este trabalho essa limitação é decisiva. Para os
+produtos que cobre, o CCE oferece ligações de gravidade estáveis e
+independentes, produzidas por analistas da DISA anos antes desta dissertação e
+por ela não tocadas --- uma referência externa ideal, por não poder ter sido
+influenciada pelo sistema em avaliação. O Capítulo~\ref{cap:avaliacao} usa
+essa ligação para validar as pontuações calculadas sobre controlos Apache
+verificados, herdando e declarando os limites de cobertura do CCE.
+
+O que o CCE não faz é medir: um CCE-ID estabelece que uma secção de um
+referencial, uma regra STIG e um achado falam da mesma definição, e nada diz
+sobre quanto ela importa. A identificação é precondição da medição, não seu
+substituto.
+
+%---------------------------------------------------------------------------
+\section{Common Configuration Scoring System}
+\label{sec:ccss}
+
+Identificado o controlo, a questão de quanto ele importa pode ser posta em
+condições, e existe uma norma que lhe responde.
+
+A ideia de pontuar questões de configuração como o CVSS pontua defeitos de
+software tem origem na proposta de 2008 de Scarfone e
+Mell~\cite{scarfone2008scoring}, que adaptou as métricas do CVSS~v2 a
+definições de configuração e a validou sobre 187 entradas do catálogo CCE. O
+NIST formalizou-a em 2010 na NISTIR~7502~\cite{nistir7502}, e o CCSS~1.0
+tornou-se a componente de medição do SCAP~1.2 em 2011~\cite{nistsp800126}. A
+norma não foi revista desde então, enquanto o CVSS evoluiu pelas versões 3.0,
+3.1 e 4.0 sob a tutela do FIRST~\cite{first_cvss31,first_cvss40} ---
+divergência de energia institucional que espelha a divergência de adopção
+discutida adiante. Ainda assim, o CCSS continua a ser o único modelo concebido
+especificamente para fragilidades de configuração, e é por isso que este
+trabalho o adopta: a sua aritmética é aplicada exactamente como especificada e
+as suas limitações são tratadas em torno da norma, não dentro dela.
+
+O CCSS atribui a cada má configuração uma pontuação entre 0,0 e 10,0,
+calculada a partir de \emph{métricas base}, que capturam características
+intrínsecas, e de \emph{métricas temporais}, que reflectem circunstâncias que
+mudam com o tempo. A NISTIR~7502 define ainda um grupo \emph{ambiental}
+através do qual uma organização pode ponderar as pontuações pela prevalência
+local e pelo valor dos activos; este trabalho não o usa, obtendo a
+sensibilidade ao contexto por outra via --- os perfis de ambiente e o
+enriquecimento com informação de ameaça do Capítulo~\ref{cap:metodo}.
+
+\subsection{Métricas base}
+\label{sub:ccss-base}
+
+As métricas base dividem-se em exploração e impacto. Do lado da exploração, o
+\emph{Access Vector} (AV) capta a proximidade de que o atacante precisa, de
+\emph{Local} a \emph{Network}, o pior caso por não impor qualquer restrição de
+proximidade; a \emph{Access Complexity} (AC) mede quão exigentes são as
+condições necessárias; e a \emph{Authentication} (Au) conta quantas vezes o
+atacante tem de se autenticar. Do lado do impacto,
+\emph{Confidentiality}~(C), \emph{Integrity}~(I) e \emph{Availability}~(A)
+graduam o efeito sobre a propriedade correspondente como \emph{None},
+\emph{Partial} ou \emph{Complete}. A Tabela~\ref{tab:ccss-base} reproduz os
+coeficientes numéricos que a NISTIR~7502 associa a cada valor qualitativo.
+
+\begin{table}[H]
+\centering
+\caption[Métricas base do CCSS]{Métricas base do CCSS e respectivos
+coeficientes numéricos, tal como fixados na NISTIR~7502.}
+\label{tab:ccss-base}
+\begin{tabular}{lll}
+\toprule
+\textbf{Métrica} & \textbf{Valor} & \textbf{Coeficiente} \\
+\midrule
+\emph{Access Vector} (AV)     & Local (L)             & 0,395 \\
+                              & Adjacent Network (A)  & 0,646 \\
+                              & Network (N)           & 1,000 \\
+\midrule
+\emph{Access Complexity} (AC) & High (H)              & 0,350 \\
+                              & Medium (M)            & 0,610 \\
+                              & Low (L)               & 0,710 \\
+\midrule
+\emph{Authentication} (Au)    & Multiple (M)          & 0,450 \\
+                              & Single (S)            & 0,560 \\
+                              & None (N)              & 0,704 \\
+\midrule
+\emph{Confidentiality} (C)    & None / Partial / Complete & 0,000 / 0,275 / 0,660 \\
+\emph{Integrity} (I)          & None / Partial / Complete & 0,000 / 0,275 / 0,660 \\
+\emph{Availability} (A)       & None / Partial / Complete & 0,000 / 0,275 / 0,660 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A atribuição destas métricas a um controlo concreto é um exercício semântico.
+O \code{ServerTokens Full} do Apache, reproduzido no
+excerto mostrado antes, revela a versão do servidor a qualquer cliente: é
+explorável através da rede ($AV = N$), não impõe condições especiais ($AC =
+L$) nem exige autenticação ($Au = N$), e as consequências limitam-se à
+divulgação de informação ($C = P$, $I = N$, $A = N$). Nada neste raciocínio é
+mecânico: cada passo interpreta o texto de justificação do referencial à luz
+da semântica das métricas --- o juízo que a NISTIR~7502 pressupõe fornecido
+por um analista. Só o referencial do Apache contém perto de uma centena de
+recomendações semelhantes, e o das fundações do Azure várias centenas, pelo
+que a dimensão do esforço manual, apontada na literatura como o
+estrangulamento da adopção da norma, é evidente.
+
+\subsection{Métricas temporais}
+\label{sub:ccss-temporal}
+
+Duas métricas temporais ajustam a pontuação base a circunstâncias que evoluem
+com o tempo. O \emph{General Exploit Level} (GEL) mede a frequência com que a
+fragilidade é efectivamente atacada. O \emph{General Remediation Level} (GRL)
+mede outra coisa, e a distinção é subtil o bastante para merecer ênfase: não
+pergunta se existe correcção, mas em que medida a correcção \emph{já foi
+aplicada} no universo dos sistemas afectados. É um facto sobre o parque
+instalado, não uma propriedade da má configuração. A
+Tabela~\ref{tab:ccss-temporal} reproduz os coeficientes.
+
+\begin{table}[H]
+\centering
+\small
+\caption[Métricas temporais do CCSS]{Métricas temporais do CCSS e respectivos
+coeficientes, tal como fixados na NISTIR~7502, §3.2.2.}
+\label{tab:ccss-temporal}
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Métrica} & \textbf{Valor} & \textbf{Coeficiente} \\
+\midrule
+\multirow{5}{*}{GEL}
+  & None (N) --- exploração não observada        & 0,60 \\
+  & Low (L) --- exploração rara                  & 0,80 \\
+  & Medium (M) --- exploração ocasional          & 1,00 \\
+  & High (H) --- exploração frequente            & 1,20 \\
+  & Not Defined (ND) --- não determinado         & 1,00 \\
+\midrule
+\multirow{5}{*}{GRL}
+  & None (N) --- correcção não aplicada          & 1,00 \\
+  & Low (L) --- correcção pouco disseminada      & 0,80 \\
+  & Medium (M) --- correcção parcialmente disseminada & 0,60 \\
+  & High (H) --- correcção largamente aplicada   & 0,40 \\
+  & Not Defined (ND) --- não determinado         & 1,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O GRL levanta uma dificuldade que limita a fidelidade de qualquer instrumento
+à norma e por isso tem de ser declarada. Um ficheiro de configuração não
+transporta prova alguma sobre quantos sistemas no mundo já corrigiram uma dada
+directiva, e qualquer valor abaixo de $1{,}00$ atenuaria a pontuação sobre um
+pressuposto não verificado. A leitura conservadora é que nenhuma remediação
+geral pode ser presumida aplicada, pelo que o GRL resolve sempre para
+\emph{None} e não modula a pontuação; a disponibilidade de remédio, essa
+extraível de um referencial, é registada em separado como informação para o
+leitor.
+
+Duas consequências merecem registo. O valor \emph{High} do GEL vale $1{,}20$,
+pelo que uma má configuração activamente explorada pode pontuar \emph{acima}
+da sua base --- comportamento prescrito pela norma, e o que permite ao número
+sinalizar por si só que uma fragilidade está sob ataque. E as tabelas não
+induzem uma ordem estrita sobre as etiquetas, já que \emph{Medium} e
+\emph{Not Defined} partilham $1{,}00$ no GEL, pelo que comparar duas
+atribuições concorrentes obriga a fazê-lo pela pontuação resultante e não por
+uma ordem inventada sobre as etiquetas.
+
+\subsection{Cálculo da pontuação e bandas qualitativas}
+\label{sub:ccss-formulas}
+
+A pontuação combina as métricas através de duas funções intermédias. A função
+de impacto agrega as três métricas de impacto, exprimindo a probabilidade
+conjunta de pelo menos uma propriedade de segurança ser comprometida:
+\begin{equation}
+\label{eq:fimpact}
+f_{\text{impacto}} = 10{,}41 \times \left(1-(1-C)(1-I)(1-A)\right).
+\end{equation}
+A função de exploração combina multiplicativamente as três métricas de
+exploração:
+\begin{equation}
+\label{eq:fexploit}
+f_{\text{exploração}} = 20 \times AV \times Au \times AC.
+\end{equation}
+A pontuação base é uma média ponderada das duas, com peso 0,6 para o impacto e
+0,4 para a exploração, deslocada de $-1{,}5$ e escalada por $1{,}176$ para
+normalizar o resultado ao intervalo $[0{,}0;\,10{,}0]$:
+\begin{equation}
+\label{eq:base}
+\text{Base} = \text{arred}\!\left(\left(0{,}6 \times f_{\text{impacto}} + 0{,}4 \times f_{\text{exploração}} - 1{,}5\right) \times 1{,}176,\ 1\right).
+\end{equation}
+A pontuação temporal incide sobre a função de exploração e não sobre a
+pontuação base. Os dois factores temporais multiplicam
+$f_{\text{exploração}}$, com o resultado limitado a $10$,
+\begin{equation}
+\label{eq:texploit}
+f_{\text{exploração}}^{\,T} = \min\!\left(10,\ f_{\text{exploração}} \times GEL \times GRL\right),
+\end{equation}
+e a média ponderada é refeita com este valor no lugar do original, mantendo a
+componente de impacto inalterada:
+\begin{equation}
+\label{eq:temporal}
+\text{Temporal} = \text{arred}\!\left(\left(0{,}6 \times f_{\text{impacto}} + 0{,}4 \times f_{\text{exploração}}^{\,T} - 1{,}5\right) \times 1{,}176,\ 1\right).
+\end{equation}
+Um factor temporal incide assim apenas sobre os $40\,\%$ do peso atribuídos à
+exploração e nunca sobre o impacto, que é o que a norma pretende: a evolução
+da ameaça altera a facilidade de ataque mas não as consequências.
+
+A Figura~\ref{fig:ccsspipeline} percorre o cálculo completo sobre o exemplo do
+\code{ServerTokens Full}. O que torna visível é a assimetria que está na
+origem desta dissertação: de cinco etapas, apenas a segunda exige juízo; as
+restantes são aritmética fixada pela norma. Automatizar essa etapa é o
+problema técnico central do trabalho.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.99\textwidth}{!}{\input{Figures/Cap2/fig_ccss_pipeline}}}
+\caption[Cálculo de uma pontuação CCSS, passo a passo]{Cálculo completo de
+uma pontuação CCSS para a recomendação \code{ServerTokens Full}. Só a segunda
+etapa envolve interpretação; a partir daí o resultado está determinado pela
+norma.}
+\label{fig:ccsspipeline}
+\end{figure}
+
+Para consumo humano, e para comparação com referências categóricas, as
+pontuações contínuas agrupam-se convencionalmente em bandas qualitativas. A
+Tabela~\ref{tab:bandas} apresenta as usadas neste trabalho e a sua
+correspondência com as gravidades da DISA empregues na validação do
+Capítulo~\ref{cap:avaliacao}.
+
+\begin{table}[H]
+\centering
+\caption[Bandas qualitativas de gravidade]{Bandas qualitativas de gravidade
+usadas neste trabalho e correspondência com as categorias da DISA.}
+\label{tab:bandas}
+\begin{tabular}{lcl}
+\toprule
+\textbf{Banda} & \textbf{Intervalo} & \textbf{Categoria DISA} \\
+\midrule
+Nenhuma  & 0,0        & --- \\
+Baixa    & 0,1--3,9   & CAT III \\
+Média    & 4,0--6,9   & CAT II \\
+Alta     & 7,0--8,9   & \multirow{2}{*}{CAT I} \\
+Crítica  & 9,0--10,0  & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Porque o CCSS nunca foi adoptado}
+\label{sub:ccss-limites}
+
+O CCSS herda do CVSS~v2 a estrutura métrica e as fórmulas~\cite{nvd_cvss}, e
+dele difere no objecto e não no mecanismo: o CVSS pontua um defeito de
+software existente e divulgado, identificado por um CVE, ao passo que o CCSS
+pontua uma \emph{condição potencial de exploração}, uma definição permissiva
+que predispõe um sistema ao comprometimento sem ela própria ser um defeito. O
+uso de um é reactivo e o do outro preventivo. Nenhuma destas diferenças teria
+impedido a adopção do CCSS. A diferença que a impediu é de outra ordem: diz
+respeito não ao modelo, mas a tudo o que em redor dele foi construído.
+
+Quatro limitações recorrem nas especificações e na literatura, e cada uma
+corresponde a uma decisão de desenho que um \cvm{} construído sobre o CCSS tem
+de tomar. A primeira é o \textbf{custo e a subjectividade da atribuição
+manual}: os autores do protótipo ECAT, a única tentativa documentada de
+operacionalizar o CCSS à escala organizacional, descrevem o seu cálculo como
+demasiado laborioso para a revisão de um ambiente
+inteiro~\cite{montesino2011ecat} e, ao contrário do CVSS, para o qual a
+consistência entre avaliadores foi estudada, não existem estudos equivalentes
+para o CCSS, pelo que nem sequer a linha de base do acordo humano é conhecida.
+A segunda é a \textbf{dependência do contexto}: o próprio NIST adverte que as
+pontuações CCSS não são directamente significativas isoladamente e devem ser
+interpretadas à luz da política organizacional e das interdependências entre
+configurações~\cite{nistsp800126}.
+
+A terceira, e a que explica o histórico de adopção melhor do que qualquer
+outra, é a \textbf{ausência de infraestrutura de dados}. O CVSS e o CCSS são
+normas publicadas pela mesma instituição, que partilham uma estrutura métrica
+e, no caso do CCSS, deliberadamente derivada da outra. É aí que a simetria
+acaba. O CVSS tem uma cadeia de fornecimento pública e madura: a NVD atribui e
+publica pontuações sistematicamente~\cite{nvd_api}, sistemas complementares
+como o EPSS estimam a probabilidade de exploração à escala~\cite{first_epss} e
+incontáveis ferramentas consomem tudo isso automaticamente. Para o CCSS não há
+equivalente: não há repositório público de vectores para regras de
+configuração actuais, não há atribuição automática, não há implementação
+estabelecida e não há revisão desde 2010. Um analista que queira uma pontuação
+CCSS tem de a derivar à mão a partir da prosa dos referenciais, que é
+exactamente o trabalho que os autores do ECAT consideraram proibitivo. A norma
+definiu o modelo de medição e nunca recebeu o fornecimento de valores que o
+tornaria utilizável, e sem esse fornecimento nenhuma plataforma se constrói
+sobre ela, por sólido que o modelo seja. Nunca foi o modelo o problema.
+
+A quarta é \textbf{estrutural}: o CCSS pontua cada controlo
+\emph{individualmente} e não consegue exprimir relações entre controlos, ainda
+que más configurações coexistentes se possam combinar num caminho de
+exploração cujo risco agregado excede o do pior componente isolado --- a brecha
+da Capital One exigiu, em simultâneo, uma regra de \emph{firewall} permissiva,
+um papel com privilégios excessivos e um serviço de metadados
+alcançável~\cite{capitalone2020}. A literatura sobre grafos e árvores de
+ataque modela há muito exactamente essa composição de fragilidades
+individuais em ataques
+multi-passo~\cite{sheyner2002attackgraphs,schneier1999attacktrees}, e a lacuna
+motiva directamente o mecanismo de cadeias de ataque do
+Capítulo~\ref{cap:metodo}.
+
+Estas limitações delimitam as condições do uso fiel da norma e são aqui
+tratadas como requisitos. Respondem também a porque é que este trabalho ancora
+no CCSS em vez de propor um modelo novo: um modelo novo teria de construir o
+seu argumento de validade de raiz, ao passo que o CCSS herda um de uma década
+de escrutínio do CVSS. O que falta à norma não é solidez conceptual mas um
+caminho automático e reprodutível da prosa dos referenciais até aos vectores
+atribuídos --- um problema de arquitectura, não de modelo de pontuação.
+
+%---------------------------------------------------------------------------
+\section{Modelos de língua de grande dimensão}
+\label{sec:llmrag}
+
+Falta o último ingrediente: o instrumento que torna sequer viável a
+interpretação automática dos referenciais --- e o que se lhe pede está agora
+inteiramente à vista: uma recomendação de referencial escrita em prosa, um
+controlo que o CCE sabe nomear, e um vector CCSS que alguém tem de atribuir.
+
+\subsection{Leitura estruturada e ancoragem por recuperação}
+\label{sub:llm-cap}
+\label{sub:rag}
+
+Os modelos de língua de grande dimensão são redes neuronais, hoje
+invariavelmente baseadas na arquitectura \emph{Transformer}
+~\cite{vaswani2017attention}, que a partir de certa escala seguem instruções
+em língua natural e executam tarefas especificadas em texto corrido, com
+poucos exemplos ou nenhum~\cite{brown2020gpt3}. Para este trabalho a
+capacidade relevante é a \emph{leitura estruturada}: pode dar-se a um modelo
+uma recomendação de referencial escrita para humanos, como o exemplo do
+\code{ServerTokens} mostrado antes, e pedir-lhe que devolva o nome
+da directiva, o valor inseguro, o valor recomendado e um juízo de impacto num
+formato legível por máquina. É exactamente o estrangulamento semântico
+identificado na Secção~\ref{sub:ccss-base}, e nenhuma geração anterior de
+tecnologia de processamento de língua natural o executava com fiabilidade
+suficiente para se construir algo por cima.
+
+A capacidade está hoje disponível em modelos suficientemente pequenos para
+correrem localmente: modelos distribuídos abertamente, como a família
+Qwen2.5~\cite{qwen25}, correm em equipamento comum através de motores como o
+Ollama~\cite{ollama}. A execução local importa por uma razão prosaica mas
+vinculativa: os CIS Benchmarks são documentos licenciados, e enviar o seu
+conteúdo para uma interface de terceiros levantaria questões de licenciamento
+e de confidencialidade que um modelo local evita por completo.
+
+Um modelo que responde a partir da memória paramétrica é susceptível de
+\emph{alucinar}, e a geração aumentada por recuperação mitiga, sem eliminar,
+esse problema~\cite{lewis2020rag}: recuperam-se as passagens relevantes de um
+corpo documental e fornecem-se como contexto, ancorando a resposta no material
+de origem. Nada no esquema prescreve como o índice é construído ou que modelo
+gera; neste trabalho a recuperação é deliberadamente clássica --- secções de
+referenciais e manuais são fragmentados e indexados por
+TF--IDF~\cite{manning2008ir}, esquema determinístico, livre de dependências
+externas e auditável. A ancoragem reduz drasticamente a fabricação, porque o
+modelo pode citar em vez de recordar, mas duas execuções sobre o mesmo
+contexto ancorado podem ainda formular ou julgar de maneira diferente: a
+recuperação estreita a distribuição das respostas sem a colapsar num ponto.
+
+\subsection{Fiabilidade e reprodutibilidade}
+\label{sub:llm-falhas}
+
+Os modelos de língua não são instrumentos computacionais determinísticos. Ao
+contrário de um algoritmo convencional, cuja execução sobre a mesma entrada se
+espera que produza o mesmo resultado, um modelo de língua gera texto através
+de um processo de descodificação probabilístico: as estratégias em uso
+corrente, como a temperatura e a amostragem por núcleo, são explicitamente
+estocásticas~\cite{holtzman2020curious}, e mesmo uma descodificação
+nominalmente determinística varia com a versão do motor e com o equipamento. A
+esta variabilidade acresce um segundo modo de falha: os modelos geram conteúdo
+fluente e plausível mas não suportado pela evidência disponível, o que se
+designa correntemente por \emph{alucinação}~\cite{ji2023hallucination}. Neste
+domínio toma formas concretas, todas observadas durante este trabalho: nomes
+de directivas que não existem, valores expressos em prosa em vez de literais
+comparáveis, juízos de impacto sem apoio no texto de origem.
+
+A implicação metodológica é directa: a variação na interpretação de uma
+recomendação influencia as métricas CCSS atribuídas e, porque essas métricas
+calculam gravidades, a fiabilidade da extracção é precondição da fiabilidade
+da avaliação. Arp \emph{et al.}, analisando trinta artigos publicados em
+locais de topo, catalogam o não determinismo, a sensibilidade às condições de
+execução e a contaminação da avaliação entre as armadilhas recorrentes dos
+sistemas de segurança baseados em aprendizagem~\cite{arp2022usenix}; um
+instrumento que invocasse um modelo de língua em cada verificação herdaria
+todas elas.
+
+A avaliação intrínseca sobre conjuntos normalizados como o
+MMLU~\cite{hendrycks2021mmlu} ou o HELM~\cite{liang2022helm} nada diz sobre
+se a leitura que um modelo faz de uma secção concreta do referencial do Apache
+está correcta, e serve aqui apenas para seleccionar um modelo. O paradigma
+\emph{model-as-judge} é deliberadamente não usado: uma pontuação justificada
+pela opinião de outro modelo substituiria um juízo não auditável por dois, e o
+seu acordo com humanos degrada-se precisamente nos juízos factuais de
+granularidade fina que aqui importam~\cite{zheng2023judge}. A saída é antes
+avaliada extrinsecamente e mecanicamente em três pontos:
+portões de validação de esquema e de vocabulário no momento da construção
+(Capítulo~\ref{cap:metodo}), acordo do conhecimento congelado com uma
+referência pericial independente (Capítulo~\ref{cap:avaliacao}), e consistência
+medida --- e não presumida --- ao longo de execuções repetidas
+(Secção~\ref{sec:reprodutibilidade}).
+
+Cinco mecanismos, todos usados neste trabalho, reduzem sem eliminar a própria
+variabilidade: temperaturas de amostragem mais baixas estreitam a gama de
+saídas; a saída estruturada limita o espaço de completações válidas e
+simplifica a validação; repetir a tentativa após uma verificação estrutural
+falhada converge para respostas bem formadas; a ancoragem em documentação
+recuperada reduz a dependência da memória paramétrica; e um recurso
+conservador degrada o sistema em vez de o fazer falhar quando nenhuma
+tentativa tem êxito.
+
+Um sexto mecanismo está disponível em princípio e não aqui, e a razão é
+instrutiva. O LLMSecConfig~\cite{ye2024llmsecconfig}, que repara
+infraestrutura como código insegura, fecha o seu ciclo de validação contra o
+Checkov, uma ferramenta de análise estática cujo veredicto é determinístico e
+calculado externamente, pelo que o não determinismo do gerador é absorvido pela
+iteração contra um critério de aceitação estável. Atribuir uma submétrica CCSS
+não admite oráculo equivalente: o Checkov responde a uma pergunta binária e
+mecanicamente verificável, ao passo que certificar como correcta uma
+complexidade de acesso ou um valor de impacto é uma tarefa semântica que
+nenhum procedimento automático executa. O ciclo de repetição deste trabalho
+mantém-se, por isso, ao nível sintáctico. Na ausência desse oráculo, a
+construção substitui-lhe uma pergunta verificável adjacente --- quanto é que a
+extracção concorda consigo própria --- que é o princípio da auto-consistência,
+amostrar repetidamente um modelo e agregar por maioria~\cite{wang2022selfconsistency}.
+O acordo entre amostras do mesmo modelo é evidência de estabilidade, não de
+correcção: um modelo consistentemente errado vota por unanimidade no seu
+próprio erro, pelo que isto complementa, e não substitui, o acordo com uma
+referência independente.
+
+Uma distinção final é fácil de omitir: uma \emph{fase} de avaliação
+determinística não afirma uma base de conhecimento \emph{correcta}. Confinar
+o modelo à construção garante que uma verificação reproduz o seu resultado,
+não que esse resultado esteja certo --- uma classificação sistematicamente
+errada reproduzir-se-ia com fidelidade perfeita. A resposta é em camadas: a
+validação sintáctica apanha saída mal formada, a comparação com uma referência
+externa apanha saída errada onde existe referência, e onde nenhuma alcança
+resta uma limitação declarada e medida, em vez de uma alegação não suportada
+de correcção por construção. O modelo não é tornado determinístico; é
+confinado à fase onde o não determinismo é tolerável.
+
+%---------------------------------------------------------------------------
+\section{Síntese do capítulo}
+\label{sec:sintese-fundamentos}
+
+O objecto a medir é uma configuração: decisões de segurança que vivem fora do
+código, são maioritariamente herdadas de valores por omissão e replicadas à
+escala. É insegura quando uma definição funcionalmente válida expõe o sistema
+a risco evitável --- por uma directiva presente com um valor perigoso, ou por
+um controlo que deveria existir e não existe, o segundo só decidível a partir
+de conhecimento previamente codificado --- e, quando é alcançável e
+consequente, é uma vulnerabilidade de configuração sem defeito a corrigir, sem
+fornecedor que a corrija e sem pontuação publicada. Esse conhecimento existe
+nos referenciais CIS e nos STIG da DISA; o CCE nomeia as definições como o CVE
+nomeia os defeitos de software; e o CCSS fornece o instrumento de medida. O
+que nunca existiu foi a ponte --- a atribuição, à escala, dos vectores que a
+norma exige e que ninguém publica. Isso é um problema de interpretação de
+língua natural, exactamente a tarefa em que os modelos recentes se tornaram
+competentes, o que monta o dilema do Capítulo~\ref{cap:metodo}: a única
+tecnologia capaz de construir a ponte é a única que introduz não determinismo
+e alucinação num instrumento que tem de ser reprodutível. O
+Capítulo~\ref{cap:estadoarte} estabelece primeiro o que já existe e porque não
+chega.

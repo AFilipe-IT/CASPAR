@@ -1,0 +1,53 @@
+\begin{tikzpicture}[font=\footnotesize,
+  pn/.style={draw,rounded corners=2pt,align=left,fill=white,
+             text width=62mm,inner sep=5pt,font=\footnotesize},
+  hd/.style={font=\footnotesize\bfseries,align=center},
+  fl/.style={-{Latex[length=2.6mm]},thick},
+  lb/.style={font=\scriptsize\itshape,align=center,inner sep=1.5pt,fill=white}]
+
+  \node[pn,fill=boxgray] (a) at (0,0)
+    {\textbf{9.2 Ensure KeepAlive is\\Enabled} \emph{(Automated)}\\[2pt]
+     Profile Applicability: Level 1\\
+     Description: \dots\\
+     Rationale: \dots\\
+     Audit: \dots\\
+     Remediation: \code{KeepAlive On}\\
+     Default Value: \code{KeepAlive Off}\\
+     References: \dots};
+
+  \node[pn,fill=boxyellow,right=20mm of a] (b)
+    {\code{id}\quad 9.2\\
+     \code{title}\quad Ensure KeepAlive\\ \hspace*{9mm} is Enabled\\
+     \code{level}\quad Level 1\\
+     \code{description} \dots\\
+     \code{rationale} \dots\\
+     \code{remediation}\quad KeepAlive On\\
+     \code{default}\quad KeepAlive Off\\
+     \code{directives}\quad \{KeepAlive\}};
+
+  \node[pn,fill=boxblue,below=26mm of a] (c)
+    {\code{directive}\quad KeepAlive\\
+     \code{unsafe}\quad Off\\
+     \code{recommended}\quad On\\
+     \code{type}\quad value\\
+     \code{source}\quad CIS Apache\\ \hspace*{11mm} 2.4, \S9.2\\
+     \code{method}\quad padrão~1};
+
+  \node[pn,fill=boxgreen,right=20mm of c] (d)
+    {\code{ac} L\quad \code{c} N\\
+     \code{i} N\quad \code{a} P\\
+     \code{gel} L\quad \code{grl} H\\
+     \code{temporal\_score}\quad 4,0\\
+     \code{cce\_id}\quad CCE-27456-3\\
+     \code{confidence}\quad 1,0};
+
+  \node[hd,above=2mm of a.north] {tal como impressa no \emph{benchmark}};
+  \node[hd,above=2mm of b.north] {recomendação estruturada};
+  \node[hd,above=2mm of c.north] {controlo candidato};
+  \node[hd,above=2mm of d.north] {regra pontuada};
+
+  \draw[fl] (a.east) -- (b.west) node[lb,midway,above=1mm]{\S5.3.2};
+  \draw[fl] (b.south) -- ++(0,-10mm) -| (c.north)
+        node[lb,pos=0.32,right=1mm]{\S5.3.3};
+  \draw[fl] (c.east) -- (d.west) node[lb,midway,above=1mm]{\S5.3.4};
+\end{tikzpicture}

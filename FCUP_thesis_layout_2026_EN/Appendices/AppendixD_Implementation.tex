@@ -1,0 +1,171 @@
+\chapter{Reference implementation excerpts}
+\label{ap:implementacao}
+
+This appendix reproduces, verbatim, four pieces of \caspar{}'s source tree
+that implement the core algorithms Chapters~\ref{cap:metodo}
+and~\ref{cap:implementacao} describe: rule matching, CCSS calculation,
+attack-chain generation and the reproducibility digest. Each excerpt is
+followed by one paragraph on the technique it embodies, not on the language
+constructs used to write it.
+
+\section{Rule matching}
+\label{sec:ap-impl-matching}
+
+\begin{lstlisting}[style=Python]
+def match_value_rules(db, target_name: str, directive: Directive) -> list[Misconfiguration]:
+    matched: dict[int, Misconfiguration] = {}
+
+    for row in db.get_misconfigurations(
+        target_name=target_name,
+        directive=directive.name,
+        bad_value=directive.value,
+    ):
+        matched[row.id] = row
+
+    directive_tokens = set(directive.value.split())
+    if len(directive_tokens) > 1:
+        for rule in db.get_value_rules(target_name, directive.name):
+            if rule.id in matched:
+                continue
+            rule_tokens = set(rule.bad_value.split())
+            if rule_tokens and rule_tokens <= directive_tokens:
+                matched[rule.id] = rule
+
+    return list(matched.values())
+
+
+def detect_absences(
+    absence_rules: list[Misconfiguration],
+    all_parsed_names: set[str],
+    directives: list[Directive],
+) -> list[Misconfiguration]:
+    found: list[Misconfiguration] = []
+    for rule in absence_rules:
+        if not check_condition(rule.required_when, all_parsed_names):
+            continue
+        if rule.expected_value_prefix:
+            prefix = rule.expected_value_prefix
+            if not any(
+                d.name == rule.directive and prefix in d.value.split()
+                for d in directives
+            ):
+                rule.detected_in_scan = True
+                rule.source_directive = None
+                found.append(rule)
+        else:
+            if rule.directive not in all_parsed_names:
+                rule.detected_in_scan = True
+                rule.source_directive = None
+                found.append(rule)
+    return found
+\end{lstlisting}
+
+\code{match\_value\_rules} tries an exact lookup first and only falls back to
+comparing token sets when a directive's value carries more than one token
+(e.g.\ \code{LoadModule status\_module modules/mod\_status.so}), requiring
+every recorded token to be present, never a partial overlap; results from
+both paths are merged by rule identifier so a rule matching under both is
+never counted twice. \code{detect\_absences} inverts the question, asking
+whether a directive that should be present is missing, or present without a
+required value among its instances --- the \code{expected\_value\_prefix}
+branch handles directives such as \code{Header} that may legitimately repeat,
+checked by token membership rather than string prefix.
+
+\section{CCSS calculation}
+\label{sec:ap-impl-scoring}
+
+\begin{lstlisting}[style=Python]
+def impact(c: CIAValue, i: CIAValue, a: CIAValue) -> float:
+    return 10.41 * (1 - (1 - _CIA[c]) * (1 - _CIA[i]) * (1 - _CIA[a]))
+
+
+def exploitability(av: AVValue, au: AuValue, ac: ACValue) -> float:
+    return 20 * _AV[av] * _AU[au] * _AC[ac]
+
+
+def base_score(av, au, ac, c, i, a) -> float:
+    f_impact = impact(c, i, a)
+    f_exploit = exploitability(av, au, ac)
+    if f_impact == 0.0:
+        return 0.0
+    raw = (0.6 * f_impact) + (0.4 * f_exploit) - 1.5
+    return round(raw * 1.176, 1)
+
+
+def temporal_score(av, au, ac, c, i, a, gel="ND", grl="ND") -> float:
+    f_impact = impact(c, i, a)
+    if f_impact == 0.0:
+        return 0.0
+    f_exploit = exploitability(av, au, ac)
+    temporal_exploit = min(10.0, f_exploit * _GEL[gel] * _GRL[grl])
+    raw = (0.6 * f_impact) + (0.4 * temporal_exploit) - 1.5
+    return round(raw * 1.176, 1)
+\end{lstlisting}
+
+\code{temporal\_score} recomputes \code{impact} from the raw metric
+coefficients rather than reusing a rounded intermediate, so the base and
+temporal scores are two independent evaluations of the same quantities, not
+one adjusted into the other; rounding to one decimal place happens exactly
+once, at the final \code{return}, and the \code{min(10.0, ...)} guard is what
+keeps a $GEL=\text{High}$ rule (coefficient $1.200$) from pushing the scale
+past its defined maximum.
+
+\section{Attack-chain generation}
+\label{sec:ap-impl-chains}
+
+\begin{lstlisting}[style=Python]
+def amplified_score(temporal: float, amplification: float) -> float:
+    return min(round(temporal * amplification, 1), 10.0)
+
+
+_NON_CRITICAL_CAP = 8.9
+
+
+def impact_capped_score(amplified: float, impacts: list[tuple[str, str, str]]) -> float:
+    has_integrity = any(i != "N" for _, i, _ in impacts)
+    has_availability = any(a != "N" for _, _, a in impacts)
+    if has_integrity or has_availability:
+        return amplified
+    return min(amplified, _NON_CRITICAL_CAP)
+\end{lstlisting}
+
+A chain is recognised \emph{after} ordinary matching, when several confirmed
+findings together match a known progression; \code{amplified\_score} then
+scales the worst constituent temporal score, capped at $10.0$.
+\code{impact\_capped\_score} adds a second, independent cap: amplification
+alone cannot reach \emph{Critical} unless at least one constituent finding
+threatens Integrity or Availability, so a chain built entirely from
+Confidentiality-only findings --- \code{ServerTokens} chained with
+\code{ServerSignature} being the canonical case --- is held at High
+regardless of the amplification factor.
+
+\section{Reproducibility digest}
+\label{sec:ap-impl-manifest}
+
+\begin{lstlisting}[style=Python]
+def _sha256_db_content(conn) -> str:
+    h = hashlib.sha256()
+    for table in _CONTENT_TABLES:
+        rows = conn.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+        for row in rows:
+            canonical = "|".join(str(v) for v in row if v is not None)
+            h.update(canonical.encode("utf-8"))
+    return h.hexdigest()
+
+
+def build_manifest(conn) -> dict:
+    return {
+        "content_digest": _sha256_db_content(conn),
+        "tables": list(_CONTENT_TABLES),
+        "generated_at": datetime.utcnow().isoformat(),
+    }
+\end{lstlisting}
+
+\code{\_CONTENT\_TABLES} deliberately excludes \code{scan\_results}, whose
+rows accumulate with every scan regardless of whether the knowledge itself
+changed, and any timestamp column, whose value depends on when the database
+was built rather than on what it contains; rows are read in a fixed order and
+joined into a canonical string before hashing, so the digest depends only on
+content, never on physical row order or build time --- the property that
+lets Appendix~\ref{ap:reproducao}'s digest check work across independently
+built copies of the same base.

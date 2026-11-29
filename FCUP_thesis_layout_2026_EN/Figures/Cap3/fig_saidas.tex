@@ -1,0 +1,39 @@
+\begin{tikzpicture}[font=\small,node distance=0.45cm,
+    cx/.style={draw,rounded corners,align=left,text width=5.6cm,
+               inner sep=7pt,font=\scriptsize},
+    perg/.style={align=center,text width=5.6cm,font=\scriptsize\itshape}]
+
+  \node[cx,fill=boxgray] (a) at (0,0)
+       {\textbf{Per-control verdict}\\
+        {\scriptsize OpenSCAP, CIS-CAT, Trivy, Checkov}\\[5pt]
+        \ttfamily\scriptsize
+        xccdf\_rule\_0021 \ \textcolor{warnred}{fail}\\
+        xccdf\_rule\_0034 \ \textcolor{okgreen}{pass}\\
+        xccdf\_rule\_0047 \ \textcolor{warnred}{fail}\\
+        \dots\\
+        24 failed controls};
+
+  \node[cx,fill=boxgray,right=1.0cm of a] (b)
+       {\textbf{Coverage aggregate}\\
+        {\scriptsize the CIS-CAT percentage, the Lynis index}\\[5pt]
+        \ttfamily\scriptsize
+        Compliance: 80\%\\
+        Hardening index: 64/100\\[5pt]
+        \rmfamily\itshape
+        two systems with the same value may fail completely
+        different controls};
+
+  \node[cx,fill=boxgreen,very thick,right=1.0cm of b] (c)
+       {\textbf{Continuous measure of severity}\\
+        {\scriptsize what a CVM returns}\\[5pt]
+        \ttfamily\scriptsize
+        PermitRootLogin yes \ \ \textcolor{warnred}{7.5}\\
+        ServerTokens Full \ \ \ \ 5.0\\
+        Banner (missing) \ \ \ \ \ 2.6\\[5pt]
+        \rmfamily
+        CCSS vector and source text attached to every value};
+
+  \node[perg,below=of a] {answers\\\textbf{``am I compliant?''}};
+  \node[perg,below=of b] {answers\\\textbf{``how much is left?''}};
+  \node[perg,below=of c] {answers\\\textbf{``what do I fix first?''}};
+\end{tikzpicture}

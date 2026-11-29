@@ -1,0 +1,48 @@
+\begin{tikzpicture}[font=\small,
+    lay/.style={draw,rounded corners,align=left,text width=7.4cm,
+                inner sep=6pt,font=\scriptsize},
+    sai/.style={draw,rounded corners,align=center,text width=3.8cm,
+                inner sep=5pt,font=\scriptsize},
+    seta/.style={-{Stealth[length=2.6mm]},thick},
+    et/.style={font=\scriptsize,inner sep=2pt}]
+
+  \node[lay,fill=boxgreen] (l1) at (0,0)
+       {\textbf{Camada 1 --- exposição} \hfill \emph{determinista, sempre activa}\\[2pt]
+        toda a directiva presente na entrada e ausente da base é listada
+        como desconhecida};
+  \node[lay,fill=boxgreen,below=0.45cm of l1] (l2)
+       {\textbf{Camada 2 --- triagem heurística} \hfill \emph{determinista, sempre activa}\\[2pt]
+        as desconhecidas são ordenadas por sinais lexicais de relevância
+        para a segurança: autenticação, cifra, exposição, privilégio};
+  \node[lay,fill=boxred,below=0.45cm of l2] (l3)
+       {\textbf{Camada 3 --- avaliação assistida} \hfill \emph{não determinista, opcional}\\[2pt]
+        a pedido explícito, o modelo local propõe interpretação e gravidade
+        provisórias para as directivas desconhecidas};
+
+  \draw[decorate,decoration={brace,amplitude=6pt},rulegray,thick]
+       ($(l1.north west)+(-0.15,0)$) -- ($(l3.south west)+(-0.15,0)$);
+  \node[et,rotate=90,anchor=south,align=center,text=cmtgray] at (-4.55,-2.55)
+       {custo crescente\\confiança decrescente};
+
+  \node[sai,fill=boxblue,anchor=west] (r1) at (8.6,-0.55)
+       {\textbf{Relatório}\\secção de directivas não avaliadas};
+  \node[sai,fill=boxyellow,anchor=west] (r2) at (8.6,-3.9)
+       {\textbf{Anexo de candidatos}\\\textbf{de baixa confiança}\\interpretações provisórias};
+  \node[sai,fill=boxgreen,anchor=west,text width=3.8cm] (sc) at (8.6,-6.3)
+       {\textbf{Pontuação CCSS}\\da configuração};
+
+  \draw[seta] (l1.east) -- ++(0.55,0) |- (r1.west);
+  \draw[seta] (l2.east) -- ++(0.55,0) |- (r1.west);
+  \draw[seta] (l3.east) -- ++(0.55,0) |- (r2.west);
+
+  \draw[seta,warnred,dashed] (r2.south) -- (sc.north);
+  \node[cross out,draw=warnred,very thick,minimum size=9pt,inner sep=0pt]
+       at ($(r2.south)!0.5!(sc.north)$) {};
+  \node[et,anchor=west,text=warnred,align=left,text width=3.4cm]
+       at (11.0,-5.1) {a camada 3 nunca acrescenta um termo à pontuação};
+
+  \node[font=\scriptsize\itshape,anchor=north,align=center,text width=15.6cm]
+       at (6.6,-7.6)
+       {A camada 3 contribui apenas com informação de diagnóstico
+        adicional; nunca contribui para a pontuação CCSS.};
+\end{tikzpicture}

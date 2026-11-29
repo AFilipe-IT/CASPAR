@@ -1,0 +1,55 @@
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax,
+  width=98mm, height=62mm,
+  xbar, bar width=3.6mm, bar shift=0pt,
+  xmin=90, xmax=104,
+  xtick={90,92,94,96,98,100},
+  y=6.2mm, enlarge y limits={abs=4.5mm},
+  axis x line*=bottom, axis y line*=left,
+  xlabel={concordância entre as cinco execuções (\%)},
+  xlabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  ytick={unan,gel,grl,a,i,c,ac,banda},
+  symbolic y coords={unan,gel,grl,a,i,c,ac,banda},
+  yticklabels={vector CCSS unânime,GEL,GRL,A,I,C,AC,banda CAT estável},
+  y tick label style={font=\scriptsize},
+  point meta=explicit symbolic,
+  nodes near coords, nodes near coords style={font=\scriptsize, anchor=west},
+  xmajorgrids, grid style={rulegray!35, very thin},
+]
+\addplot[xbar, draw=kwblue!70!black, fill=kwblue!22,
+         nodes near coords={\textcolor{kwblue!60!black}{\pgfplotspointmeta}}]
+  coordinates {
+  (100,banda) [100,0] (100,ac) [100,0] (100,c) [100,0] (100,i) [100,0]
+  (100,a) [100,0] (100,grl) [100,0]};
+\addplot[xbar, draw=strorange!70!black, fill=strorange!30,
+         nodes near coords={\textcolor{strorange!60!black}{\pgfplotspointmeta}}]
+  coordinates {(98.7,gel) [98,7] (96.7,unan) [96,7]};
+\end{axis}
+
+% ---- painel direito: a avaliacao ----
+\node[draw, rounded corners=2pt, fill=backcolour, align=left, inner sep=5pt,
+      text width=50mm, anchor=north west, font=\scriptsize]
+      (pd) at ($(ax.north east)+(8mm,0)$)
+  {{\bfseries\footnotesize Fase de construção}\\[2pt]
+   modelo \code{qwen2.5:14b}, $T=0{,}1$\\
+   5 execuções $\times$ 30 controlos\\
+   150 chamadas, 0 em recurso conservador\\[3pt]
+   amplitude do \emph{score} base: $0{,}00$\\
+   uma única divergência (CIS 7.4)};
+
+\node[draw, rounded corners=2pt, fill=okgreen!12, align=left, inner sep=5pt,
+      text width=50mm, anchor=north west, font=\scriptsize]
+      (pa) at ($(pd.south west)+(0,-5mm)$)
+  {{\bfseries\footnotesize Fase de avaliação}\\[2pt]
+   10 configurações $\times$ 10 execuções\\
+   sobre 2 ficheiros de base distintos\\[3pt]
+   \textcolor{okgreen!60!black}{\textbf{1 resumo distinto por configuração}}\\
+   variação observada: nenhuma};
+
+\node[font=\scriptsize\itshape, anchor=north west, align=left, text width=50mm]
+      at ($(pa.south west)+(0,-3mm)$)
+  {A construção aproxima-se do determinismo; a avaliação obtém-no por
+   construção.};
+\end{tikzpicture}

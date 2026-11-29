@@ -1,0 +1,99 @@
+% Chapter 7 --- Conclusion
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Conclusion}
+\label{cap:conclusao}
+
+This dissertation addressed the problem of quantitative security assessment
+for configuration vulnerabilities. Although configuration assessment tools are
+widely available, they typically produce qualitative or binary results, making
+it difficult to prioritise remediation efforts when multiple findings are
+present. At the same time, the Common Configuration Scoring System (CCSS)
+provides a standard methodology for expressing configuration severity
+numerically, but its manual application has limited its practical adoption.
+
+To address this gap, this work proposed the Configuration Vulnerability Meter
+(CVM), a methodology that combines language-model-assisted knowledge
+extraction with deterministic runtime assessment. Rather than invoking an LLM
+during every assessment, semantic interpretation is confined to an offline
+build phase, where benchmark knowledge is transformed into a structured
+knowledge base. Runtime assessment then becomes a fully deterministic process
+that produces reproducible severity scores together with complete
+traceability.
+
+The evaluation presented in Chapter~\ref{cap:avaliacao} provides evidence that
+the proposed methodology satisfies its primary objectives. The generated CCSS
+scores were consistent with the available expert classifications, the
+assessment engine detected all expected misconfigurations in the evaluation
+dataset without false positives, and repeated executions produced identical
+results under identical conditions. Although the build phase relies on
+probabilistic language-model inference, the observed variability was minimal
+and did not affect the resulting severity scores. Comparisons with Trivy and
+OpenSCAP further demonstrated that the proposed approach is complementary to
+existing tools, contributing quantitative prioritisation and reproducibility
+rather than replacing established compliance or vulnerability scanners.
+
+Overall, the results support the central hypothesis of this dissertation:
+semantic interpretation can be isolated to an offline knowledge-generation
+phase while preserving deterministic, reproducible and quantitatively
+meaningful runtime assessment. This separation enables the practical
+application of CCSS to security configuration assessment without sacrificing
+reproducibility, providing a foundation for quantitative prioritisation of
+configuration vulnerabilities.
+
+\section{Limitations}
+\label{sec:c7-limitations}
+
+Section~\ref{sec:c6-threats-to-validity} discusses the threats to the validity
+of the evaluation in detail; three of them limit the claims this dissertation
+can make. The fidelity experiment rests on an independent reference containing
+only a small number of comparable controls, almost all in the same DISA
+severity category, so agreement with expert classification is demonstrated for
+the available controls but discrimination across the full severity spectrum is
+not. The detection experiment uses a curated suite designed to exercise the
+implemented rules, which verifies the correctness of the assessment engine
+under controlled conditions without reflecting the diversity of production
+configurations. And the reproducibility study evaluated a single language
+model, one benchmark family and a limited number of controls; the observed
+variability was minimal and did not affect the resulting scores, but different
+models or prompting strategies may behave differently.
+
+One limitation is architectural rather than experimental. The methodology
+assesses declared configuration artefacts: dynamic system state, runtime
+configuration and environment-specific properties lie outside its scope. It is
+therefore complementary to runtime compliance and vulnerability assessment
+tools, not a replacement for them.
+
+\section{Future Work}
+\label{sec:c7-future-work}
+
+The results obtained in this dissertation suggest several directions for
+future work.
+
+The first priority is to strengthen the empirical validation of the proposed
+methodology. In particular, evaluating the scoring approach against larger and
+more diverse expert reference datasets would provide stronger evidence of its
+ability to discriminate between different severity levels. Similarly,
+assessing the instrument using real production configurations collected
+independently from the development process would provide a more representative
+evaluation of its practical effectiveness.
+
+A second direction is to expand the scope of the knowledge base. Although the
+current implementation supports twelve technologies, the proposed methodology
+is independent of any specific benchmark or platform. Extending the knowledge
+base to additional technologies, regulatory frameworks and security benchmarks
+would increase the applicability of the approach and enable broader
+comparative studies.
+
+Future work should also investigate the use of different language models and
+prompting strategies during the build phase. While the experiments
+demonstrated stable behaviour for the evaluated model, assessing alternative
+models would provide a better understanding of the robustness and portability
+of the knowledge-generation process.
+
+Finally, the methodology could be extended beyond static configuration files.
+Integrating information obtained from runtime system state, cloud APIs or
+infrastructure management platforms would allow configuration assessment to
+incorporate dynamic security properties while preserving the reproducibility
+principles established in this work. Achieving this extension without
+compromising deterministic assessment represents an interesting direction for
+future research.

@@ -1,0 +1,33 @@
+\begin{tikzpicture}[font=\small,
+    cx/.style={draw,rounded corners,align=center,text width=4.0cm,
+               inner sep=5pt,font=\scriptsize},
+    dec/.style={draw,diamond,aspect=2.4,align=center,inner sep=1pt,
+                text width=3.4cm,font=\scriptsize,fill=boxgray},
+    seta/.style={-{Stealth[length=2.6mm]},thick},
+    et/.style={font=\scriptsize,inner sep=2pt}]
+
+  \node[cx,fill=boxgray] (sec) at (0,0)
+       {\textbf{Recommendation section}\\title, rationale, audit\\and remediation};
+  \node[dec,below=0.7cm of sec] (d1)
+       {does the pattern heuristic\\recognise an explicit\\insecure/recommended\\value pair?};
+  \node[dec,below=0.8cm of d1] (d2)
+       {does the absence heuristic\\recognise a default-enabled\\feature that must be\\switched off?};
+  \node[cx,fill=boxred,below=0.8cm of d2] (llm)
+       {\textbf{Language-model extraction}\\retrieved benchmark context,\\product documentation\\and NISTIR~7502};
+  \node[cx,fill=boxgreen,below=1.0cm of llm] (reg)
+       {\textbf{Candidate semantic}\\\textbf{representation}\\directive, insecure value,\\recommended value, rule type};
+
+  \draw[seta] (sec) -- (d1);
+  \draw[seta] (d1) -- node[et,left] {no} (d2);
+  \draw[seta] (d2) -- node[et,left] {no} (llm);
+  \draw[seta] (llm) -- (reg);
+
+  \draw[seta] (d1.east) -- node[et,above,pos=0.42] {yes} ++(2.9,0)
+        |- (reg.east);
+  % The absence heuristic recognises the section deterministically, but its
+  % candidate is medium-confidence and is still sent to the model for
+  % confirmation: only the pattern heuristic bypasses the model outright.
+  \draw[seta] (d2.east) -- node[et,above,pos=0.5,align=center] {yes:\\confirm} ++(1.5,0)
+        |- (llm.east);
+
+\end{tikzpicture}

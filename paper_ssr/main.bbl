@@ -1,0 +1,101 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{ammann2002graphs}
+Ammann, P., Wijesekera, D., Kaushik, S.: Scalable, graph-based network
+  vulnerability analysis. In: Proceedings of the 9th ACM Conference on Computer
+  and Communications Security (CCS). pp. 217--224 (2002).
+  \doi{10.1145/586110.586140}
+
+\bibitem{trivy}
+{Aqua Security}: Trivy: A comprehensive and versatile security scanner.
+  \url{https://trivy.dev/}, accessed 2026-09
+
+\bibitem{ietf_sacm}
+Birkholz, H., Fitzgerald-McKay, J., Schmidt, C., Waltermire, D.: Security
+  automation and continuous monitoring ({SACM}) requirements. Tech. Rep. RFC
+  8248, IETF (2017). \doi{10.17487/RFC8248}
+
+\bibitem{cisa_kev}
+{Cybersecurity and Infrastructure Security Agency}: Known exploited
+  vulnerabilities ({KEV}) catalog.
+  \url{https://www.cisa.gov/known-exploited-vulnerabilities-catalog}, accessed
+  2026-09
+
+\bibitem{nist_sp80053}
+Force, J.T.: Security and privacy controls for information systems and
+  organizations. Tech. Rep. NIST SP 800-53 Rev.\ 5, National Institute of
+  Standards and Technology (2020). \doi{10.6028/NIST.SP.800-53r5}
+
+\bibitem{gundersen2018reproducibility}
+Gundersen, O.E., Kjensmo, S.: State of the art: Reproducibility in artificial
+  intelligence. In: Proceedings of the AAAI Conference on Artificial
+  Intelligence. vol.~32 (2018). \doi{10.1609/aaai.v32i1.11503}
+
+\bibitem{krebs2019capitalone}
+Krebs, B.: What we can learn from the capital one hack. KrebsOnSecurity (2019),
+  \url{https://krebsonsecurity.com/2019/08/what-we-can-learn-from-the-capital-one-hack/}
+
+\bibitem{lewis2020rag}
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N.,
+  K{\"u}ttler, H., Lewis, M., tau Yih, W., Rockt{\"a}schel, T., Riedel, S.,
+  Kiela, D.: Retrieval-augmented generation for knowledge-intensive {NLP}
+  tasks. In: Advances in Neural Information Processing Systems (NeurIPS).
+  vol.~33, pp. 9459--9474 (2020)
+
+\bibitem{mitre_attack}
+{MITRE Corporation}: {MITRE ATT\&CK}. \url{https://attack.mitre.org/}, accessed
+  2026-09
+
+\bibitem{nvd_api}
+{National Institute of Standards and Technology}: National vulnerability
+  database ({NVD}). \url{https://nvd.nist.gov/}, accessed 2026-09
+
+\bibitem{nist_oscal}
+{National Institute of Standards and Technology}: Open security controls
+  assessment language ({OSCAL}). \url{https://pages.nist.gov/OSCAL/}, accessed
+  2026-09
+
+\bibitem{openscap}
+{Open Source Community}: {OpenSCAP}: Open source security compliance solution.
+  \url{https://www.open-scap.org/}, accessed 2026-09
+
+\bibitem{owasp2025}
+{OWASP Foundation}: {OWASP} top 10:2025 -- the ten most critical web
+  application security risks. \url{https://owasp.org/Top10/} (2025), accessed
+  2026-09
+
+\bibitem{redlock2018tesla}
+{RedLock CSI Team}: Tesla cloud resources are hacked to run
+  cryptocurrency-mining malware. RedLock CSI Report (2018),
+  \url{https://web.archive.org/web/2018*/https://blog.redlock.io/cryptojacking-tesla}
+
+\bibitem{scarfone2008scoring}
+Scarfone, K., Mell, P.: An analysis of {CVSS} version 2 vulnerability scoring.
+  In: Proceedings of the 2nd ACM-IEEE International Symposium on Empirical
+  Software Engineering and Measurement (ESEM). pp. 516--525 (2008).
+  \doi{10.1109/ESEM.2009.5314220}
+
+\bibitem{nistir7502}
+Scarfone, K., Mell, P.: The common configuration scoring system ({CCSS}):
+  Metrics for software security configuration vulnerabilities. Tech. Rep.
+  NISTIR 7502, National Institute of Standards and Technology (2010).
+  \doi{10.6028/NIST.IR.7502}
+
+\bibitem{schneier1999trees}
+Schneier, B.: Attack trees: Modeling security threats. Dr. Dobb's Journal
+  (1999)
+
+\bibitem{upguard2021powerapps}
+{UpGuard Team}: 38 million records exposed online including contact-tracing
+  information, vaccination status, social security numbers: The power apps
+  odata leak. UpGuard (2021), \url{https://www.upguard.com/breaches/power-apps}
+
+\bibitem{ye2024llmsecconfig}
+Ye, Z., et~al.: Llms for security configuration analysis: Opportunities and
+  challenges. In: Proceedings of the IEEE/ACM International Workshop on
+  Automated Program Repair and LLM-Assisted Security (2024)
+
+\end{thebibliography}

@@ -1,0 +1,23 @@
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,align=center,fill=white,
+             text width=42mm,minimum height=14mm,inner sep=4pt,font=\small},
+  fl/.style={-{Latex[length=2.8mm]},thick}]
+
+  \node[st,fill=boxgray] (a) at (0,0) {PDF recommendation\\\scriptsize as printed};
+  \node[st,fill=boxyellow,right=15mm of a] (b) {Text extraction\\\scriptsize layout-preserving};
+  \node[st,fill=boxyellow,right=15mm of b] (c) {Field extraction\\\scriptsize regular expressions};
+
+  \node[st,below=22mm of a] (d) {StructuredRecommendation};
+  \node[st,fill=boxblue,right=15mm of d] (e) {Candidate control};
+  \node[st,fill=boxgreen,right=15mm of e] (f) {Knowledge base rule};
+
+  \draw[fl] (a) -- (b);
+  \draw[fl] (b) -- (c);
+  \draw[fl] (c.south) -- ++(0,-9mm) -| (d.north);
+  \draw[fl] (d) -- (e);
+  \draw[fl] (e) -- (f);
+
+  \node[font=\scriptsize\itshape,below=1mm of a.south] {\S5.3.2};
+  \node[font=\scriptsize\itshape,below=1mm of d.south] {\S5.3.3};
+  \node[font=\scriptsize\itshape,below=1mm of e.south] {\S5.3.4};
+\end{tikzpicture}

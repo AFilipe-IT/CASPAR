@@ -1,0 +1,670 @@
+% Chapter 5 --- Reference Implementation
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Reference Implementation}
+\label{cap:implementacao}
+
+The previous chapter outlined the methodology underlying the CVM without
+referring to a specific implementation. This chapter introduces the reference
+implementation developed to operationalise that methodology.
+
+\section{Implementation Architecture}
+\label{sec:c5-implementation-architecture}
+
+The reference implementation follows the two-phase architecture introduced in
+Chapter~\ref{cap:metodo}. The build phase transforms security benchmarks into
+a structured knowledge base, while the assessment phase evaluates
+configuration artefacts using that knowledge base.
+Figure~\ref{fig:c5-organisation-of-the-implementation} summarises the
+organisation of the implementation and the flow of information between its
+main components.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image14.png}
+\caption{Organisation of the implementation.}
+\label{fig:c5-organisation-of-the-implementation}
+\end{figure}
+
+The build phase consists of two subsystems. The fetch component retrieves
+security benchmarks from their original sources, while the build component
+extracts configuration controls, assigns the corresponding CCSS metrics,
+validates the resulting rules and persists them in the knowledge base. The
+output of this process is a single SQLite database (ccss.db) containing 514
+scored rules, 32 attack chains and support for 12 target technologies.
+
+The assessment phase consumes this database without modifying it.
+Technology-specific plugins detect the target platform and convert its
+configuration into the canonical directive representation defined in
+Chapter~\ref{cap:metodo}. These plugins are built on six reusable parsers that
+support the configuration formats currently implemented. The core component
+performs rule matching, CCSS score computation, attack-chain analysis and
+report generation. Assessment results are exposed through three interfaces: a
+command-line application, a REST API and a web interface, all of which rely on
+the same assessment engine.
+
+\section{Extensibility by Target}
+\label{sec:c5-extensibility-by-target}
+
+One of the requirements established in Chapter~\ref{cap:metodo} was that
+supporting a new technology should require no modification to the assessment
+engine (Section~\ref{sub:c4-adding-a-new-target}). The implementation
+satisfies this requirement by separating the system into two parts. The
+assessment engine contains everything common to every supported technology:
+matching directives against the knowledge base, computing CCSS scores,
+detecting attack chains, and producing reports. Everything that depends on the
+syntax or semantics of a particular technology is isolated in a separate
+software component, called a plugin.
+
+A plugin encapsulates where the configuration files of one technology normally
+live, how they are structured and parsed, and which directives determine
+properties such as network exposure: the Apache plugin recognises \code{Listen}
+and \code{<VirtualHost>}, the SSH plugin reads \code{ListenAddress} to decide
+whether the service is reachable beyond the loopback interface. This knowledge
+exists only inside the plugin, and the assessment engine remains unaware of
+individual technologies. Concretely, a plugin supplies the four capabilities of
+the target contract, detailed next, and nothing else is asked of it, or
+permitted: every decision carrying security meaning is taken by the engine
+rather than by technology-specific code.
+
+\subsection{Plugin Interface}
+\label{sub:c5-plugin-interface}
+
+Every plugin implements the same four-method contract, and the framework core
+never sees anything beyond it, as Figure~\ref{fig:c5-plugin-interface}
+illustrates.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  every node/.style={align=center},
+  op/.style={draw=kwblue, fill=boxblue, rounded corners, thick,
+             minimum height=1.7cm, minimum width=2.3cm, inner sep=4pt},
+  eng/.style={draw=rulegray, fill=boxgray, rounded corners, thick,
+              minimum height=1.7cm, minimum width=2.6cm, inner sep=4pt},
+  art/.style={font=\scriptsize\itshape},
+  >={Stealth[length=2.2mm]}
+]
+
+\node[op] (detect) {\code{detect()}\\[2pt]input belongs\\to me?};
+\node[op, right=1.3cm of detect] (parse) {\code{parse\_config()}\\[2pt]native syntax\\$\to$ directives};
+\node[op, right=1.3cm of parse] (profile) {\code{get\_profile()}\\[2pt]directives\\$\to$ AV / Au};
+\node[op, right=1.3cm of profile] (meta) {\code{metadata()}\\[2pt]name, benchmark,\\version markers};
+\node[eng, right=1.9cm of meta] (engine) {\textbf{Assessment}\\\textbf{Engine}\\[4pt]rule matching\\CCSS scoring\\attack chains\\reporting};
+
+\draw[->, thick] (detect) -- (parse);
+\draw[->, thick] (parse) -- (profile);
+\draw[->, thick] (profile) -- (meta);
+\draw[->, thick] (meta) -- node[art, above]{directives, profile,\\metadata} (engine);
+
+\begin{scope}[on background layer]
+\node[draw=rulegray, dashed, rounded corners, inner sep=10pt,
+      fit=(detect)(parse)(profile)(meta)] (pluginbox) {};
+\end{scope}
+\node[font=\footnotesize\bfseries, above=2pt of pluginbox.north] {Plugin (technology-specific), called in this order};
+
+\end{tikzpicture}%
+}
+\caption{The plugin interface: four operations, invoked in this fixed order,
+resolve technology-specific detection, parsing and profiling before control
+passes to the generic assessment engine.}
+\label{fig:c5-plugin-interface}
+\end{figure}
+
+The framework invokes the four operations in a fixed order. \code{detect}
+decides whether an input belongs to this technology, deterministically and
+without side effects, so that identical inputs always select the same plugin.
+\code{parse\_config} converts that input into the canonical directive
+representation introduced in Chapter~\ref{cap:metodo}, performing no security
+evaluation of its own. \code{get\_profile} turns the resulting directives into
+the AV and Au values CCSS scoring needs, applying a worst-case rule --- for
+instance, any non-loopback \code{Listen} directive sets $AV = \mathrm{Network}$
+--- rather than averaging across directives. \code{metadata} exposes static
+information about the technology --- its identifier, the benchmark its rules
+were built from, and the directives that reveal its installed version ---
+letting the engine scope its knowledge-base query without embedding any
+technology name in its own implementation. Once these four calls return, every
+later stage --- rule matching, CCSS scoring, attack-chain analysis, reporting
+--- runs in the generic engine, independently of which technology produced its
+input.
+
+The engine keeps no list of the technologies it supports. At start-up the
+framework scans the directories in which plugins live and loads each
+self-contained plugin package it finds; loading a package is what registers it,
+so a technology becomes available through the presence of its directory alone and
+no central catalogue is ever edited. Two directories are scanned: the one shipped
+with the installation and, when configured, an external directory outside the
+container image. A plugin added at run time therefore survives container
+replacement and image upgrades, and a name occurring in both directories is
+resolved in favour of the shipped version, so an externally added plugin cannot
+silently displace a validated built-in one.
+
+Detection alone does not determine the outcome, because more than one plugin may
+legitimately claim the same input: a bare \code{.conf} fragment in a
+\code{conf.d} directory could plausibly belong to more than one web server. Each
+candidate therefore also reports how strong its evidence is, on a scale defined
+by the \emph{kind} of evidence rather than by arbitrary numbers: an unambiguous
+filename such as \code{nginx.conf} or \code{httpd.conf} is the strongest
+evidence, followed by a syntactic marker that only one technology uses, then a
+directory conventionally associated with the technology, and finally a generic
+keyword that might equally appear inside a comment. The candidate with the
+strongest evidence is selected. Two properties follow. Resolution never depends
+on the order in which plugins happened to be loaded, which is what makes the
+choice reproducible in the sense of R1; and a plugin may also encode negative
+evidence, as the Nginx plugin does when it refuses any file containing
+Apache-only markers such as \code{LoadModule} or \code{DocumentRoot}.
+
+A plugin directory holds four files, one for each responsibility: detection and
+metadata, the parser, the deterministic profile rules, and the script that builds
+the knowledge base for that technology. The separation is not cosmetic. The first
+three are exercised during assessment and must remain deterministic; the fourth
+belongs to the build phase and is the only place where a language model may
+intervene, so the phase boundary of Section~\ref{sec:c4-method-overview}
+remains visible in the directory layout itself.
+
+Plugins stay small because the parser is rarely written from scratch. Six
+format-level parsers are shared across technologies --- key--value configuration
+files, YAML manifests, Dockerfiles, HCL templates, ARM JSON templates and Bicep
+files --- so a plugin whose technology uses one of these formats declares which
+one and supplies only what the format itself cannot know: the canonical paths and
+filenames, the directives that reveal exposure, and the directives that reveal
+the version. The cost is measurable. The plugins in the implementation range from
+172 lines of code for Dockerfiles to 567 for Nginx, and the larger figures belong
+to technologies with genuinely idiosyncratic syntax --- Apache, with its include
+mechanism and virtual-host blocks --- rather than to obligations imposed by the
+framework.
+
+For a technology whose configuration uses one of the supported formats, even that
+code need not be written by hand. The implementation generates a working plugin
+from a declarative specification: the service name, the configuration format, the
+canonical paths and filenames, the directive that reveals the address the service
+binds to, and the directives that expose the version. The generated parser is a
+thin delegation to the corresponding shared parser, and generation involves no
+language model, so the same specification always yields the same plugin; the
+operator then refines detection or profile inference wherever the defaults prove
+too coarse. Populating the knowledge base for the new technology is a separate
+step and follows the construction pipeline described in
+Section~\ref{sec:c5-building-the-knowledge-base}.
+
+Adding a technology therefore reduces to writing --- or generating --- a plugin,
+and the assessment engine is never touched. Five technologies chosen for their
+diversity were incorporated in exactly this way: Apache HTTP Server, Kubernetes,
+Docker, SSH and Terraform, spanning a block-structured server configuration, a
+YAML manifest, a container image definition and an Infrastructure-as-Code
+template. The last case also shows the contract absorbing variation \emph{within}
+a technology, since a single Infrastructure-as-Code plugin maps the Terraform,
+Bicep and ARM vocabularies onto one set of rules. The knowledge base distributed
+with the implementation covers twelve targets in total; the remaining plugins
+follow the same contract and are distributed with the project. The step-by-step
+procedure for adding one, and the sources behind the twelve, are given in
+Appendix~\ref{ap:reproducao}.
+
+\section{Building the knowledge base}
+\label{sec:c5-building-the-knowledge-base}
+
+Building the knowledge base transforms a security benchmark into rules that can
+be assessed automatically. The stages were defined in
+Section~\ref{sec:c4-knowledge-base-construction}; this section reports only what
+the method deliberately left open, namely the sources actually supported, the
+heuristics that precede any use of a language model, the validation a generated
+rule must survive, and the way the result is stored.
+Figure~\ref{fig:c5-the-construction-path-on-the-left-the-si} summarises the path
+and the artefacts produced along it.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image15.png}
+\caption{The construction path; on the left, the side artefacts each stage consumes}
+\label{fig:c5-the-construction-path-on-the-left-the-si}
+\end{figure}
+
+\subsection{From Benchmark Documents to Structured Recommendations}
+\label{sub:c5-acquiring-and-preparing-security-benchma}
+
+Three benchmark sources are supported: CIS Benchmarks, supplied by the operator
+as the PDF documents distributed through the CIS portal; DISA STIGs, retrieved
+through a catalogue mapping technology names to their benchmark sources; and,
+for operating systems, the SCAP Security Guide published by the
+ComplianceAsCode project, from which a product and a security profile are
+selected. Structured sources are converted to XCCDF whenever necessary, so the
+remaining stages operate on a single format rather than on one pipeline per
+publisher.
+
+The two document families demand different treatment. XCCDF already represents
+each recommendation as an XML element carrying identifier, title, severity,
+description and remediation guidance, extracted by traversing the tree. PDF
+benchmarks carry only the visual representation and are first converted to plain
+text in layout-preserving mode, which maintains line breaks, indentation and
+reading order; the layout matters because the boundaries between recommendations
+are recovered from textual cues --- section numbering and the standard CIS
+headings --- rather than from page numbers or formatting, which makes extraction
+independent of visual presentation and robust across benchmark revisions.
+
+Each recommendation is then decomposed by regular expressions into its logical
+fields: identifier, title, profile level, description, rationale, audit
+procedure, remediation guidance and default value. Keeping them apart is what
+makes the following stages tractable, since the recommended configuration is
+normally stated in the remediation section whereas the insecure value is
+documented in the default-value section. The results are stored as structured
+records preserving both the original identifier and the individual fields, over
+which a lightweight lexical index associates directive names with the
+recommendations mentioning them --- deterministic, transparent and reproducible,
+unlike an embedding-based index, and sufficient for the directive-oriented
+queries made during the rest of the construction.
+
+\subsection{Identifying Candidate Controls}
+\label{sub:c5-identifying-candidate-controls}
+
+Not every recommendation describes something a configuration file can answer.
+Many refer to administrative procedures, such as installing software, changing
+file permissions or executing operating-system commands, and are excluded from
+the knowledge base; only recommendations describing configuration directives
+become candidate controls. The extraction follows the heuristic-first strategy
+illustrated in Figure~\ref{fig:c5-heuristic-and-llm-assisted-candidate-con}:
+rule-based techniques are applied first because they are deterministic,
+transparent and inexpensive, and a language model is consulted only where they
+fail.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image19.png}
+\caption{Heuristic and LLM-assisted candidate-control extraction process.}
+\label{fig:c5-heuristic-and-llm-assisted-candidate-con}
+\end{figure}
+
+The heuristic stage is anchored on the configuration vocabulary of the target
+technology: before any rule is extracted, the known directives appearing in the
+recommendation are determined, which prevents filenames, shell commands and other
+technical terms from being read as configuration settings. Three patterns then
+attempt to recover the rule. The first searches the remediation section for
+assignments of the form \emph{Directive Value}, so that a recommendation stating
+\emph{Remediation: KeepAlive On} against \emph{Default Value: KeepAlive Off}
+yields the candidate control \code{KeepAlive}, insecure \code{Off}, recommended
+\code{On}. The second applies when only the insecure default value can be
+identified, and the third detects recommendations requiring a directive to be
+present or enabled rather than set to a particular value. As
+Section~\ref{sub:c4-semantic-information-extraction} quantified, the three
+together resolve roughly one recommendation in seven: they are a deterministic
+filter for the unambiguous cases, not the dominant mechanism of extraction.
+
+Recommendations they cannot resolve confidently are passed to a language model,
+which is not asked to interpret the text freely but to decide between three
+predefined outcomes: the recommendation specifies a directive with secure and
+insecure values, it requires a directive to be present or enabled, or it
+describes neither. Restricting the model to a closed set of outcomes improves the
+consistency and reproducibility of extraction while still covering what the
+heuristic patterns miss. Anything left unresolved after both stages is flagged
+for manual review rather than discarded, keeping ill-defined controls out of the
+knowledge base without losing potentially useful guidance.
+
+\subsection{Assigning and Validating the CCSS Metrics}
+\label{sub:c5-assigning-the-ccss-metrics}
+
+Once a candidate control has been identified, the CCSS submetrics are assigned.
+The model is never asked for a score: it is asked for the metric vector, and the
+scores are computed from it by the scoring engine using the equations of NISTIR
+7502, so that every published figure is deterministic, reproducible and directly
+traceable to the vector stored in the knowledge base.
+
+The prompt is assembled from retrieved evidence rather than from the raw
+recommendation. Using the lexical index built during the previous stage, the
+pipeline recovers the benchmark section corresponding to the extracted control:
+directly when the original section identifier is known, otherwise by searching
+for recommendations containing the directive and, failing that, through a
+TF--IDF similarity search over the index. The retrieved description, rationale,
+remediation guidance and default value accompany the directive and its insecure
+and recommended values in the request. The prompt itself, reproduced in
+Appendix~\ref{sec:ap-prompt}, defines the operational meaning of each metric,
+provides calibration examples drawn from representative recommendations, and
+asks for a single JSON object.
+
+Only six of the eight metrics are inferred. The model assigns the four base
+metrics that depend on the nature of the misconfiguration --- Access Complexity,
+and the Confidentiality, Integrity and Availability impacts --- together with the
+two temporal metrics, General Exploit Level and General Remediation Level.
+Access Vector and Authentication are deliberately fixed at construction time
+under conservative assumptions and reconciled with the analysed system during
+assessment, since they describe the installation rather than the
+misconfiguration.
+
+Every response is validated against the schema and the closed CCSS vocabularies
+before the rule is accepted: the JSON object is extracted from the reply,
+tolerating surrounding prose, and each field is checked against its permitted
+values --- \{H, M, L\} for Access Complexity, \{N, P, C\} for the three impacts,
+and their respective domains for the temporal metrics. Malformed or
+out-of-vocabulary replies are rejected and the request repeated a limited number
+of times; if every attempt fails, a conservative fallback vector derived from the
+benchmark section is used and the rule recorded with a confidence of zero, which
+keeps fallbacks distinguishable from genuine inferences and guarantees that a
+build always terminates.
+
+An optional consensus mechanism submits the same recommendation several times
+and decides each metric by majority vote, breaking ties towards the value that
+yields the higher score and recording the observed agreement as the confidence
+of the rule. Because repeated sampling increases construction time
+proportionally, it is disabled by default.
+
+\subsection{Attack Chains and Narratives}
+\label{sub:c5-validation-attack-chains-and-narratives}
+
+Once all controls have been processed, the pipeline produces the attack chains.
+A curated definition file, when the target provides one, is used directly after
+confirming that every directive it references exists in the generated knowledge
+base; otherwise the model is asked to propose candidate paths over the complete
+set of scored controls. Proposals are validated before acceptance: chains with
+fewer than two recognised directives are discarded, directive names are
+normalised, and the amplification factor is constrained to the interval defined
+in Section~\ref{sub:c4-attack-chain-analysis}. Generated chains are written back
+to the curated file, so later builds reuse them instead of regenerating.
+
+A final stage attaches to each rule a human-readable narrative explaining the
+purpose of the directive, its security impact, a realistic exploitation scenario
+and the reasoning behind each submetric. Missing or malformed fields are
+completed with deterministic, metric-consistent text rather than causing the
+narrative to be rejected, and a consistency check guards the Access Complexity
+explanation, since a narrative describing an attack as trivial cannot accompany a
+High complexity rating; when such a contradiction is found, only the offending
+sentence is replaced. The narrative is stored with the rule and reproduced in
+reports, so that every score arrives with a justification an analyst can audit.
+
+\subsection{Persistence}
+\label{sub:c5-persistence}
+
+Everything produced during the build must be stored before it can be used.
+Figure~\ref{fig:c5-the-knowledge-base-schema} shows the schema, which
+distinguishes the knowledge generated while constructing a target from the
+results produced later when that knowledge is applied to a real configuration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image20.png}
+\caption{The knowledge base schema}
+\label{fig:c5-the-knowledge-base-schema}
+\end{figure}
+
+Table~\ref{tab:c5-knowledge-base-tables} summarises the four content tables that
+form the knowledge base; their measured composition is reported in
+Appendix~\ref{ap:base}. Assessment writes to one table only: rather than
+modifying the knowledge base, each scan appends a record with the configuration
+fingerprint, the overall score, the findings, the activated chains and the
+provenance needed to reproduce the result.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
+\toprule
+\textbf{Table} & \textbf{What it holds} \\
+\midrule
+Targets & The supported technologies, with the benchmark and version each was built from \\
+Rules & One misconfiguration per row: directive, insecure and secure values, the complete CCSS vector, the pre-computed scores, the construction confidence and the explanatory narrative \\
+Chains & The attack chains, each defined by the directives that must be simultaneously misconfigured for it to become active \\
+Version exploits & Per supported product version, the vulnerability and exploitation evidence behind the temporal metrics, refreshable independently of the rest \\
+\bottomrule
+\end{tabular}
+\caption{The four content tables of the knowledge base.}
+\label{tab:c5-knowledge-base-tables}
+\end{table}
+
+Two decisions in this schema carry the guarantees claimed in
+Chapter~\ref{cap:metodo}. Besides its generated primary key, each rule is
+identified by the combination of target, directive, insecure value and
+expected-value prefix: this natural key expresses the semantic identity of the
+rule, so repeated builds of the same benchmark update existing entries instead of
+duplicating them, and rules that disappear from a later revision are removed.
+
+Second, every quantity that requires semantic interpretation is computed only
+once during construction and persisted with the rule. This includes the
+technology-independent CCSS metrics (AC, C, I and A), the temporal metrics (GEL
+and GRL) and the explanatory narrative. During assessment, no security knowledge
+is inferred or regenerated. Instead, the Access Vector and Authentication
+metrics are deterministically reconciled with the environment profile inferred
+by the selected plugin under the worst-case principle, after which the Base and
+Temporal scores are recomputed using the same closed-form CCSS equations
+employed during construction. Any version-specific amplification is then
+applied deterministically from the stored version-exploit data. Assessment
+therefore performs contextual scoring rather than reconstructing security
+knowledge.
+
+Reproducibility is anchored on a SHA-256 digest computed over a canonical
+representation of the four knowledge tables alone, excluding bookkeeping fields
+and the assessment results, which grow with every scan and would change the
+fingerprint even when the knowledge had not moved. Stored with every assessment
+alongside the software and environment versions, the digest lets an independent
+party determine whether two divergent reports differ because the configurations
+differ or because the underlying knowledge changed, which satisfies R1. Its
+construction is detailed in Appendix~\ref{ap:base}.
+
+\section{Assessing a system}
+\label{sec:c5-assessing-a-system}
+
+Assessment executes the deterministic procedure defined in
+Section~\ref{sec:c4-configuration-assessment}: no language model and no network
+access are involved, and the target configuration is never modified.
+Configurations may originate from individual files, installed services or Docker
+images, but all are normalised into a common representation before rule matching,
+score computation and report generation, which are therefore independent of the
+underlying technology. Figure~\ref{fig:c5-the-assessment-path} summarises this
+workflow.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image22.png}
+\caption{The assessment path}
+\label{fig:c5-the-assessment-path}
+\end{figure}
+
+\subsection{Input acquisition}
+\label{sub:c5-input-acquisition}
+
+Assessment begins by determining where the configuration is located. The engine
+always expects a configuration file, but the user may supply a single file, a
+configuration directory, the name of an installed service or a Docker image; the
+four modes require different acquisition procedures yet converge on the same
+output, the path to the root configuration file together with contextual metadata
+such as the detected version or the service state. From that point the pipeline
+is independent of how the configuration was obtained.
+
+Each mode resolves its entry point deterministically. A directory is searched for
+the well-known filenames of each supported technology in a fixed order and, that
+failing, for the first \code{*.conf} in alphabetical order, excluding files known
+to be shared include fragments such as \code{mime.types}, so that a reusable
+fragment is never mistaken for the main configuration; reconstructing the
+complete configuration through \code{Include} directives is left to the
+technology-specific parser, since inclusion syntax differs between configuration
+languages. An installed service is mapped to its plugin, which discovers the
+path by interrogating the service itself where possible --- for Apache, reading
+\code{HTTPD\_ROOT} and \code{SERVER\_CONFIG\_FILE} from \code{apache2ctl -V},
+exactly as Apache resolves its own configuration at runtime --- rather than
+assuming a conventional location that varies across distributions, and falls
+back to directory resolution and distribution defaults otherwise. A Docker image
+is inspected without executing potentially untrusted software: instead of
+starting the container, its filesystem is materialised and the configuration
+copied out, trying image-specific locations first and then the default
+directories declared by every registered plugin, so that a new plugin extends
+Docker acquisition for free.
+
+Because later stages correlate exploits against the software version, all four
+modes share a single detection strategy, attempting in order the Docker tag, the
+installed binary, version strings embedded in the configuration and the host
+package database. Version-aware analysis therefore survives scenarios in which
+the target executable is absent, such as a host configuration analysed from
+inside the CASPAR container.
+
+\subsection{Directive model}
+\label{sub:c5-directive-model}
+
+Once the configuration has been located, the next difficulty is that each
+supported technology represents it differently --- Apache uses directives
+organised into blocks, Nginx nested contexts delimited by braces, SSH mostly flat
+key-value pairs --- and letting the rest of the framework understand all of them
+would couple every assessment stage to every supported technology. CASPAR
+therefore translates every configuration into the single intermediate
+representation of Section~\ref{sub:c4-adding-a-new-target}, the Directive, which
+holds the directive name, its value, the context in which it appears, and the
+source file and line it came from, and is the only structure the assessment
+engine ever sees. A directive read from an included fragment is represented
+exactly like one read from the main file, so rule matching, scoring, chain
+detection and report generation operate on Directives alone.
+
+The representation is intentionally minimal: values are preserved exactly as
+written and never interpreted during parsing. An Apache directive such as
+\code{SSLProtocol TLSv1 TLSv1.2 TLSv1.3} is stored as one string rather than
+decomposed into protocol tokens, because deciding whether those tokens are secure
+belongs to rule matching. The same principle governs structure: parsers flatten
+nested blocks into a single collection, recording the enclosing block in the
+context field, recursively expand included fragments so that directives from
+different files become indistinguishable from those in the root file, and
+normalise directive names, since languages such as Apache are case-insensitive
+and \code{ServerTokens}, \code{servertokens} and \code{SERVERTOKENS} must yield
+identical objects if matching is to be deterministic.
+
+The most consequential decision, however, is what parsers are \emph{not} allowed
+to do. Their responsibility ends once statements have been extracted and
+normalised: they perform no security evaluation and assume nothing about runtime
+behaviour. Apache conditional blocks such as \code{<IfModule>} are therefore left
+unevaluated, since deciding which branch is active would require knowledge of the
+runtime environment the configuration alone does not carry; the directives of
+every branch are preserved instead, leaving worst-case analysis to the assessment
+engine. Supporting a new technology consequently requires nothing beyond a parser
+that emits Directive objects.
+
+\subsection{Configuration assessment}
+\label{sub:c5-configuration-assessment}
+
+After parsing, every configuration has become a collection of Directive objects,
+so this stage is independent of the original technology. It does two things:
+match directives against the rules of their technology, and report the
+directives the knowledge base does not cover.
+
+Rule matching supports value-based and absence-based validation. Most value
+rules match exactly; directives carrying multiple values are matched as a
+subset, a rule firing whenever all required insecure tokens are present
+irrespective of order or of additional valid values, which avoids enumerating
+every combination of insecure values in the knowledge base. Absence rules detect
+missing controls, either the complete absence of a directive or, for directives
+that may legitimately repeat, the absence of a security-related value among the
+occurrences. Rules may also be activated conditionally on the presence or absence
+of other directives; rather than an unrestricted expression language, the
+framework admits only a small set of predicates, which keeps rule evaluation
+transparent.
+
+No knowledge base covers every directive found in the field, so after matching,
+the parsed directives are compared with those referenced by the available rules
+and the remainder is reported separately from confirmed findings, keeping gaps in
+coverage visible. These unknown directives are triaged by the three-layer
+procedure of Section~\ref{sub:c4-configuration-analysis}: conservative heuristics
+over directive names and values, and, when explicitly enabled, a
+retrieval-augmented advisory analysis. Neither contributes to the score; both
+serve only to prioritise inspection and to propose candidate rules for expert
+review before they enter the knowledge base.
+
+\subsection{Risk assessment and reporting}
+\label{sub:c5-risk-assessment-and-reporting}
+
+Scoring follows the procedure of
+Sections~\ref{sub:c4-contextual-severity-assessment}
+to~\ref{sub:c4-attack-chain-analysis}; three points of it depend on
+implementation choices worth recording. Access Vector and Authentication are not
+fixed properties of a rule: the intrinsic values stored in the knowledge base are
+combined with the exposure inferred from the analysed system, so a weakness
+exploitable only locally is raised when the corresponding service is found
+reachable from the network, and the optional environment profile constrains that
+inference when the deployment is known not to be publicly reachable. The General
+Remediation Level, which NISTIR 7502 defines by how widely a remediation has been
+deployed across affected systems, cannot be observed in a static configuration
+file; it is reinterpreted as the availability of a remediation and kept as
+informational metadata with the neutral coefficient, leaving the General Exploit
+Level as the active component of the temporal score. And where a misconfiguration
+exposes the software version, that version is correlated with known
+vulnerabilities and publicly exploited CVEs and the finding amplified
+accordingly; when no version can be determined the assessment proceeds and
+reports that no correlation was possible.
+
+All results are assembled into a single ScanResult object holding every confirmed
+finding, attack chain, severity score and supporting metadatum, after which no
+further assessment takes place. The available output formats --- the command-line
+summary, the HTML report, the interactive dashboard, JSON and SARIF --- are
+alternative presentations of that same object, so a new format requires no change
+to the assessment or scoring logic.
+
+\section{Interfaces}
+\label{sec:c5-interfaces}
+
+CASPAR provides three complementary interfaces for accessing the assessment
+engine: a command-line interface (CLI), a REST API and a web-based dashboard.
+Although each interface targets a different usage scenario, none performs any
+security analysis itself. Instead, all invoke the same assessment pipeline and
+receive the same ScanResult object, ensuring that findings, scores and reports
+remain identical regardless of how the assessment is initiated.
+
+The command-line interface is intended for local execution and integration
+into automation scripts, the REST API enables external applications to trigger
+assessments programmatically, while the web dashboard provides an interactive
+interface for exploring findings and visualising reports. Because all
+interfaces share the same underlying assessment engine, new functionality
+implemented within the core automatically becomes available across every
+access method without requiring duplicated logic.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Project/cli-report.png}
+\caption{Assessment summary produced by the command-line interface for a live
+Apache HTTP Server, showing the overall configuration vulnerability score, the
+distribution of findings by severity and the highest-scoring findings with
+their CCSS vectors and source locations.}
+\label{fig:c5-cli-assessment-summary}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Project/web-dashboard.png}
+\caption{Web dashboard, presenting the configuration vulnerability score across
+every assessed service, the variation since the previous assessment and the
+evolution of the score over time.}
+\label{fig:c5-web-dashboard}
+\end{figure}
+
+
+Assessment reports are generated as self-contained HTML documents that embed
+all required resources within a single file. Consequently, reports can be
+archived, shared and viewed offline without requiring access to the original
+CASPAR installation or any supporting infrastructure.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Project/html-report.png}
+\caption{Opening section of a self-contained HTML report, combining the overall
+score, the assessment context and the distribution of findings by severity.}
+\label{fig:c5-html-report}
+\end{figure}
+
+
+
+\section{Extending Assessment Beyond Configuration Files}
+\label{sec:c5-extending-assessment-beyond-configuratio}
+
+Several security controls defined in the supported benchmarks refer not to
+configuration directives but to properties of the operating system itself: the
+permissions of sensitive files such as \code{/etc/shadow}, the presence of
+privileged executables, or whether a service is exposed through a network
+interface. They are configuration-related controls from a security perspective,
+yet they cannot be evaluated by parsing configuration files alone. The
+architecture was therefore extended to collect this evidence directly from the
+operating system, an extension that touches only the collection stage: rule
+matching, scoring, chain detection, aggregation and reporting are left exactly as
+before. Three collectors were implemented, reading respectively the owner and
+permission bits of a curated set of security-relevant files, the executables
+carrying SUID or SGID permissions, and the services listening on each interface
+--- the last from the operating system's network tables directly, so that it also
+works in minimal container images.
+
+What makes the extension cheap is the reuse of the existing abstraction: each
+collector emits Directive objects indistinguishable from those produced by a
+parser. The permissions of \code{/etc/shadow} become a directive whose name
+identifies the file and whose value carries the observed mode; an exposed service
+becomes a directive describing its exposure. The rest of the pipeline runs
+unmodified over a single collection of directives, without knowing whether each
+came from a configuration file or from observation of the running system ---
+evidence that the Directive abstraction generalises not only across configuration
+technologies but across sources of security evidence.

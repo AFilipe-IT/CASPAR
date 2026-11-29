@@ -1,0 +1,92 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Masters Dissertation
+% Configuration Vulnerability Meter:
+% A Quantitative Approach to Security Configuration Assessment
+%
+% Alberto Januário Filipe
+% MSc in Network and Computer Systems Engineering
+% Faculty of Sciences of the University of Porto
+%
+% Build with XeLaTeX:
+%   latexmk -xelatex main.tex
+% (the official cover is generated in Front/, with xelatex main.tex)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt, oneside, table,xcdraw]{Thesis}
+
+%-------------------------------------------------------------------------
+%   PREAMBLE AND SETTINGS
+%-------------------------------------------------------------------------
+\input{preamble}
+
+% Thesis settings. THIS IS VERY IMPORTANT YOU CHANGE
+\input{vars}
+% ------------------
+
+%-------------------------------------------------------------------------
+%	DOCUMENT
+%-------------------------------------------------------------------------
+
+\begin{document}
+
+% Start counting pages in an unused scheme to fix backref
+\pagenumbering{Alph}
+
+% Front pages: the cover of the canonical Word dissertation, included
+% verbatim (pages 1-2 of Template_FCUP_MSc_EN-GB.pdf).
+\pagestyle{empty}
+\includepdf[pages={1},pagecommand={},scale=1]{Front/Cover/capa_word}
+\cleardoublepage
+\includepdf[pages={2},pagecommand={},scale=1]{Front/Cover/capa_word}
+\cleardoublepage
+\pagestyle{fancy}
+
+% Use roman page numbering style (i, ii, iii, iv...) for the pre-content pages
+\frontmatter
+
+\input{precontent}
+
+%-------------------------------------------------------------------------
+%	THESIS CONTENT - CHAPTERS
+%-------------------------------------------------------------------------
+
+\addvspacetoc{0.3cm}
+
+% Begin numeric (1,2,3...) page numbering
+\mainmatter
+
+\pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter. \textsc{#1}}{}}
+
+\input{Chapters/Ch1_Introduction}
+\input{Chapters/Ch2_Background}
+\input{Chapters/Ch3_RelatedWork}
+\input{Chapters/Ch4_Method}
+\input{Chapters/Ch5_Implementation}
+\input{Chapters/Ch6_Evaluation}
+\input{Chapters/Ch7_Conclusion}
+
+%-------------------------------------------------------------------------
+%	BIBLIOGRAPHY
+%-------------------------------------------------------------------------
+
+\addvspacetoc{0.5cm}
+\renewcommand{\bibname}{References}
+\addtotoc{References}
+% Reference list reproduced verbatim from the canonical Word dissertation.
+\input{References}
+
+%-------------------------------------------------------------------------
+%	APPENDICES
+%-------------------------------------------------------------------------
+
+\appendix
+\input{Appendices/AppendixA_Coefficients}
+\input{Appendices/AppendixB_KnowledgeBase}
+\input{Appendices/AppendixC_Reproduction}
+\input{Appendices/AppendixD_Implementation}
+\input{Appendices/AppendixE_Prompts}
+
+\backmatter
+
+\end{document}

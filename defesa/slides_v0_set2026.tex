@@ -1,0 +1,627 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usecolortheme{default}
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{footline}[frame number]
+
+\usepackage{fontspec}
+\setmainfont{Arial}
+\setsansfont{Arial}
+\usepackage[portuguese]{babel}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{booktabs}
+\usepackage{array}
+
+\definecolor{azul}{RGB}{28,72,138}
+\definecolor{azulclaro}{RGB}{222,235,247}
+\definecolor{tinta}{RGB}{30,30,34}
+\definecolor{cinza}{RGB}{125,125,130}
+\definecolor{vermelho}{RGB}{168,32,32}
+\definecolor{verde}{RGB}{24,110,58}
+\definecolor{amarelo}{RGB}{253,246,222}
+\definecolor{fundo}{RGB}{245,245,242}
+
+\setbeamercolor{structure}{fg=azul}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{frametitle}{fg=azul}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \vspace{10pt}\insertframetitle\par
+  \vspace{2pt}{\color{azul}\rule{\textwidth}{1pt}}\par}
+\setbeamertemplate{itemize item}{\color{azul}\textbullet}
+\setbeamertemplate{itemize subitem}{\color{cinza}--}
+\setbeamerfont{footline}{size=\scriptsize}
+\setbeamercolor{footline}{fg=cinza}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\id}[1]{\textsf{\bfseries #1}}
+\newcommand{\destaque}[1]{{\color{azul}\bfseries #1}}
+\newcommand{\ressalva}[1]{{\color{vermelho}\bfseries #1}}
+
+% Slide de transição
+\newcommand{\seccao}[2]{%
+  \begin{frame}[plain]
+  \vfill
+  \begin{center}
+  {\color{cinza}\small #1}\\[8pt]
+  {\color{azul}\Huge\bfseries #2}
+  \end{center}
+  \vfill
+  \end{frame}}
+
+\title{Configuration Vulnerability Meter}
+\subtitle{Uma Abordagem Quantitativa à Avaliação da Configuração de Segurança}
+\author{Alberto José Filipe}
+\institute{Mestrado em Engenharia de Redes e Sistemas Informáticos\\Faculdade de Ciências da Universidade do Porto}
+\date{}
+
+\begin{document}
+
+%================================================================ 1
+\begin{frame}[plain]
+\vfill
+\begin{center}
+{\color{azul}\Huge\bfseries Configuration Vulnerability Meter}\\[10pt]
+{\large Uma Abordagem Quantitativa à Avaliação\\da Configuração de Segurança}\\[26pt]
+{\normalsize Alberto José Filipe}\\[14pt]
+{\small\color{cinza}Mestrado em Engenharia de Redes e Sistemas Informáticos\\
+Faculdade de Ciências da Universidade do Porto}
+\end{center}
+\vfill
+\end{frame}
+
+%================================================================ 2
+\begin{frame}{O problema não é um \emph{bug}}
+\vspace{6pt}
+\begin{center}
+\colorbox{fundo}{\parbox{0.92\textwidth}{\vspace{4pt}
+\texttt{\small HTTP/1.1 200 OK}\\
+\texttt{\small Date: Wed, 12 Sep 2026 09:14:22 GMT}\\
+\texttt{\small \color{vermelho}\bfseries Server: Apache/2.4.52 (Ubuntu) OpenSSL/3.0.2 mod\_perl/2.0.12 Perl/v5.34.0}\\
+\texttt{\small Content-Type: text/html}
+\vspace{4pt}}}
+\end{center}
+
+\vspace{14pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.47\textwidth}
+\destaque{O código está correcto.}\\[4pt]
+Não há aqui nenhuma falha de programação.
+\column{0.47\textwidth}
+\destaque{A decisão de operação não está.}\\[4pt]
+Acabámos de dizer ao atacante que versões procurar.
+\end{columns}
+
+\vspace{14pt}
+\begin{center}
+{\large Uma \emph{má configuração} é uma decisão, não um defeito.}
+\end{center}
+\end{frame}
+
+%================================================================ 3
+\begin{frame}{Duas famílias de instrumentos --- e um vazio entre elas}
+\vspace{10pt}
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\node[draw=cinza,fill=fundo,rounded corners,minimum width=3.4cm,minimum height=2.4cm,align=center]
+  (a) at (0,0) {\textbf{Conformidade}\\[3pt] OpenSCAP, CIS-CAT\\[6pt]
+                 \color{vermelho}conforme\\ \color{vermelho}não conforme\\[4pt]
+                 \color{cinza}\footnotesize binário, sem gradação};
+\node[draw=azul,very thick,fill=azulclaro,rounded corners,minimum width=3.8cm,minimum height=2.4cm,align=center]
+  (b) at (5.2,0) {\textbf{\color{azul}?}\\[3pt]
+                 \color{azul}\textbf{um número contínuo}\\ \color{azul}\textbf{para a configuração}\\[10pt]
+                 \color{cinza}\footnotesize a lacuna};
+\node[draw=cinza,fill=fundo,rounded corners,minimum width=3.4cm,minimum height=2.4cm,align=center]
+  (c) at (10.4,0) {\textbf{Vulnerabilidades}\\[3pt] Nessus, Trivy\\[6pt]
+                 \color{verde}CVSS 0,0--10,0\\[4pt]
+                 \color{cinza}\footnotesize só defeitos de \emph{software}};
+\draw[-{Stealth[length=3mm]},cinza,thick] (a) -- (b);
+\draw[-{Stealth[length=3mm]},cinza,thick] (c) -- (b);
+\end{tikzpicture}
+\end{center}
+\vspace{10pt}
+\begin{center}
+{\large Proponho o nome para a categoria que falta:\\[4pt]
+\destaque{\Large Configuration Vulnerability Meter}}
+\end{center}
+\end{frame}
+
+%================================================================ 4
+\begin{frame}{A hipótese}
+\vspace{14pt}
+\begin{center}
+\colorbox{azulclaro}{\parbox{0.93\textwidth}{\vspace{6pt}\large
+É possível \destaque{confinar a interpretação semântica} dos referenciais a uma
+fase de construção, executada \destaque{uma única vez} e sujeita a revisão
+humana, de modo que a avaliação seguinte se reduza a \destaque{análise
+sintáctica, consulta exacta e aritmética determinista} --- sem sacrificar a
+concordância com o juízo pericial.
+\vspace{6pt}}}
+\end{center}
+\vspace{16pt}
+\begin{center}
+{\color{cinza}É uma alegação falsificável: bastava que a avaliação variasse,\\
+ou que as pontuações divergissem do juízo pericial.}
+\end{center}
+\end{frame}
+
+%================================================================ 5
+\begin{frame}{Quatro questões de investigação}
+\vspace{10pt}
+\begin{itemize}[<+->]
+\setlength{\itemsep}{12pt}
+\item[\destaque{QI1}] \textbf{Fidelidade.}\ \ As pontuações automáticas concordam com o
+      juízo de peritos independentes?
+\item[\destaque{QI2}] \textbf{Detecção.}\ \ O instrumento encontra as más configurações
+      presentes --- sem assinalar as que não estão?
+\item[\destaque{QI3}] \textbf{Reprodutibilidade.}\ \ A mesma configuração dá sempre a
+      mesma pontuação --- e é isso verificável por quem recebe o relatório?
+\item[\destaque{QI4}] \textbf{Posicionamento.}\ \ Substitui as ferramentas
+      estabelecidas, sobrepõe-se a elas, ou complementa-as?
+\end{itemize}
+\end{frame}
+
+\seccao{A ideia}{A fronteira}
+
+%================================================================ 7
+\begin{frame}{A fronteira entre o que é incerto e o que é reprodutível}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,scale=0.86,every node/.style={transform shape}]
+% caixa esquerda
+\node[draw=cinza,fill=fundo,rounded corners,minimum width=5.0cm,minimum height=3.5cm,align=left]
+  (L) at (0,0) {};
+\node[align=center,font=\small\bfseries,color=cinza] at (0,1.95) {FASE DE CONSTRUÇÃO};
+\node[align=left] at (0,0.55) {%
+  $\bullet$ Referenciais CIS e STIG\\
+  $\bullet$ Modelo de língua\\
+  $\bullet$ Rede: NVD, CISA KEV\\
+  $\bullet$ Revisão humana};
+\node[align=center,color=cinza,font=\scriptsize] at (0,-1.25) {uma vez por tecnologia\\$\sim$45 s por controlo};
+
+% caixa direita
+\node[draw=azul,very thick,fill=azulclaro,rounded corners,minimum width=5.0cm,minimum height=3.5cm,align=left]
+  (R) at (9.6,0) {};
+\node[align=center,font=\small\bfseries,color=azul] at (9.6,1.95) {FASE DE AVALIAÇÃO};
+\node[align=left] at (9.6,0.55) {%
+  $\bullet$ Ler o ficheiro\\
+  $\bullet$ Consulta exacta\\
+  $\bullet$ Aritmética CCSS\\
+  $\bullet$ Agregar pelo pior caso};
+\node[align=center,color=azul,font=\scriptsize] at (9.6,-1.25) {cada execução\\$<200$ ms \ $\cdot$ \ sem rede \ $\cdot$ \ sem modelo};
+
+% fronteira
+\draw[vermelho,very thick,dashed] (4.8,-2.5) -- (4.8,2.5);
+\node[color=vermelho,font=\scriptsize\bfseries,rotate=90] at (4.55,0) {FRONTEIRA};
+
+% seta unica
+\draw[-{Stealth[length=4mm]},azul,ultra thick] (2.55,-1.9) .. controls (4.8,-2.9) .. (7.05,-1.9);
+\node[align=center,font=\scriptsize,fill=white,inner sep=2pt] at (4.8,-2.95)
+  {\textbf{base de conhecimento} \ $\cdot$ \ 514 regras \ $\cdot$ \ \code{sha256 83b3ee01\ldots}};
+\end{tikzpicture}
+\end{center}
+\vspace{2pt}
+\begin{center}
+{\small O único objecto que atravessa a fronteira leva um resumo criptográfico.\\
+\destaque{Não se pede para acreditar: recalcula-se.}}
+\end{center}
+\end{frame}
+
+%================================================================ 8
+\begin{frame}{A construção: da prosa à regra pontuada}
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\textwidth}
+\textbf{\color{azul}1. Segmentar} \hfill {\small\color{cinza}\id{B1}}\\
+{\small Encontrar no referencial as secções que descrevem configuração.}
+
+\vspace{10pt}
+\textbf{\color{azul}2. Extrair} \hfill {\small\color{cinza}\id{B2}--\id{B3}}\\
+{\small Directiva, valor inseguro, valor recomendado.}
+
+\vspace{10pt}
+\textbf{\color{azul}3. Pontuar} \hfill {\small\color{cinza}\id{B4}--\id{B7}}\\
+{\small Oito submétricas CCSS, ameaça real, consolidação.}
+
+\column{0.42\textwidth}
+\colorbox{amarelo}{\parbox{\dimexpr\textwidth-6pt\relax}{\vspace{3pt}\small
+\textbf{O modelo nunca é livre:}\\[5pt]
+$\bullet$ vê o \emph{excerto} do referencial,\\ \hspace{8pt} nunca responde de memória\\[3pt]
+$\bullet$ escolhe de \emph{vocabulário fechado}\\[3pt]
+$\bullet$ a saída passa por validação\\[3pt]
+$\bullet$ onde falha, \emph{reserva} em vez\\ \hspace{8pt} de adivinhar\\[3pt]
+$\bullet$ e nunca vê a configuração\\ \hspace{8pt} de ninguém
+\vspace{3pt}}}
+\end{columns}
+\vspace{12pt}
+\begin{center}
+{\footnotesize\color{cinza}514 regras \ $\cdot$ \ 12 tecnologias\\396 ($77\,\%$) interpretadas por modelo \ $\cdot$ \ 85 de XCCDF \ $\cdot$ \ 33 curadas}
+\end{center}
+\end{frame}
+
+%================================================================ 9
+\begin{frame}{A avaliação: uma directiva do princípio ao fim}
+\vspace{2pt}
+\begin{center}
+\colorbox{fundo}{\parbox{0.55\textwidth}{\centering\vspace{3pt}
+\texttt{ServerTokens Full}\vspace{3pt}}}
+\end{center}
+\vspace{4pt}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{2.5cm}p{7.2cm}r@{}}
+\toprule
+\textbf{Passo} & \textbf{O que acontece} & \\
+\midrule
+Ler        & o analisador extrai directiva e valor & \\
+Consultar  & a base tem uma regra exacta para o par & \\
+Pontuar    & vector CCSS $\rightarrow$ pontuação base & \destaque{4,0} \\
+Ajustar    & GEL do terreno $\rightarrow$ pontuação temporal & \destaque{4,8} \\
+Amplificar & a versão anunciada cruza com CVE conhecidos & $\times\,\alpha$ \\
+Agregar    & a global é o pior achado do ficheiro & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{6pt}
+\begin{center}
+\colorbox{azulclaro}{\parbox{0.9\textwidth}{\centering\vspace{3pt}\footnotesize
+Neste percurso não houve \textbf{nenhuma chamada a um modelo}, \textbf{nenhum acesso à rede},\\
+\textbf{nenhuma leitura de relógio} e \textbf{nenhum gerador aleatório}.\vspace{3pt}}}
+\end{center}
+\end{frame}
+
+%================================================================ 10
+\begin{frame}{Três coisas que um verificador binário não sabe dizer}
+\vspace{10pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.31\textwidth}
+\textbf{\color{azul}Cadeias de ataque}\\[6pt]
+{\small Duas más configurações que, juntas, valem mais do que separadas.\\[6pt]
+32 cadeias. A pontuação é o \emph{pior membro} multiplicado por um coeficiente declarado.\\[6pt]
+\color{cinza}Somar sairia da escala e cresceria sem limite.}
+
+\column{0.31\textwidth}
+\textbf{\color{azul}Perfis de ambiente}\\[6pt]
+{\small A mesma configuração:\\[6pt]}
+\begin{center}\small
+\begin{tabular}{@{}lr@{}}
+produção & \destaque{6,0}\\
+interna  & \destaque{4,1}\\
+desenvolv. & \destaque{2,5}\\
+\end{tabular}
+\end{center}
+{\small\color{cinza} O contexto entra por um tecto no vector de acesso, não por um factor arbitrário.}
+
+\column{0.31\textwidth}
+\textbf{\color{azul}Manifesto}\\[6pt]
+{\small Cada relatório transporta versão, interpretador, base e o seu resumo SHA-256.\\[6pt]
+Quem o recebe recalcula e compara.\\[6pt]
+\color{cinza}É a diferença entre um número reprodutível e um número em que se pede para acreditar.}
+\end{columns}
+\end{frame}
+
+\seccao{A prova}{Avaliação}
+
+%================================================================ 12
+\begin{frame}{\id{QI1} --- Fidelidade face ao juízo pericial}
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.43\textwidth}
+{\small\textbf{A referência:} lista CCE do NIST, que cruza cada controlo com a
+gravidade DISA do STIG --- \textbf{CAT I, II, III} ---, atribuída por peritos
+sem ligação a este trabalho.}\\[8pt]
+{\small Critério $D \le 0{,}20$, fixado no código \emph{antes} da execução.}
+\column{0.53\textwidth}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{base} & \textbf{temporal} \\
+ & {\footnotesize\emph{primária}} & {\footnotesize\emph{secundária}} \\
+\midrule
+Controlos emparelhados & 20 & 20 \\
+Acordos com a banda    & \destaque{20} & 17 \\
+Taxa de desvio $D$     & \destaque{0,00} & 0,15 \\
+Wilson $95\,\%$        & {\footnotesize[83,9; 100]} & {\footnotesize[64,0; 94,8]} \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\vspace{12pt}
+{\setlength{\fboxsep}{5pt}\colorbox{amarelo}{\parbox{0.93\textwidth}{\vspace{2pt}\footnotesize
+\ressalva{Tenho de qualificar este número.} Das 50 entradas com gravidade
+reconhecível, \textbf{46 são CAT II}. As 20 pontuações tomam três valores ---
+4,3\ \ 5,0\ \ 5,8 --- e os três caem \textbf{na mesma banda}. O ensaio
+estabelece \emph{ausência de desvio}; não estabelece \emph{capacidade de
+discriminar}. Um instrumento constante passaria no mesmo teste.
+\vspace{2pt}}}}
+\end{frame}
+
+%================================================================ 13
+\begin{frame}{\id{QI2} --- Detecção}
+\vspace{10pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.44\textwidth}
+{\small \textbf{Dez pares} de configurações, cada par com a versão
+deliberadamente vulnerável e a versão endurecida.\\[10pt]
+Lista de achados esperados \textbf{fixada no código antes} da execução.}
+\column{0.52\textwidth}
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\node[draw=verde,very thick,fill=verde!8,rounded corners,
+      minimum width=6.2cm,minimum height=2.0cm,align=center] at (0,0)
+  {{\Huge\color{verde}\bfseries 96 / 96}\\[6pt]
+   sensibilidade $100\,\%$ \ $\cdot$ \ precisão $100\,\%$\\[2pt]
+   {\footnotesize\color{cinza}Wilson $95\,\%$: [96,2\,\%; 100\,\%]}};
+\end{tikzpicture}
+\end{center}
+\end{columns}
+\vspace{14pt}
+\colorbox{amarelo}{\parbox{0.97\textwidth}{\vspace{3pt}\small
+\ressalva{E o que isto não diz.} Os ficheiros foram escritos por quem construiu
+o instrumento. O número mede \textbf{validade interna} --- que a implementação
+faz o que a especificação diz --- e \textbf{não} desempenho sobre configurações
+de produção não curadas.
+\vspace{3pt}}}
+\end{frame}
+
+%================================================================ 14
+\begin{frame}{\id{QI3} --- Reprodutibilidade}
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\textbf{\color{azul}A avaliação}\\[5pt]
+{\small 10 configurações $\times$ 10 execuções $=$ \textbf{100}\\[4pt]
+alternando entre dois \emph{ficheiros} de base:\\[4pt]
+\hspace{6pt}um com 790 análises e $612\,$MB\\
+\hspace{6pt}outro vazio\\[3pt]
+$\rightarrow$ \destaque{um resumo por entrada}\\
+$\rightarrow$ \destaque{o mesmo nos dois ficheiros}\\[6pt]
+\color{cinza}Diferem em 611 MB --- e o que difere não é conhecimento.}
+
+\column{0.48\textwidth}
+\textbf{\color{azul}A construção}\\[5pt]
+{\small 30 controlos $\times$ 5 repetições $=$ 150 classificações\\[6pt]
+$\rightarrow$ \destaque{29 de 30} vectores unânimes\\
+$\rightarrow$ única divergência: GEL médio\,$\leftrightarrow$\,alto, \textbf{sem efeito na pontuação}\\
+$\rightarrow$ amplitude 0,0 nos trinta\\
+$\rightarrow$ banda estável em $100\,\%$\\[4pt]
+\color{cinza}Wilson: [83,3\,\%; 99,4\,\%] --- trinta controlos são poucos.}
+\end{columns}
+\vspace{4pt}
+\begin{center}
+\colorbox{azulclaro}{\parbox{0.93\textwidth}{\centering\vspace{3pt}\footnotesize
+O resumo \textbf{não sabe se a base está certa}. Sabe se é \textbf{estável}.\ \
+São propriedades diferentes, e cada uma tem a sua evidência.\vspace{3pt}}}
+\end{center}
+\end{frame}
+
+%================================================================ 15
+\begin{frame}{\id{QI4} --- Posicionamento}
+\vspace{4pt}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{4.5cm}p{4.5cm}@{}}
+\toprule
+ & \textbf{Trivy} & \textbf{Este trabalho} \\
+\midrule
+Apanha o que o outro não apanha &
+sinónimos de directiva que faltam à minha base --- \ressalva{falha genuína minha} &
+um número contínuo, rastreável até à linha e reprodutível \\
+\addlinespace
+\midrule
+ & \textbf{OpenSCAP} & \textbf{Este trabalho} \\
+\midrule
+Ubuntu 24.04, 37 regras do terreno comum &
+\ressalva{0 veredictos} --- 25 não aplicáveis, 12 não seleccionadas &
+avaliou os mesmos ficheiros sem alteração nenhuma \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{6pt}
+\begin{center}
+{A conclusão não é «é melhor».\\[3pt]
+É \destaque{pontos cegos recíprocos} --- e portanto \destaque{complementar}.}\\[6pt]
+{\footnotesize\color{cinza}Ressalva: a comparação assenta em duas entradas. Estabelece existência, não dimensão.}
+\end{center}
+\end{frame}
+
+%================================================================ 16
+\begin{frame}{O custo das duas fases é ele próprio um resultado}
+\vspace{16pt}
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\node[draw=azul,very thick,fill=azulclaro,rounded corners,minimum width=5.4cm,minimum height=2.5cm,align=center]
+ (a) at (0,0) {\textbf{AVALIAÇÃO}\\[6pt]{\Large\color{azul}\bfseries 14--158 ms}\\[4pt]
+               mediana, por configuração\\[3pt]{\footnotesize\color{cinza}cabe num gancho de pré-commit}};
+\node[draw=cinza,fill=fundo,rounded corners,minimum width=5.4cm,minimum height=2.5cm,align=center]
+ (b) at (7.4,0) {\textbf{CONSTRUÇÃO}\\[6pt]{\Large\bfseries 44,5 s}\\[4pt]
+               mediana, por controlo\\[3pt]{\footnotesize\color{cinza}396 regras $\approx$ 4,9 horas, uma vez}};
+\draw[{Stealth[length=3mm]}-{Stealth[length=3mm]},cinza,thick] (a) -- (b)
+  node[midway,above,font=\footnotesize\bfseries,fill=white,inner sep=2pt] {$\approx 1\,600 : 1$};
+\end{tikzpicture}
+\end{center}
+\vspace{16pt}
+\begin{center}
+{\small Seria absurdo pagar quarenta e cinco segundos de inferência por directiva\\
+em cada verificação de integração contínua --- e é isso que uma abordagem\\
+que invocasse o modelo durante a avaliação teria de fazer.}
+\end{center}
+\end{frame}
+
+%================================================================ 17
+\begin{frame}{O que não fica demonstrado}
+\begin{enumerate}
+\setlength{\itemsep}{3pt}\setlength{\topsep}{0pt}\small
+\item \textbf{A referência da \id{QI1} é quase degenerada.}\\
+      {\footnotesize 46 de 50 entradas na mesma categoria. Ausência de desvio não é
+      capacidade de discriminar.}
+\item \textbf{Os ficheiros de teste da \id{QI2} são meus.}\\
+      {\footnotesize Fixar os achados esperados antes da execução impede o ajuste
+      retrospectivo --- não elimina o enviesamento de selecção.}
+\item \textbf{A interpretação do GRL diverge da norma.}\\
+      {\footnotesize A norma define-o como fracção do parque instalado; um ficheiro não é
+      um parque. A temporal fica unidimensional e pode exceder a base --- em 7 das 514 regras.}
+\item \textbf{Um modelo, uma temperatura, duas famílias de referencial.}\\
+      {\footnotesize Nada autoriza extrapolação.}
+\end{enumerate}
+\vspace{2pt}
+\begin{center}
+\colorbox{amarelo}{\parbox{0.93\textwidth}{\centering\vspace{3pt}\scriptsize
+Avalia-se \textbf{o que está escrito}, não o que acontece.\ \
+Uma pontuação de 0,0 significa «nenhuma regra conhecida foi violada» ---\\
+\ressalva{nunca} significa «este sistema é seguro».\vspace{3pt}}}
+\end{center}
+\end{frame}
+
+%================================================================ 18
+\begin{frame}{Conclusão}
+\vspace{4pt}\small
+{\normalsize\textbf{\color{azul}O problema}}\\[2pt]
+O conhecimento de endurecimento existe e está publicado --- mas está escrito em
+prosa, e por isso não é aplicável à escala a que os sistemas são configurados.
+
+\vspace{7pt}
+{\normalsize\textbf{\color{azul}A resposta}}\\[2pt]
+Pôr a interpretação toda de um lado de uma fronteira, e deixar do outro lado
+apenas leitura, consulta e aritmética.
+
+\vspace{7pt}
+{\normalsize\textbf{\color{azul}O que fica demonstrado}}\\[2pt]
+Que a partição funciona: \destaque{514 regras} sobre \destaque{12 tecnologias},
+três quartos delas interpretadas automaticamente, e uma avaliação que
+\destaque{qualquer pessoa pode repetir e verificar}.
+
+\vspace{6pt}
+{\normalsize\textbf{\color{azul}O que falta}}\\[2pt]
+Saber se o instrumento discrimina gravidades finas. \ressalva{E sei qual é a
+experiência que responde:} um STIG completo em XCCDF, com as três categorias em
+proporções úteis.
+\end{frame}
+
+%================================================================ 19
+\begin{frame}[plain]
+\vfill
+\begin{center}
+{\color{azul}\Huge\bfseries Obrigado}\\[24pt]
+{\large Configuration Vulnerability Meter}\\[6pt]
+{\color{cinza}\small 514 regras \ $\cdot$ \ 12 tecnologias \ $\cdot$ \ 32 cadeias \ $\cdot$ \ 870 testes}\\[4pt]
+{\color{cinza}\footnotesize\code{sha256 83b3ee01f415be3710b9f05abca329cc54467d0f7a956b54574e88d266523fd7}}
+\end{center}
+\vfill
+\end{frame}
+
+\seccao{Para as perguntas}{Slides de reserva}
+
+%================================================================ 21
+\begin{frame}{Reserva --- A aritmética do CCSS}
+\vspace{2pt}
+{\footnotesize
+\begin{align*}
+\text{Impacto} &= 10{,}41 \times \bigl(1 - (1-C)(1-I)(1-A)\bigr)\\
+\text{Explorabilidade} &= 20 \times AV \times Au \times AC\\
+f(I) &= 0 \ \text{se } I = 0; \quad 1{,}176 \ \text{caso contrário}\\
+\textbf{Base} &= \operatorname{round}\bigl((0{,}6\,I + 0{,}4\,E - 1{,}5)\times f(I),\ 1\bigr)\\
+\textbf{Temporal} &= \min\bigl(10,\ E \times GEL \times GRL\bigr)
+\end{align*}}
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+{\scriptsize\textbf{Duas operações que não são da norma:}\\[3pt]
+$\bullet$ amplificação por versão, $\times\alpha$, aplicada \emph{à temporal, depois de arredondar}\\
+\hspace{8pt}{\color{cinza}KEV: 1,50 \ $\cdot$ \ $\ge$5 CVE: 1,30 \ $\cdot$ \ $\ge$1 CVE: 1,15}\\[3pt]
+$\bullet$ cadeia $=\min(10,\ \max(\text{temporal})\times\varphi)$, com $\varphi$ em [1,1; 1,8]}
+\column{0.48\textwidth}
+\colorbox{fundo}{\parbox{\dimexpr\textwidth-10pt\relax}{\scriptsize\vspace{3pt}
+\textbf{Verificação:} os \textbf{18 vectores} publicados na secção 4 da NISTIR 7502
+são replicados por um teste automático --- e batem todos, contra uma transcrição
+literal da norma, não contra a implementação.\vspace{3pt}}}
+\end{columns}
+\end{frame}
+
+%================================================================ 22
+\begin{frame}{Reserva --- A divergência do GRL, em detalhe}
+\vspace{8pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.47\textwidth}
+\textbf{\color{azul}O que a norma diz}\\[5pt]
+{\small GRL $=$ que \emph{fracção do parque instalado} já aplicou a remediação.\\[6pt]
+Escala None 1,00 \ $\cdot$ \ Low 0,80 \ $\cdot$ \ Medium 0,60 \ $\cdot$ \ High 0,40}
+\column{0.47\textwidth}
+\textbf{\color{azul}O que eu posso observar}\\[5pt]
+{\small Se \emph{existe} remediação disponível para esta regra.\\[6pt]
+\ressalva{É uma pergunta diferente.}\\[6pt]
+Todas as etiquetas resolvem para \textbf{None $=$ 1,000}.}
+\end{columns}
+\vspace{8pt}
+\colorbox{amarelo}{\parbox{0.955\textwidth}{\vspace{3pt}\footnotesize
+\textbf{As duas consequências, que declaro:}\\[5pt]
+$\bullet$ a componente temporal fica \textbf{unidimensional} --- só o GEL a move,
+e metade da informação temporal que a norma prevê fica por usar;\\[4pt]
+$\bullet$ como o coeficiente do GEL alto é 1,200, isto é, um \emph{amplificador},
+a temporal \textbf{pode exceder a base} --- acontece em \textbf{7 das 514} regras.
+\vspace{3pt}}}
+\end{frame}
+
+%================================================================ 23
+\begin{frame}{Reserva --- Extensibilidade: o que custa uma tecnologia nova}
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.46\textwidth}
+\textbf{\color{azul}Quatro ficheiros. Zero linhas no núcleo.}\\[8pt]
+{\small
+\code{\_\_init\_\_.py} \ \ metadados e contrato\\[3pt]
+\code{parser.py} \ \ \ \ \ \ \ \ leitor do formato\\[3pt]
+\code{rules.py} \ \ \ \ \ \ \ \ \ ligação à base\\[3pt]
+\code{build\_<tec>.py} \ procedimento de construção}
+\column{0.5\textwidth}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Módulo} & \textbf{Linhas} & \textbf{Regras} \\
+\midrule
+azure\_iac  & \destaque{440}   & \destaque{220} \\
+apache\_httpd & 3\,131 & 35 \\
+nginx       & 939 & 18 \\
+ssh         & 667 & 17 \\
+docker      & 185 & 57 \\
+redis       & 145 & 36 \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\vspace{12pt}
+\begin{center}
+\colorbox{azulclaro}{\parbox{0.93\textwidth}{\centering\vspace{3pt}\small
+220 regras --- quase metade da base --- com 440 linhas de código.\\
+\textbf{O conhecimento está na base, não no código.}\vspace{3pt}}}
+\end{center}
+\end{frame}
+
+%================================================================ 24
+\begin{frame}{Reserva --- Porquê o CCSS e não o CVSS v4}
+\vspace{4pt}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{3.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Opção} & \textbf{Consequência} \\
+\midrule
+\textbf{CCSS} (NISTIR 7502) &
+Único sistema normalizado escrito para \emph{configuração}. Herda a aritmética
+do CVSS v2 --- limitação assumida. \destaque{Permite confronto com juízo
+pericial}, que é o que a \id{QI1} faz. \\
+\addlinespace
+CVSS v4 &
+Escala moderna, mas obrigaria a \ressalva{inventar a semântica} de cada
+submétrica para o domínio da configuração --- sem referência normativa e sem
+possibilidade de validação externa. \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{8pt}
+\begin{center}
+{\small Preferi uma escala com autoridade e limitações conhecidas\\
+a uma escala moderna com semântica inventada por mim.}\\[6pt]
+{\scriptsize\color{cinza}A aritmética está isolada num único ficheiro de 341 linhas --- justamente para ser substituível.}
+\end{center}
+\end{frame}
+
+\end{document}

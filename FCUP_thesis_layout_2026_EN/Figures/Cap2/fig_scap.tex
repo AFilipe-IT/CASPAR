@@ -1,0 +1,47 @@
+% The SCAP suite, by the function each component performs.  Descriptive only:
+% no comparison and no judgement -- those belong to Sections 2.4.5 and 2.4.6.
+% Drawn at Arial 11 pt and placed at natural size.
+\begin{tikzpicture}[
+  font=\fontsize{11}{13.2}\selectfont,
+  cab/.style={align=center,text width=4.05cm,anchor=south,
+              font=\fontsize{11}{13.2}\bfseries\selectfont},
+  item/.style={draw=rulegray,line width=0.7pt,rounded corners=2pt,align=center,
+               text width=3.70cm,inner sep=5pt,minimum height=1.75cm}]
+
+  % columns of two boxes are centred against the column of three
+  \node[item,fill=boxblue] (xccdf) at (-4.60,-1.025)
+       {\textbf{XCCDF}\\checklists\\and profiles};
+  \node[item,fill=boxblue] (oval)  at (-4.60,-3.075)
+       {\textbf{OVAL}\\low-level tests};
+
+  \node[item,fill=boxgray] (cpe) at (0,0)
+       {\textbf{CPE}\\platforms\\and products};
+  \node[item,fill=boxgray] (cve) at (0,-2.05)
+       {\textbf{CVE}\\software\\vulnerabilities};
+  \node[item,fill=boxgray] (cce) at (0,-4.10)
+       {\textbf{CCE}\\configuration\\settings};
+
+  \node[item,fill=boxgreen] (cvss) at (4.60,-1.025)
+       {\textbf{CVSS}\\severity of\\vulnerabilities};
+  \node[item,fill=boxgreen] (ccss) at (4.60,-3.075)
+       {\textbf{CCSS}\\severity of\\misconfigurations};
+
+  \node[cab] (c1) at (-4.60,1.30) {What to check};
+  \node[cab] (c2) at (0,1.30)     {How to identify};
+  \node[cab] (c3) at (4.60,1.30)  {How to quantify};
+
+  \node[cab,text width=6cm,anchor=north] (c4) at (0,-5.45)
+       {How to report results};
+  \node[item,fill=boxyellow,text width=12.90cm,minimum height=0.95cm,
+        anchor=north] (arf) at (0,-6.10)
+       {\textbf{ARF} --- a single interchange format for assessment results};
+
+  \node[anchor=west,inner sep=0pt,
+        font=\fontsize{11}{13.2}\itshape\selectfont] (scaplbl) at (-6.62,2.30)
+       {SCAP (NIST SP 800-126)};
+
+  \begin{scope}[on background layer]
+    \node[draw=rulegray,dashed,line width=0.8pt,rounded corners=3pt,
+          inner sep=10pt,fit=(scaplbl)(c1)(c2)(c3)(oval)(cce)(arf)] (scap) {};
+  \end{scope}
+\end{tikzpicture}

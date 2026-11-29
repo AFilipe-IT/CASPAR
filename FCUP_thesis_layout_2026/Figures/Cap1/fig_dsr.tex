@@ -1,0 +1,49 @@
+\begin{tikzpicture}[font=\small,
+    amb/.style={draw,rounded corners,fill=boxgray,align=center,
+                text width=3.2cm,minimum height=4.2cm,font=\footnotesize},
+    nuc/.style={draw,very thick,rounded corners,fill=boxblue,align=center,
+                text width=3.8cm,minimum height=4.2cm,font=\footnotesize},
+    base/.style={draw,rounded corners,fill=boxgreen,align=center,
+                text width=3.2cm,minimum height=4.2cm,font=\footnotesize},
+    rot/.style={-{Stealth[length=2.4mm]},thick}]
+
+  \node[amb]  (a) at (0,0)
+       {\textbf{Ambiente}\\[5pt]
+        Organizações que operam serviços e infra-estrutura\\[4pt]
+        \emph{Problema:} as más configurações são a causa dominante de incidentes e não têm métrica própria\\[4pt]
+        \emph{Capítulo~\ref{cap:introducao}}};
+
+  \node[nuc]  (b) at (6.6,0)
+       {\textbf{Ciclo de investigação}\\[5pt]
+        \textsf{Construir} o artefacto\\[2pt]
+        $\downarrow$\\[2pt]
+        \textsf{Avaliar} contra referência independente\\[2pt]
+        $\downarrow$\\[2pt]
+        \textsf{Refinar}\\[4pt]
+        \emph{Capítulos \ref{cap:metodo}--\ref{cap:avaliacao}}};
+
+  \node[base] (c) at (13.2,0)
+       {\textbf{Base de conhecimento}\\[5pt]
+        CCSS (NISTIR 7502), CVSS, SCAP, CCE\\[4pt]
+        Referenciais CIS e DISA\\[4pt]
+        Modelos de linguagem e recuperação\\[4pt]
+        \emph{Capítulos \ref{cap:fundamentos}--\ref{cap:estadoarte}}};
+
+  % ciclo de relevancia
+  \draw[rot] ([yshift=11mm]a.east) -- ([yshift=11mm]b.west)
+        node[midway,above,font=\scriptsize,align=center] {requisitos\\R1--R3};
+  \draw[rot] ([yshift=-11mm]b.west) -- ([yshift=-11mm]a.east)
+        node[midway,below,font=\scriptsize,align=center] {aplicação\\e utilidade};
+  \node[font=\scriptsize\itshape,align=center] at (3.3,-2.55) {ciclo de relevância};
+
+  % ciclo de rigor
+  \draw[rot] ([yshift=11mm]c.west) -- ([yshift=11mm]b.east)
+        node[midway,above,font=\scriptsize,align=center] {fundamentos\\e métodos};
+  \draw[rot] ([yshift=-11mm]b.east) -- ([yshift=-11mm]c.west)
+        node[midway,below,font=\scriptsize,align=center] {contribuições\\C1--C9};
+  \node[font=\scriptsize\itshape,align=center] at (9.9,-2.55) {ciclo de rigor};
+
+  % ciclo de desenho
+  \node[font=\scriptsize\itshape,align=center] at (6.6,-2.55) {ciclo de desenho};
+
+\end{tikzpicture}

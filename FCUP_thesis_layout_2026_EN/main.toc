@@ -1,0 +1,129 @@
+\babel@toc {english}{}\relax 
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Acknowledgements}{ii}{dummy.1}%
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Resumo}{iii}{dummy.2}%
+\babel@toc {portuguese}{}\relax 
+\babel@toc {english}{}\relax 
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Abstract}{v}{dummy.3}%
+\setcounter {tocdepth}{3}
+\setcounter {tocdepth}{-1}
+\contentsline {chapter}{Table of Contents}{vi}{dummy.4}%
+\setcounter {tocdepth}{3}
+\vspace {0.3cm}
+\contentsline {chapter}{List of Tables}{x}{dummy.5}%
+\contentsline {chapter}{List of Figures}{xi}{dummy.6}%
+\contentsline {chapter}{List of Abbreviations}{xiii}{section*.4}%
+\vspace {0.3cm}
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Motivation}{2}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Objectives}{4}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Contributions}{5}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Dissertation Structure}{6}{section.1.4}%
+\contentsline {chapter}{\numberline {2}Background}{7}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Security Misconfigurations}{7}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Security Benchmarks}{9}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Common Configuration Enumeration (CCE)}{11}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Common Configuration Scoring System (CCSS)}{12}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Base Metrics}{12}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Temporal Metrics}{13}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Score Calculation and Severity Ratings}{14}{subsection.2.4.3}%
+\contentsline {subsection}{\numberline {2.4.4}Adoption and Limitations}{16}{subsection.2.4.4}%
+\contentsline {section}{\numberline {2.5}Large Language Models}{17}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}LLMs for Security Analysis}{17}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Retrieval-Augmented Generation}{18}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Reliability and Reproducibility}{19}{subsection.2.5.3}%
+\contentsline {chapter}{\numberline {3}Related Work}{21}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Industrial Practice}{21}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Research on Configuration Risk Assessment}{23}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Comparative Analysis and Research Gap}{25}{section.3.3}%
+\contentsline {chapter}{\numberline {4}Proposed Methodology}{27}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Design Requirements}{27}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Method Overview}{29}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Knowledge Base Construction}{32}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Source Acquisition and Structural Extraction}{33}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Semantic Information Extraction}{34}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Validation and Confidence Assessment}{35}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}CCSS Metric Assignment}{37}{subsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.3.5}Threat Intelligence Integration}{38}{subsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.3.6}Knowledge Base Consolidation}{39}{subsection.4.3.6}%
+\contentsline {section}{\numberline {4.4}Configuration Assessment}{40}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}System Characterisation}{41}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Configuration Analysis}{42}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Contextual Severity Assessment}{44}{subsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.4.4}Worst-Case Aggregation}{45}{subsection.4.4.4}%
+\contentsline {subsection}{\numberline {4.4.5}Attack Chain Analysis}{45}{subsection.4.4.5}%
+\contentsline {subsection}{\numberline {4.4.6}Assessment Outputs}{48}{subsection.4.4.6}%
+\contentsline {section}{\numberline {4.5}Extending the Knowledge Base}{49}{section.4.5}%
+\contentsline {subsection}{\numberline {4.5.1}Promoting New Rules}{49}{subsection.4.5.1}%
+\contentsline {subsection}{\numberline {4.5.2}Adding a New Target}{49}{subsection.4.5.2}%
+\contentsline {chapter}{\numberline {5}Reference Implementation}{52}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Implementation Architecture}{52}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Extensibility by Target}{53}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Plugin Interface}{53}{subsection.5.2.1}%
+\contentsline {section}{\numberline {5.3}Building the knowledge base}{56}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}From Benchmark Documents to Structured Recommendations}{56}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Identifying Candidate Controls}{57}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Assigning and Validating the CCSS Metrics}{59}{subsection.5.3.3}%
+\contentsline {subsection}{\numberline {5.3.4}Attack Chains and Narratives}{60}{subsection.5.3.4}%
+\contentsline {subsection}{\numberline {5.3.5}Persistence}{60}{subsection.5.3.5}%
+\contentsline {section}{\numberline {5.4}Assessing a system}{63}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Input acquisition}{63}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Directive model}{64}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Configuration assessment}{65}{subsection.5.4.3}%
+\contentsline {subsection}{\numberline {5.4.4}Risk assessment and reporting}{66}{subsection.5.4.4}%
+\contentsline {section}{\numberline {5.5}Interfaces}{67}{section.5.5}%
+\contentsline {section}{\numberline {5.6}Extending Assessment Beyond Configuration Files}{68}{section.5.6}%
+\contentsline {chapter}{\numberline {6}Evaluation}{70}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Evaluation design}{70}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Materials and artefact}{71}{subsection.6.1.1}%
+\contentsline {section}{\numberline {6.2}Fidelity of the assigned scores}{73}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Protocol}{73}{subsection.6.2.1}%
+\contentsline {subsection}{\numberline {6.2.2}Results and discussion}{73}{subsection.6.2.2}%
+\contentsline {section}{\numberline {6.3}Detection capability}{75}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Protocol}{75}{subsection.6.3.1}%
+\contentsline {subsection}{\numberline {6.3.2}Results and discussion}{76}{subsection.6.3.2}%
+\contentsline {section}{\numberline {6.4}Reproducibility}{78}{section.6.4}%
+\contentsline {subsection}{\numberline {6.4.1}Determinism of assessment}{78}{subsection.6.4.1}%
+\contentsline {subsection}{\numberline {6.4.2}Model dependence of the knowledge base}{79}{subsection.6.4.2}%
+\contentsline {subsection}{\numberline {6.4.3}Stability of the build}{80}{subsection.6.4.3}%
+\contentsline {subsection}{\numberline {6.4.4}Third-party verification and discussion}{81}{subsection.6.4.4}%
+\contentsline {section}{\numberline {6.5}Positioning against existing tools}{81}{section.6.5}%
+\contentsline {subsection}{\numberline {6.5.1}Trivy}{82}{subsection.6.5.1}%
+\contentsline {subsection}{\numberline {6.5.2}OpenSCAP}{83}{subsection.6.5.2}%
+\contentsline {section}{\numberline {6.6}Performance of the two-phase architecture}{84}{section.6.6}%
+\contentsline {section}{\numberline {6.7}Threats to validity}{85}{section.6.7}%
+\contentsline {chapter}{\numberline {7}Conclusion}{87}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Limitations}{88}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Future Work}{88}{section.7.2}%
+\vspace {0.5cm}
+\contentsline {chapter}{References}{89}{dummy.7}%
+\contentsline {chapter}{\numberline {A}CCSS coefficient tables}{94}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Base metrics}{94}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Temporal metrics}{94}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Severity bands}{95}{section.A.3}%
+\contentsline {chapter}{\numberline {B}Composition of the knowledge base}{96}{appendix.B}%
+\contentsline {section}{\numberline {B.1}The four content tables}{96}{section.B.1}%
+\contentsline {section}{\numberline {B.2}The cryptographic digest}{96}{section.B.2}%
+\contentsline {section}{\numberline {B.3}Distribution of the metrics}{97}{section.B.3}%
+\contentsline {section}{\numberline {B.4}Distribution of the scores}{99}{section.B.4}%
+\contentsline {section}{\numberline {B.5}Attack chains}{100}{section.B.5}%
+\contentsline {section}{\numberline {B.6}Exploitation by version}{101}{section.B.6}%
+\contentsline {chapter}{\numberline {C}Reproduction material}{102}{appendix.C}%
+\contentsline {chapter}{\numberline {D}Reference implementation excerpts}{103}{appendix.D}%
+\contentsline {section}{\numberline {D.1}Rule matching}{103}{section.D.1}%
+\contentsline {section}{\numberline {D.2}CCSS calculation}{104}{section.D.2}%
+\contentsline {section}{\numberline {D.3}Attack-chain generation}{105}{section.D.3}%
+\contentsline {section}{\numberline {D.4}Reproducibility digest}{106}{section.D.4}%
+\contentsline {chapter}{\numberline {E}Knowledge-base construction prompts}{107}{appendix.E}%
+\contentsline {section}{\numberline {E.1}The metric-assignment prompt}{107}{section.E.1}%
+\contentsline {subsection}{\numberline {E.1.1}System message}{107}{subsection.E.1.1}%
+\contentsline {subsection}{\numberline {E.1.2}Worked examples}{108}{subsection.E.1.2}%
+\contentsline {subsection}{\numberline {E.1.3}Per-control question}{109}{subsection.E.1.3}%
+\contentsline {section}{\numberline {E.2}Rule extraction: validation, not a prompt}{109}{section.E.2}%
+\contentsline {section}{\numberline {E.3}CCSS metric assignment: self-consistency voting}{110}{section.E.3}%
+\contentsline {section}{\numberline {E.4}Layer-3 advisory prompt: unknown-directive triage}{110}{section.E.4}%
+\contentsfinish 

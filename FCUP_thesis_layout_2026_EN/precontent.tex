@@ -1,0 +1,216 @@
+%-------------------------------------------------------------------------
+%	FRONT MATTER
+%	Reproduced from the canonical Word dissertation
+%	(Template_FCUP_MSc_EN-GB.docx): dedication, acknowledgements,
+%	Resumo and Abstract, in the order in which they appear there.
+%-------------------------------------------------------------------------
+
+%-------------------------------------------------------------------------
+%	DEDICATION
+%-------------------------------------------------------------------------
+\begin{dedicatory}
+\textit{Dedicated to every young African who dares to dream. Keep studying and
+keep building. Knowledge opens doors that no circumstance can permanently
+close.}
+\end{dedicatory}
+
+%-------------------------------------------------------------------------
+%	ACKNOWLEDGEMENTS PAGE
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{acknowledgements}
+
+First and foremost, I thank God for granting me health, perseverance, and
+serenity. These qualities were essential to completing this challenging stage
+of my journey.
+
+I want to thank my parents, José Buta Filipe and Esperança Salvador Januário,
+for their unwavering support and encouragement throughout my life. Without
+their effort and dedication, this achievement would not have been possible.
+
+I want to thank my supervisor, Professor João Paulo da Conceição Soares, and
+Professor Tadeu Freitas for their attentive guidance, consistent availability,
+and meticulous supervision throughout every stage of this work. Their feedback
+and suggestions were crucial in improving the quality of the dissertation and
+in clearly defining its scientific contribution.
+
+I want to thank my family, my girlfriend, and my friends for their
+understanding during my absences. I also wish to express my sincere gratitude
+to everyone who, directly or indirectly, contributed to the completion of this
+work.
+
+\end{acknowledgements}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	RESUMO (PORTUGUESE)
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{abstract}[
+	title={Resumo},
+	nameconnector={por},
+	keywordsname={Palavras-chave},
+	keywords={Configuration Vulnerability Meter, vulnerabilidade de configuração,
+configuração insegura, avaliação de configurações, CCSS, infraestrutura como
+código}]
+\begin{otherlanguage}{portuguese}
+
+Qualquer sistema ou serviço informático possui dezenas ou centenas de opções
+de configuração que podem influenciar diretamente a sua postura de segurança.
+Quando tais opções assumem valores inseguros, podem comprometer um sistema
+mesmo na ausência de vulnerabilidades de software. O risco é agravado pelo
+provisionamento automático da infraestrutura moderna, em que uma imagem ou um
+modelo de infraestrutura como código mal configurado pode ser replicado em
+várias instâncias. Padrões de referência, como os CIS Benchmarks e as DISA
+STIG, e as ferramentas de conformidade permitem identificar desvios, mas não
+fornecem, em geral, uma medida quantitativa da sua gravidade que permita
+comparar e priorizar falhas. O Common Configuration Scoring System (CCSS)
+define métricas para quantificar essa gravidade, mas a sua atribuição é
+manual, morosa e difícil de aplicar uniformemente em avaliações de maior
+escala. Esta dissertação propõe o conceito de Configuration Vulnerability
+Meter (CVM), uma abordagem para a avaliação quantitativa da vulnerabilidade
+decorrente das configurações de sistemas, serviços e infraestruturas. O CVM
+procura preencher a lacuna entre a avaliação de conformidade, centrada na
+verificação de requisitos, e a avaliação tradicional de vulnerabilidades,
+centrada em vulnerabilidades de software conhecidas. Para concretizar este
+conceito, a abordagem organiza-se em duas fases: primeiro, o conhecimento é
+extraído e estruturado a partir de padrões de referência e documentação dos
+serviços, formando uma base de conhecimento com regras pontuadas segundo o
+CCSS; depois, as configurações são avaliadas contra essa base de forma
+determinística, sem recurso a modelos de linguagem ou comunicações de rede,
+permitindo reproduzir os resultados para uma mesma configuração e base de
+conhecimento. O conceito foi concretizado numa implementação de referência
+capaz de suportar múltiplos tipos de alvo, abrangendo servidores, serviços e
+infraestrutura como código. No conjunto de avaliação utilizado, os resultados
+do Apache HTTP Server apresentaram concordância total com o conjunto de
+referência independente CCE/DISA (20/20 controlos). A comparação com Trivy e
+OpenSCAP indica que o CVM é complementar às abordagens existentes,
+acrescentando uma medida quantitativa, explicável e reprodutível da
+vulnerabilidade decorrente da configuração. Em conjunto, os resultados
+fornecem evidência da viabilidade do conceito proposto e da capacidade da
+implementação de referência para o concretizar no conjunto experimental
+considerado.
+
+\end{otherlanguage}
+\end{abstract}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	ABSTRACT PAGE (ENGLISH)
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{abstract}[
+	title={Abstract},
+	nameconnector={by},
+	keywordsname={Keywords},
+	keywords={Configuration Vulnerability Meter, configuration vulnerability, insecure
+configuration, configuration assessment, CCSS, Infrastructure as Code}]
+
+Any computer system or service has dozens or hundreds of configuration options
+that can directly influence its security posture. When assigned insecure
+values, these options can compromise a system even in the absence of software
+vulnerabilities. The risk is aggravated by the automated provisioning of
+modern infrastructure, in which a misconfigured image or Infrastructure as
+Code model can be replicated across multiple instances. Reference standards,
+such as CIS Benchmarks and DISA STIGs, and compliance tools can identify
+configuration deviations, but generally do not provide a quantitative measure
+of their severity that allows identified weaknesses to be compared and
+prioritised. The Common Configuration Scoring System (CCSS) defines metrics to
+quantify such severity, but assigning these metrics is a manual,
+time-consuming task that is difficult to apply consistently at larger scales.
+This dissertation proposes the concept of Configuration Vulnerability Meter
+(CVM), an approach for the quantitative assessment of vulnerability arising
+from the configurations of systems, services, and infrastructures. CVM seeks
+to bridge the gap between compliance assessment, focused on verifying
+requirements, and traditional vulnerability assessment, focused on identifying
+known software vulnerabilities. To operationalise this concept, the approach
+is organised into two phases: first, assessment knowledge is extracted and
+structured from reference standards and service documentation, forming a
+knowledge base with rules scored according to CCSS; second, configurations are
+assessed against this knowledge base deterministically, without relying on
+language models or network communications, ensuring that identical
+configurations evaluated against the same knowledge base always produce
+identical results. The concept was validated through a reference
+implementation capable of supporting multiple target types, including servers,
+services, and Infrastructure as Code. In the evaluation set, the Apache HTTP
+Server results showed full agreement with the independent CCE/DISA reference
+set (20/20 controls). The comparison with Trivy and OpenSCAP indicates that
+CVM is complementary to existing approaches, adding a quantitative,
+explainable, and reproducible measure of configuration-induced vulnerability.
+Overall, these results provide evidence of the feasibility of the proposed
+concept and of the ability of the reference implementation to realise it
+within the experimental set considered.
+
+\end{abstract}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	LIST OF CONTENTS/FIGURES/TABLES
+%-------------------------------------------------------------------------
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+
+\tableofcontents % Write out the Table of Contents
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+\addvspacetoc{0.3cm}
+
+\listoftables % Write out the List of Tables
+
+\listoffigures % Write out the List of Figures
+
+%-------------------------------------------------------------------------
+%	ABBREVIATIONS
+%-------------------------------------------------------------------------
+
+\newacronym{ac}{AC}{Access Complexity}
+\newacronym{api}{API}{Application Programming Interface}
+\newacronym{arm}{ARM}{Azure Resource Manager}
+\newacronym{au}{Au}{Authentication}
+\newacronym{av}{AV}{Access Vector}
+\newacronym{cce}{CCE}{Common Configuration Enumeration}
+\newacronym{ccss}{CCSS}{Common Configuration Scoring System}
+\newacronym{ci}{CI}{Continuous Integration}
+\newacronym{cis}{CIS}{Center for Internet Security}
+\newacronym{cisa}{CISA}{Cybersecurity and Infrastructure Security Agency}
+\newacronym{cli}{CLI}{Command-Line Interface}
+\newacronym{cpe}{CPE}{Common Platform Enumeration}
+\newacronym{cve}{CVE}{Common Vulnerabilities and Exposures}
+\newacronym{cvm}{CVM}{Configuration Vulnerability Meter}
+\newacronym{cvss}{CVSS}{Common Vulnerability Scoring System}
+\newacronym{cwe}{CWE}{Common Weakness Enumeration}
+\newacronym{disa}{DISA}{Defense Information Systems Agency}
+\newacronym{dsr}{DSR}{Design Science Research}
+\newacronym{epss}{EPSS}{Exploit Prediction Scoring System}
+\newacronym{fcup}{FCUP}{Faculty of Sciences of the University of Porto}
+\newacronym{gel}{GEL}{General Exploit Level}
+\newacronym{grl}{GRL}{General Remediation Level}
+\newacronym{hcl}{HCL}{HashiCorp Configuration Language}
+\newacronym{iac}{IaC}{Infrastructure as Code}
+\newacronym{json}{JSON}{JavaScript Object Notation}
+\newacronym{kev}{KEV}{Known Exploited Vulnerabilities}
+\newacronym{llm}{LLM}{Large Language Model}
+\newacronym{mae}{MAE}{Mean Absolute Error}
+\newacronym{nist}{NIST}{National Institute of Standards and Technology}
+\newacronym{nvd}{NVD}{National Vulnerability Database}
+\newacronym{oval}{OVAL}{Open Vulnerability and Assessment Language}
+\newacronym{owasp}{OWASP}{Open Worldwide Application Security Project}
+\newacronym{rag}{RAG}{Retrieval-Augmented Generation}
+\newacronym{rest}{REST}{Representational State Transfer}
+\newacronym{sarif}{SARIF}{Static Analysis Results Interchange Format}
+\newacronym{scap}{SCAP}{Security Content Automation Protocol}
+\newacronym{sql}{SQL}{Structured Query Language}
+\newacronym{stig}{STIG}{Security Technical Implementation Guide}
+\newacronym{tfidf}{TF-IDF}{Term Frequency--Inverse Document Frequency}
+\newacronym{tls}{TLS}{Transport Layer Security}
+\newacronym{up}{UP}{University of Porto}
+\newacronym{xccdf}{XCCDF}{Extensible Configuration Checklist Description Format}
+\newacronym{xml}{XML}{Extensible Markup Language}
+\newacronym{yaml}{YAML}{YAML Ain't Markup Language}
+
+% Print every defined acronym, even if not referenced with \ac in the text
+\glsaddall
+\setglossarystyle{long}
+\setlength{\glsdescwidth}{0.85\textwidth}
+{\setstretch{1.0}\setlength{\parskip}{0pt}%
+\printglossary[type=\acronymtype,title={List of Abbreviations},nonumberlist]}

@@ -1,0 +1,31 @@
+\chapter{Material de reprodução}
+\label{ap:reproducao}
+
+O guia completo de reprodução, e uma instância funcional do artefacto, são
+mantidos no repositório de código em vez de duplicados aqui:
+\url{https://github.com/AFilipe-IT/Configuration-Vulnerability-Meter}. Os comandos
+abaixo são o caminho essencial para refazer os números do
+Capítulo~\ref{cap:avaliacao} com a versão 1.0.0 do artefacto \caspar{},
+identificada pelo resumo da base de conhecimento da Secção~\ref{sec:ap-resumo}.
+
+\begin{lstlisting}[style=Bash]
+git clone https://github.com/AFilipe-IT/Configuration-Vulnerability-Meter caspar
+cd caspar && python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+
+caspar doctor                          # confirma sha256:83b3ee01f415
+python -m scripts.evaluate             # RQ1/RQ2: fidelidade e detecao
+python -m scripts.determinism_scan --runs 10 \
+       --db ccss.db --alt-db /tmp/ccss_alt.db   # RQ3: reprodutibilidade
+python -m scripts.baseline_compare     # RQ4: posicionamento vs. Trivy/OpenSCAP
+python -m scripts.perf_scan --runs 10  # desempenho
+pytest                                 # suite de testes
+\end{lstlisting}
+
+Reconstruir a própria base de conhecimento é a única parte não determinística do
+trabalho e exige, adicionalmente, um servidor Ollama local com o modelo
+\texttt{qwen2.5:14b}; os PDF dos \emph{benchmarks} CIS estão sujeitos a licença e
+não são redistribuídos com o artefacto, pelo que têm de ser obtidos em separado,
+ao passo que os STIG públicos são obtidos directamente por \texttt{caspar plugin
+fetch}. O procedimento passo a passo é mantido no repositório, e o
+Apêndice~\ref{ap:prompts} reproduz os \emph{prompts} exactos que são colocados ao
+modelo de linguagem durante o mesmo.

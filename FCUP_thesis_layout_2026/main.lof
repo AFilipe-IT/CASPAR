@@ -1,0 +1,47 @@
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces O espaço dos instrumentos de segurança e a lacuna do CVM}}{2}{figure.caption.4}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Regras de valor e regras de ausência}}{10}{figure.caption.8}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Cálculo de uma pontuação CCSS, passo a passo}}{19}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Semântica da saída das ferramentas existentes}}{28}{figure.caption.13}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Trajectórias do CVSS e do CCSS}}{31}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Duas literaturas disjuntas}}{34}{figure.caption.15}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Arquitectura em duas fases}}{42}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Pipeline da construção da base de conhecimento}}{44}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Fluxo de extracção de controlos}}{46}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Pipeline da avaliação de configurações}}{54}{figure.caption.27}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces O contrato mínimo de alvo}}{62}{figure.caption.31}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Organização geral da implementação}}{64}{figure.caption.32}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Percurso de uma configuração por um \emph {plugin}}}{67}{figure.caption.33}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Percurso de construção}}{70}{figure.caption.35}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Do documento publicado às recomendações indexadas}}{71}{figure.caption.36}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Do texto impresso a uma recomendação estruturada}}{73}{figure.caption.37}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces O registo de recomendação estruturada}}{74}{figure.caption.38}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Uma recomendação ao longo do encadeamento}}{75}{figure.caption.39}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces O encadeamento da recomendação, de ponta a ponta}}{76}{figure.caption.40}%
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Cascata de extracção}}{76}{figure.caption.41}%
+\contentsline {figure}{\numberline {5.10}{\ignorespaces O pipeline de atribuição das métricas CCSS}}{78}{figure.caption.42}%
+\contentsline {figure}{\numberline {5.11}{\ignorespaces Esquema da base de conhecimento}}{80}{figure.caption.43}%
+\contentsline {figure}{\numberline {5.12}{\ignorespaces Percurso de avaliação}}{83}{figure.caption.44}%
+\contentsline {figure}{\numberline {5.13}{\ignorespaces Fronteira entre recolha e pontuação}}{85}{figure.caption.45}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Pontuações dos pares vulnerável e endurecido}}{93}{figure.caption.50}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Repartição dos mecanismos de extracção}}{96}{figure.caption.54}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Estabilidade da construção e determinismo da avaliação}}{97}{figure.caption.55}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces A fronteira entre configuração declarada e estado vivo}}{100}{figure.caption.56}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {B.1}{\ignorespaces Distribuição das pontuações temporais}}{124}{figure.caption.67}%
+\addvspace {10\p@ }
+\contentsfinish 

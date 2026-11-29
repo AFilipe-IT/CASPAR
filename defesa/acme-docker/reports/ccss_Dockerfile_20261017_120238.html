@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASPAR &#8212; dockerfile &#8212; 9.0 Critical</title>
+<style>
+:root{
+  --bg:#f3f1ec;--bg2:#fbfaf7;--bg3:#e9e6de;--bd:#d8d4c8;--bd2:#e3e0d6;--tx:#23241f;--mt:#5a5b54;--mtt:#8a8b82;
+  --accent:#1d5f6e;--accent-ink:#0d3138;--accent-soft:#dce9ea;--accent-line:#a9c7cb;
+  --cc:#a8322f;--ccb:#f6e5e2;--cbd:#dcb2ab;--ch:#a9631a;--chb:#f5ead9;--hbd:#e0bd8b;
+  --cm:#2f6690;--cmb:#e2ecf1;--mbd:#a9c6d8;--cl:#3f7a4f;--clb:#e5efe4;--lbd:#aecfae;
+  --cn:#6b6f70;--cnb:#e7e6e2;--nbd:#c7c6bf;
+  --hue-c:#7a4fa0;--hue-i:#1d5f6e;--hue-a:#a9631a;
+  --font-d:"Oswald","Arial Narrow",sans-serif;--font-m:"IBM Plex Mono",monospace;
+  --shadow-1:0 1px 2px rgba(30,28,20,.06);--shadow-2:0 4px 14px rgba(30,28,20,.10);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#15171a;--bg2:#1c1f23;--bg3:#0f1113;--bd:#33373d;--bd2:#2a2d32;--tx:#e8e7e1;--mt:#a8a89f;--mtt:#74756e;
+  --accent:#5ba3b3;--accent-ink:#bfe3ea;--accent-soft:#1c3237;--accent-line:#2e4d54;
+  --cc:#e08a86;--ccb:#3a1e1c;--cbd:#5c2d29;--ch:#e0b17e;--chb:#3a2c16;--hbd:#5c451f;
+  --cm:#8fbcdb;--cmb:#16283a;--mbd:#234057;--cl:#93c79d;--clb:#1a2f1e;--lbd:#274a2e;
+  --cn:#a3a49b;--cnb:#262723;--nbd:#3a3b35;
+  --hue-c:#c39be0;--hue-i:#7fc3d3;--hue-a:#e0b17e;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3);--shadow-2:0 8px 24px rgba(0,0,0,.4);
+}}
+:root[data-theme="dark"]{
+  --bg:#15171a;--bg2:#1c1f23;--bg3:#0f1113;--bd:#33373d;--bd2:#2a2d32;--tx:#e8e7e1;--mt:#a8a89f;--mtt:#74756e;
+  --accent:#5ba3b3;--accent-ink:#bfe3ea;--accent-soft:#1c3237;--accent-line:#2e4d54;
+  --cc:#e08a86;--ccb:#3a1e1c;--cbd:#5c2d29;--ch:#e0b17e;--chb:#3a2c16;--hbd:#5c451f;
+  --cm:#8fbcdb;--cmb:#16283a;--mbd:#234057;--cl:#93c79d;--clb:#1a2f1e;--lbd:#274a2e;
+  --cn:#a3a49b;--cnb:#262723;--nbd:#3a3b35;
+  --hue-c:#c39be0;--hue-i:#7fc3d3;--hue-a:#e0b17e;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3);--shadow-2:0 8px 24px rgba(0,0,0,.4);
+}
+:root[data-theme="light"]{
+  --bg:#f3f1ec;--bg2:#fbfaf7;--bg3:#e9e6de;--bd:#d8d4c8;--bd2:#e3e0d6;--tx:#23241f;--mt:#5a5b54;--mtt:#8a8b82;
+  --accent:#1d5f6e;--accent-ink:#0d3138;--accent-soft:#dce9ea;--accent-line:#a9c7cb;
+  --cc:#a8322f;--ccb:#f6e5e2;--cbd:#dcb2ab;--ch:#a9631a;--chb:#f5ead9;--hbd:#e0bd8b;
+  --cm:#2f6690;--cmb:#e2ecf1;--mbd:#a9c6d8;--cl:#3f7a4f;--clb:#e5efe4;--lbd:#aecfae;
+  --cn:#6b6f70;--cnb:#e7e6e2;--nbd:#c7c6bf;
+  --hue-c:#7a4fa0;--hue-i:#1d5f6e;--hue-a:#a9631a;
+  --shadow-1:0 1px 2px rgba(30,28,20,.06);--shadow-2:0 4px 14px rgba(30,28,20,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.6;color:var(--tx);background:var(--bg)}
+.page{max-width:1040px;margin:0 auto;padding:2rem 1.5rem 4rem}
+h1{font-family:var(--font-d);text-transform:uppercase;letter-spacing:.03em;font-size:21px;font-weight:600}
+h2{font-family:var(--font-d);text-transform:uppercase;letter-spacing:.04em;font-size:14px;font-weight:600;margin:2.25rem 0 .85rem;padding-bottom:.5rem;border-bottom:1px solid var(--bd);color:var(--mt)}
+.muted{color:var(--mt);font-size:13px}code{font-family:var(--font-m);font-size:12px;background:var(--bg3);padding:1px 5px;border-radius:3px}
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:0}
+.score-num{font-family:var(--font-d);font-size:52px;font-weight:700;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0;margin:1.5rem 0 0;border:1px solid var(--bd);border-radius:4px;background:var(--bg2);box-shadow:var(--shadow-1);overflow:hidden}
+.stat{padding:14px 16px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.stat-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mtt);margin-bottom:5px;font-weight:600}
+.stat-value{font-family:var(--font-m);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar-wrap{background:var(--bg3);border-radius:4px;height:7px;overflow:hidden;margin:6px 0}.bar{height:100%;border-radius:4px}
+.bar-critical{background:var(--cc)}.bar-high{background:var(--ch)}.bar-medium{background:var(--cm)}.bar-low{background:var(--cl)}.bar-none{background:var(--cn)}
+.badge{display:inline-block;font-family:var(--font-m);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:3px 10px;border-radius:20px;vertical-align:middle}
+.badge-critical{background:var(--ccb);color:var(--cc);border:1px solid var(--cbd)}.badge-high{background:var(--chb);color:var(--ch);border:1px solid var(--hbd)}
+.badge-medium{background:var(--cmb);color:var(--cm);border:1px solid var(--mbd)}.badge-low{background:var(--clb);color:var(--cl);border:1px solid var(--lbd)}
+.badge-none{background:var(--cnb);color:var(--cn);border:1px solid var(--nbd)}
+.score-critical{color:var(--cc)}.score-high{color:var(--ch)}.score-medium{color:var(--cm)}.score-low{color:var(--cl)}.score-none{color:var(--cn)}
+.issue-card{border:1px solid var(--bd);border-radius:4px;margin-bottom:10px;overflow:hidden;background:var(--bg2);box-shadow:var(--shadow-1);position:relative}
+.issue-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.issue-card.card-critical::before{background:var(--cc)}.issue-card.card-high::before{background:var(--ch)}
+.issue-card.card-medium::before{background:var(--cm)}.issue-card.card-low::before{background:var(--cl)}
+.issue-hdr{display:flex;align-items:center;gap:10px;padding:13px 16px 13px 19px;cursor:pointer;user-select:none}
+.issue-hdr:hover{background:var(--bg3)}.i-score{font-family:var(--font-m);font-size:18px;font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
+.i-dir{font-family:var(--font-m);font-size:13px;font-weight:600;flex:1}.i-val{font-family:var(--font-m);font-size:12px;color:var(--mt)}
+.chevron{color:var(--mt);font-size:15px;transition:transform .2s}.chevron.open{transform:rotate(180deg)}
+.issue-body{display:none;padding:20px 20px 20px 23px;border-top:1px solid var(--bd)}.issue-body.open{display:block}
+.desc-block{font-size:14px;line-height:1.7;margin-bottom:1.25rem;padding:14px 16px;background:var(--bg3);border-radius:4px;border-left:3px solid var(--bd)}
+.scores-row{display:flex;gap:10px;margin-bottom:1.25rem;flex-wrap:wrap}
+.score-box{background:var(--bg3);border-radius:4px;padding:12px 18px;text-align:center;min-width:100px}
+.score-box-num{font-family:var(--font-m);font-size:26px;font-weight:700;line-height:1}.score-box-sub{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mtt);margin-top:4px}
+.metrics-block{margin-bottom:1.25rem}.block-title{font-size:10.5px;font-weight:600;color:var(--mtt);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.mtable{width:100%;border-collapse:collapse;font-size:13px}.mtable tr{border-bottom:1px solid var(--bd2)}.mtable tr:last-child{border-bottom:none}
+.mtable td{padding:8px 10px;vertical-align:top}.mtable td:first-child{font-family:var(--font-m);font-weight:700;width:44px;white-space:nowrap}
+.mtable td:nth-child(2){white-space:nowrap;width:170px}.m-val{font-family:var(--font-m);font-weight:600}.m-desc{color:var(--mt);font-size:12px;margin-left:4px}.m-why{font-size:12px;color:var(--mt);line-height:1.5}
+.impact-list{list-style:none;margin:0;padding:0}.impact-list li{font-size:13px;padding:5px 0;border-bottom:1px solid var(--bd2);display:flex;gap:8px;align-items:flex-start}
+.impact-list li:last-child{border-bottom:none}.impact-list li::before{content:"\2192";color:var(--ch);font-weight:600;flex-shrink:0;margin-top:1px}
+.scenario-block{background:var(--bg3);border-radius:4px;padding:14px 16px;margin-bottom:1.25rem}
+.prereqs{list-style:none;margin:0 0 12px;padding:0}.prereqs li{font-size:13px;padding:3px 0;display:flex;gap:6px}.prereqs li::before{content:"\2022";color:var(--mt)}
+.example-box{background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:12px 14px;font-family:var(--font-m);font-size:12px;white-space:pre-wrap;word-break:break-word;margin:10px 0}
+.result-box{font-size:13px;color:var(--mt);margin-top:8px}
+.rec-box{background:var(--clb);border-left:3px solid var(--cl);border-radius:0 4px 4px 0;padding:12px 16px;font-size:13px;margin-bottom:1.25rem}
+.cve-tag{display:inline-block;background:var(--chb);color:var(--ch);border:1px solid var(--hbd);border-radius:4px;font-family:var(--font-m);font-size:12px;padding:2px 8px;margin:2px}
+.loc-tag{font-family:var(--font-m);font-size:11px;color:var(--mt);background:var(--bg3);border-radius:4px;padding:3px 8px;display:inline-block;margin:2px}
+hr.sec{border:none;border-top:1px solid var(--bd2);margin:1.25rem 0}
+.chain-card{border:1px solid var(--bd);border-radius:4px;margin-bottom:10px;padding:16px;background:var(--bg2);box-shadow:var(--shadow-1)}
+.chain-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px}.c-score{font-family:var(--font-m);font-size:18px;font-weight:700;min-width:34px}.c-id{font-family:var(--font-m);font-size:13px;font-weight:600;flex:1}
+.amp{background:var(--chb);color:var(--ch);border:1px solid var(--hbd);border-radius:20px;font-size:11px;font-weight:600;padding:2px 9px}
+.dir-tag{background:var(--bg3);border:1px solid var(--bd);border-radius:4px;font-family:var(--font-m);font-size:12px;padding:3px 9px}
+.explore{display:flex;flex-direction:column;gap:10px;background:var(--bg2);border:1px solid var(--bd);border-radius:4px;padding:14px 16px;margin-bottom:16px;position:sticky;top:10px;z-index:10;box-shadow:var(--shadow-2)}
+.explore-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.explore-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mtt);font-weight:600;width:60px;flex-shrink:0}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap}
+.filter-btn{font-family:var(--font-m);background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:4px 12px;font-size:11.5px;cursor:pointer;color:var(--mt)}
+.filter-btn:hover{border-color:var(--mtt)}.filter-btn.active{border-color:var(--accent-line);color:var(--accent-ink);background:var(--accent-soft);font-weight:600}
+.explore-search{flex:1;min-width:160px;font-family:var(--font-m);font-size:12.5px;background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:6px 14px;color:var(--tx)}
+.explore-search::placeholder{color:var(--mtt)}
+.explore-search:focus{outline:2px solid var(--accent-line);outline-offset:1px;border-color:var(--accent)}
+.result-count{font-family:var(--font-m);font-size:11px;color:var(--mtt);margin-left:auto}
+.sev-sep{display:flex;align-items:center;gap:8px;margin:1.5rem 0 .75rem}.sev-line{flex:1;height:1px;background:var(--bd)}
+.itbl{width:100%;border-collapse:collapse;font-size:13px}.itbl td{padding:6px 0;border-bottom:1px solid var(--bd2)}.itbl td:first-child{color:var(--mt);width:180px}.itbl tr:last-child td{border-bottom:none}
+.snippet-block{border:1px solid var(--bd);border-radius:4px;overflow:hidden;margin:4px 0;max-width:100%}
+.snippet-header{background:var(--bg3);font-family:var(--font-m);font-size:11px;color:var(--mt);padding:5px 10px;border-bottom:1px solid var(--bd)}
+.snippet-body{background:var(--bg);font-family:var(--font-m);font-size:12px;line-height:1.5;overflow-x:auto}
+.snippet-row{display:flex;padding:1px 10px}
+.snippet-row.snippet-target{background:var(--chb)}
+.snippet-lineno{color:var(--mt);width:32px;text-align:right;padding-right:10px;flex-shrink:0;user-select:none}
+.snippet-text{white-space:pre;color:var(--tx)}
+.snippet-row.snippet-target .snippet-text{color:var(--ch);font-weight:600}
+@media print{.issue-body{display:block!important}.chevron,.explore{display:none}}
+</style></head><body>
+<div class="page">
+<div class="header"><div>
+<h1>CASPAR Security Report</h1>
+<p class="muted" style="margin-top:4px">dockerfile &nbsp;&#183;&nbsp; 2026-10-17 11:02:38</p>
+<p class="muted">File: <code>/home/albertojf/caspar/defesa/acme-docker/Dockerfile</code></p>
+<div style="margin-top:12px;max-width:360px"><div class="bar-wrap"><div class="bar bar-critical" style="width:90.0%"></div></div></div>
+</div><div style="text-align:right">
+<div class="score-num score-critical">9.0</div>
+<div class="muted" style="font-size:13px;margin-top:2px">/ 10.0</div>
+<div style="margin-top:8px"><span class="badge badge-critical">Critical</span></div>
+</div></div>
+<div class="stats"><div class="stat"><div class="stat-label">Global score</div><div class="stat-value score-critical">9.0</div></div><div class="stat"><div class="stat-label">Directives</div><div class="stat-value">8</div></div><div class="stat"><div class="stat-label">Issues</div><div class="stat-value">2</div></div><div class="stat"><div class="stat-label">Chains</div><div class="stat-value">0</div></div><div class="stat"><div class="stat-label">Critical</div><div class="stat-value score-critical">1</div></div><div class="stat"><div class="stat-label">High</div><div class="stat-value">0</div></div><div class="stat"><div class="stat-label">Medium</div><div class="stat-value">0</div></div><div class="stat"><div class="stat-label">Low</div><div class="stat-value score-low">1</div></div></div>
+<h2>Scan information</h2>
+<table class="itbl"><tbody><tr><td>Target</td><td>dockerfile</td></tr><tr><td>Input</td><td><code>/home/albertojf/caspar/defesa/acme-docker/Dockerfile</code></td></tr><tr><td>Mode</td><td>File</td></tr><tr><td>AV / Au</td><td>Network / None</td></tr><tr><td>Scan time</td><td>2026-10-17 11:02:38</td></tr><tr><td>Standard</td><td>NISTIR 7502 (CCSS) &#183; CIS Apache HTTP Server 2.4</td></tr></tbody></table>
+<h2>Issues found</h2>
+<div class="filter-bar"><button class="filter-btn active" onclick="filterSev('all',this)">All (2)</button><button class="filter-btn" onclick="filterSev('critical',this)">Critical (1)</button><button class="filter-btn" onclick="filterSev('low',this)">Low (1)</button></div>
+<div class="filter-bar" style="margin-top:-.5rem"><button class="filter-btn active" onclick="filterImpact('all',this)">All impact</button><button class="filter-btn" onclick="filterImpact('c',this)">Confidentiality (1)</button><button class="filter-btn" onclick="filterImpact('i',this)">Integrity (1)</button></div>
+<div class="sev-sep"><span class="badge badge-critical">Critical</span><span class="muted">(1)</span><div class="sev-line"></div></div><div class="issue-card" data-sev="critical" data-c="C" data-i="C" data-a="P" id="issue-0"><div class="issue-hdr" onclick="toggle(0)"><span class="i-score score-critical">9.0</span><div style="flex:1;max-width:180px"><div class="bar-wrap"><div class="bar bar-critical" style="width:90.0%"></div></div></div><span class="i-dir">user</span><span class="i-val">= <span style="font-style:italic;color:var(--mt)">[not configured]</span></span><span class="badge badge-critical">Critical</span><span class="chevron" id="chev-0">&#9662;</span></div><div class="issue-body" id="body-0"><p class="desc-block">No USER instruction: Docker defaults to root, so the image runs as root by omission — the most common containerised-workload finding.</p><div class="scores-row"><div class="score-box"><div class="score-box-num score-critical">9.0</div><div class="score-box-sub">Temporal Score</div><div class="bar-wrap"><div class="bar bar-critical" style="width:90.0%"></div></div></div><div class="score-box"><div class="score-box-num" style="color:var(--mt)">9.0</div><div class="score-box-sub">Base Score</div><div class="bar-wrap"><div class="bar bar-critical" style="width:90.0%"></div></div></div></div><hr class="sec"><div class="metrics-block"><div class="block-title">Exploitability — how the attacker reaches this</div><table class="mtable"><tbody><tr><td>AV</td><td><span class="m-val">N</span><span class="m-desc">Network</span></td><td><span class="m-why">Network (AV=N): the service listens on non-loopback addresses — any remote unauthenticated attacker can reach it directly.</span></td></tr><tr><td>Au</td><td><span class="m-val">N</span><span class="m-desc">None</span></td><td><span class="m-why">None (Au=N): no authentication directives (AuthType + Require) were detected in the configuration — the service accepts unauthenticated requests.</span></td></tr><tr><td>AC</td><td><span class="m-val">M</span><span class="m-desc">Medium complexity</span></td><td><span class="m-why">Medium complexity</span></td></tr></tbody></table></div><hr class="sec"><div class="metrics-block"><div class="block-title">Impact &amp; Temporal</div><table class="mtable"><tbody><tr><td>C</td><td><span class="m-val">C</span><span class="m-desc">Complete</span></td><td><span class="m-why">C=C</span></td></tr><tr><td>I</td><td><span class="m-val">C</span><span class="m-desc">Complete</span></td><td><span class="m-why">I=C</span></td></tr><tr><td>A</td><td><span class="m-val">P</span><span class="m-desc">Partial</span></td><td><span class="m-why">A=P</span></td></tr><tr><td>GEL</td><td><span class="m-val">ND</span><span class="m-desc">Not Defined</span></td><td><span class="m-why">GEL=ND</span></td></tr><tr><td>GRL</td><td><span class="m-val">ND</span><span class="m-desc">Not Defined</span></td><td><span class="m-why">GRL=ND</span></td></tr></tbody></table></div><hr class="sec"><div class="metrics-block"><div class="block-title">Recommendation</div><div class="rec-box">Add a USER instruction with a dedicated non-root user as the last user-switching step.</div></div><hr class="sec"><div style="margin-bottom:6px"><span class="muted">CIS CIS Docker 4.1</span></div><hr class="sec"><div class="metrics-block"><div class="block-title">Location in file</div><span class="loc-tag" style="font-style:italic">Directive absent — no source location</span></div></div></div><div class="sev-sep"><span class="badge badge-low">Low</span><span class="muted">(1)</span><div class="sev-line"></div></div><div class="issue-card" data-sev="low" data-c="N" data-i="N" data-a="P" id="issue-1"><div class="issue-hdr" onclick="toggle(1)"><span class="i-score score-low">2.6</span><div style="flex:1;max-width:180px"><div class="bar-wrap"><div class="bar bar-low" style="width:26.0%"></div></div></div><span class="i-dir">healthcheck</span><span class="i-val">= <span style="font-style:italic;color:var(--mt)">[not configured]</span></span><span class="badge badge-low">Low</span><span class="chevron" id="chev-1">&#9662;</span></div><div class="issue-body" id="body-1"><p class="desc-block">Without HEALTHCHECK the runtime cannot tell a hung container from a healthy one, so failures persist silently instead of being restarted.</p><div class="scores-row"><div class="score-box"><div class="score-box-num score-low">2.6</div><div class="score-box-sub">Temporal Score</div><div class="bar-wrap"><div class="bar bar-low" style="width:26.0%"></div></div></div><div class="score-box"><div class="score-box-num" style="color:var(--mt)">2.6</div><div class="score-box-sub">Base Score</div><div class="bar-wrap"><div class="bar bar-low" style="width:26.0%"></div></div></div></div><hr class="sec"><div class="metrics-block"><div class="block-title">Exploitability — how the attacker reaches this</div><table class="mtable"><tbody><tr><td>AV</td><td><span class="m-val">N</span><span class="m-desc">Network</span></td><td><span class="m-why">Network (AV=N): the service listens on non-loopback addresses — any remote unauthenticated attacker can reach it directly.</span></td></tr><tr><td>Au</td><td><span class="m-val">N</span><span class="m-desc">None</span></td><td><span class="m-why">None (Au=N): no authentication directives (AuthType + Require) were detected in the configuration — the service accepts unauthenticated requests.</span></td></tr><tr><td>AC</td><td><span class="m-val">H</span><span class="m-desc">High complexity</span></td><td><span class="m-why">High complexity</span></td></tr></tbody></table></div><hr class="sec"><div class="metrics-block"><div class="block-title">Impact &amp; Temporal</div><table class="mtable"><tbody><tr><td>C</td><td><span class="m-val">N</span><span class="m-desc">None</span></td><td><span class="m-why">C=N</span></td></tr><tr><td>I</td><td><span class="m-val">N</span><span class="m-desc">None</span></td><td><span class="m-why">I=N</span></td></tr><tr><td>A</td><td><span class="m-val">P</span><span class="m-desc">Partial</span></td><td><span class="m-why">A=P</span></td></tr><tr><td>GEL</td><td><span class="m-val">ND</span><span class="m-desc">Not Defined</span></td><td><span class="m-why">GEL=ND</span></td></tr><tr><td>GRL</td><td><span class="m-val">ND</span><span class="m-desc">Not Defined</span></td><td><span class="m-why">GRL=ND</span></td></tr></tbody></table></div><hr class="sec"><div class="metrics-block"><div class="block-title">Recommendation</div><div class="rec-box">Add HEALTHCHECK CMD probing the app's real readiness endpoint.</div></div><hr class="sec"><div style="margin-bottom:6px"><span class="muted">CIS CIS Docker 4.6</span></div><hr class="sec"><div class="metrics-block"><div class="block-title">Location in file</div><span class="loc-tag" style="font-style:italic">Directive absent — no source location</span></div></div></div>
+<h2>Attack chains</h2>
+<p class="muted">No chains detected.</p>
+</div>
+<script>
+function toggle(i){var b=document.getElementById('body-'+i),c=document.getElementById('chev-'+i),o=b.classList.toggle('open');c.classList.toggle('open',o);}
+var _sevF='all', _impF='all';
+function applyFilters(){
+  document.querySelectorAll('.issue-card').forEach(function(c){
+    var sevOk=(_sevF==='all'||c.dataset.sev===_sevF);
+    var impOk=(_impF==='all'||c.dataset[_impF]==='C');
+    c.style.display=(sevOk&&impOk)?'':'none';
+  });
+  document.querySelectorAll('.sev-sep').forEach(function(h){
+    var n=h.nextElementSibling,v=false;
+    while(n&&n.classList.contains('issue-card')){if(n.style.display!=='none')v=true;n=n.nextElementSibling;}
+    h.style.display=v?'':'none';
+  });
+}
+function filterSev(s,btn){
+  _sevF=s;
+  btn.parentElement.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  applyFilters();
+}
+function filterImpact(k,btn){
+  _impF=k;
+  btn.parentElement.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  applyFilters();
+}</script>
+</body></html>

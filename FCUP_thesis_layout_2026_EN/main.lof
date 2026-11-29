@@ -1,0 +1,46 @@
+\babel@toc {english}{}\relax 
+\babel@toc {portuguese}{}\relax 
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Positioning of security instruments.}}{2}{figure.caption.6}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Relationship between security configurations, misconfigurations and configuration vulnerabilities}}{9}{figure.caption.7}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Anatomy of a CIS recommendation (abbreviated excerpt from the Apache HTTP Server benchmark).}}{10}{figure.caption.8}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces RAG workflow}}{19}{figure.caption.13}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces The two-phase architecture of the CVM}}{30}{figure.caption.15}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Knowledge base construction pipeline}}{33}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Hybrid semantic extraction workflow}}{36}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Configuration assessment pipeline}}{41}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces The three layers for handling unknown directives.}}{44}{figure.caption.22}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Firing and scoring of an attack chain.}}{47}{figure.caption.23}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces The minimal target contract.}}{50}{figure.caption.24}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Organisation of the implementation.}}{52}{figure.caption.25}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces The plugin interface: four operations, invoked in this fixed order, resolve technology-specific detection, parsing and profiling before control passes to the generic assessment engine.}}{53}{figure.caption.26}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces The construction path; on the left, the side artefacts each stage consumes}}{56}{figure.caption.27}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Heuristic and LLM-assisted candidate-control extraction process.}}{58}{figure.caption.28}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces The knowledge base schema}}{61}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces The assessment path}}{63}{figure.caption.31}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Assessment summary produced by the command-line interface for a live Apache HTTP Server, showing the overall configuration vulnerability score, the distribution of findings by severity and the highest-scoring findings with their CCSS vectors and source locations.}}{67}{figure.caption.32}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Web dashboard, presenting the configuration vulnerability score across every assessed service, the variation since the previous assessment and the evolution of the score over time.}}{68}{figure.caption.33}%
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Opening section of a self-contained HTML report, combining the overall score, the assessment context and the distribution of findings by severity.}}{68}{figure.caption.34}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Overview of the evaluation design: four experiments against a single frozen artefact}}{71}{figure.caption.35}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Composition of the frozen knowledge base by technology and provenance}}{72}{figure.caption.36}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Matched controls against the expected DISA severity band, base and temporal scores}}{74}{figure.caption.39}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Global score of each pair}}{77}{figure.caption.41}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces Share of benchmark recommendations resolved by each extraction mechanism}}{79}{figure.caption.42}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Comparison between the reproducibility of the build and assessment phases}}{81}{figure.caption.43}%
+\contentsline {figure}{\numberline {6.7}{\ignorespaces Overlap between CASPAR and Trivy findings on the Dockerfile and Terraform test files}}{82}{figure.caption.44}%
+\contentsline {figure}{\numberline {6.8}{\ignorespaces The frontier between declared configuration and live state}}{83}{figure.caption.45}%
+\contentsline {figure}{\numberline {6.9}{\ignorespaces Elapsed time of assessment versus knowledge-base construction, logarithmic scale}}{85}{figure.caption.46}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {B.1}{\ignorespaces Distribution of the temporal scores}}{99}{figure.caption.54}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsfinish 

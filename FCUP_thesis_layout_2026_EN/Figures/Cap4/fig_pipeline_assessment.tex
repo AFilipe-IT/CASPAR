@@ -1,0 +1,115 @@
+% Assessment-phase pipeline, steps A1--A6. One deterministic spine reads from
+% left to right; the knowledge base is the band that underpins it; coverage-gap
+% handling is a short chain in the lane above, which leaves A2 and rejoins A6
+% once, so nothing loops back over the spine. The legend carries the properties
+% that the two arrow styles stand for, so no annotation text is needed around
+% the diagram.
+\begin{tikzpicture}[font=\small,
+    st/.style={draw,rounded corners=2pt,align=center,text width=3.0cm,
+               inner sep=5pt,font=\scriptsize,minimum height=2.25cm},
+    io/.style={draw,rounded corners=2pt,align=center,text width=3.0cm,
+               inner sep=5pt,font=\scriptsize,minimum height=1.25cm,
+               fill=boxgray},
+    chip/.style={draw=black!45,rounded corners=1.5pt,fill=white,align=center,
+                 text width=2.75cm,inner sep=2.5pt,font=\scriptsize,
+                 minimum height=0.78cm},
+    main/.style={-{Stealth[length=2.9mm]},line width=0.9pt},
+    sec/.style={-{Stealth[length=2.4mm]},line width=0.5pt,draw=black!75},
+    opt/.style={-{Stealth[length=2.2mm]},line width=0.5pt,densely dashed,
+                draw=black!55},
+    plain/.style={line width=0.5pt,draw=black!75},
+    et/.style={font=\scriptsize,inner sep=2pt},
+    tg/.style={draw=black!60,fill=white,rounded corners=1.5pt,inner sep=2pt,
+               minimum width=0.7cm,align=center,text=black!85,anchor=west,
+               font=\scriptsize\bfseries\sffamily}]
+
+  % ---------- inputs ----------
+  \node[io] (art)  at (0, 1.30)
+       {\textbf{Artefact to assess}\\configuration file,\\manifest or image};
+  \node[io] (prof) at (0,-1.30)
+       {\textbf{Environment profile} $p$\\deployment assumptions};
+
+  % ---------- deterministic spine ----------
+  \node[st,fill=boxgreen] (a1) at (4.8,0)
+       {\textbf{System}\\\textbf{characterisation}\\target, service version,\\
+        resolved profile};
+
+  \node[et,align=center,text width=3.0cm] (a2t) at (9.0,2.01)
+       {\textbf{Configuration analysis}\\uniform\\representation $K$};
+  \node[chip] (p1) at (9.0, 1.01) {parsing};
+  \node[chip] (p2) at (9.0, 0.03) {value matching};
+  \node[chip] (p3) at (9.0,-0.95) {absence matching};
+  \node[chip] (p4) at (9.0,-1.93) {coverage-gap\\detection};
+  \begin{scope}[on background layer]
+    \node[draw,rounded corners=2pt,fill=boxgreen,inner sep=5pt,
+          minimum width=3.35cm,fit=(a2t)(p1)(p4)] (a2p) {};
+  \end{scope}
+
+  \node[st,fill=boxgreen] (a3) at (13.4,0)
+       {\textbf{Contextual severity}\\$AV$ and $Au$ from evidence\\and profile;
+        remaining\\submetrics from $\mathcal{B}$};
+  \node[st,fill=boxgreen] (a4) at (17.6, 1.45)
+       {\textbf{Worst-case}\\\textbf{aggregation}\\$S=\max$ over findings};
+  \node[st,fill=boxgreen] (a5) at (17.6,-1.45)
+       {\textbf{Attack chain}\\\textbf{analysis}\\co-occurring rules};
+  \node[st,fill=boxblue]  (a6) at (21.8,0)
+       {\textbf{Assessment outputs}\\score $S$, findings,\\chains, coverage
+        gaps,\\annex, manifest};
+
+  \coordinate (jin) at (2.5,0);
+  \draw[plain] (art.east)  -| (jin);
+  \draw[plain] (prof.east) -| (jin);
+  \draw[main] (jin) -- (a1.west);
+  \draw[main] (a1.east) -- (a2p.west |- a1);
+  \draw[main] (a2p.east |- a3) -- (a3.west);
+  \draw[main] (a3.east) -- ++(0.45,0) |- (a4.west);
+  \draw[sec]  (a3.east) -- ++(0.45,0) |- (a5.west);
+  \draw[main] (a4.east) -- ++(0.45,0) |- ($(a6.west)+(0,0.40)$);
+  \draw[sec]  (a5.east) -- ++(0.45,0) |- ($(a6.west)+(0,-0.40)$);
+
+  % ---------- knowledge base: the band the pipeline stands on ----------
+  \node[draw,rounded corners=2pt,fill=boxyellow,align=center,font=\scriptsize,
+        inner sep=6pt,text width=15.73cm] (kb) at (15.40,-4.15)
+       {\textbf{Knowledge base} $\mathcal{B}$ --- built offline, frozen for
+        assessment\\rules and chain definitions \quad$\cdot$\quad pre-computed
+        base scores \quad$\cdot$\quad SHA-256 digest};
+  \draw[sec] (kb.north -| a2p) -- node[et,right]{rules}      (a2p.south);
+  \draw[sec] (kb.north -| a3)  -- node[et,right]{submetrics} (a3.south);
+  \draw[sec] (kb.north -| a5)  -- node[et,right]{chains}     (a5.south);
+  \draw[sec] (kb.north -| a6)  -- node[et,right]{digest}     (a6.south);
+
+  % ---------- coverage-gap handling ----------
+  \node[st,fill=boxgreen] (l12) at (13.4,5.10)
+       {\textbf{Layers 1--2}\\exposure and heuristic\\triage; always on};
+  \node[st,fill=boxred,densely dashed] (l3) at (18.0,5.10)
+       {\textbf{Layer 3}\\assisted assessment:\\corpus and model;\\off by
+        default};
+  \draw[sec] (a2p.east |- p4) -- ++(0.525,0) |- (l12.west);
+  \node[et,anchor=west] at (11.35,2.40) {coverage gaps};
+  \draw[opt] (l12.east) -- node[et,above]{opt-in} (l3.west);
+  \draw[main] ($(l12.south)+(0.6,0)$) |- (21.2,3.35)
+              -- ($(a6.north)+(-0.6,0)$);
+  \node[et,anchor=south] at (15.80,3.42) {triage results};
+  \draw[opt] (l3.east) -| (a6.north);
+  \node[et,anchor=south] at (20.74,5.24) {annex only};
+
+  % ---------- legend ----------
+  \draw[main] (-2.05,-3.87) -- (-1.20,-3.87);
+  \node[et,anchor=west] (lgA) at (-1.05,-3.87)
+       {\textbf{deterministic path} --- no model, no network, no
+        randomness};
+  \draw[opt]  (-2.05,-4.43) -- (-1.20,-4.43);
+  \node[et,anchor=west] (lgB) at (-1.05,-4.43)
+       {\textbf{optional path} --- off by default; annex only, never the
+        score};
+  \coordinate (lgc) at (-2.15,-3.87);
+  \begin{scope}[on background layer]
+    \node[draw=black!45,rounded corners=2pt,fill=black!3,inner sep=6pt,
+          fit=(lgA)(lgB)(lgc)] {};
+  \end{scope}
+
+  % ---------- step identifiers ----------
+  \foreach \n/\tag in {a1/A1, a3/A3, a4/A4, a5/A5, a6/A6}
+    \node[tg] at ($(\n.north west)+(0.28,0)$) {\tag};
+  \node[tg] at ($(a2p.north west)+(0.28,0)$) {A2};
+\end{tikzpicture}

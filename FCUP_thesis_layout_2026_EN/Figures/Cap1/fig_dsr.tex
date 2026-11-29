@@ -1,0 +1,49 @@
+\begin{tikzpicture}[font=\small,
+    amb/.style={draw,rounded corners,fill=boxgray,align=center,
+                text width=3.2cm,minimum height=4.2cm,font=\footnotesize},
+    nuc/.style={draw,very thick,rounded corners,fill=boxblue,align=center,
+                text width=3.8cm,minimum height=4.2cm,font=\footnotesize},
+    base/.style={draw,rounded corners,fill=boxgreen,align=center,
+                text width=3.2cm,minimum height=4.2cm,font=\footnotesize},
+    rot/.style={-{Stealth[length=2.4mm]},thick}]
+
+  \node[amb]  (a) at (0,0)
+       {\textbf{Environment}\\[5pt]
+        Organisations that operate services and infrastructure\\[4pt]
+        \emph{Problem:} misconfigurations are a dominant cause of incidents and have no metric of their own\\[4pt]
+        \emph{Chapter~\ref{cap:introducao}}};
+
+  \node[nuc]  (b) at (6.6,0)
+       {\textbf{Design cycle}\\[5pt]
+        \textsf{Build} the artefact\\[2pt]
+        $\downarrow$\\[2pt]
+        \textsf{Evaluate} against an independent reference\\[2pt]
+        $\downarrow$\\[2pt]
+        \textsf{Refine}\\[4pt]
+        \emph{Chapters \ref{cap:metodo}--\ref{cap:avaliacao}}};
+
+  \node[base] (c) at (13.2,0)
+       {\textbf{Knowledge base}\\[5pt]
+        CCSS (NISTIR 7502), CVSS, SCAP, CCE\\[4pt]
+        CIS and DISA benchmarks\\[4pt]
+        Language models and retrieval\\[4pt]
+        \emph{Chapters \ref{cap:fundamentos}--\ref{cap:estadoarte}}};
+
+  % relevance cycle
+  \draw[rot] ([yshift=11mm]a.east) -- ([yshift=11mm]b.west)
+        node[midway,above,font=\scriptsize,align=center] {requirements\\R1--R3};
+  \draw[rot] ([yshift=-11mm]b.west) -- ([yshift=-11mm]a.east)
+        node[midway,below,font=\scriptsize,align=center] {application\\and utility};
+  \node[font=\scriptsize\itshape,align=center] at (3.3,-2.55) {relevance cycle};
+
+  % rigour cycle
+  \draw[rot] ([yshift=11mm]c.west) -- ([yshift=11mm]b.east)
+        node[midway,above,font=\scriptsize,align=center] {foundations\\and methods};
+  \draw[rot] ([yshift=-11mm]b.east) -- ([yshift=-11mm]c.west)
+        node[midway,below,font=\scriptsize,align=center] {contributions\\C1--C9};
+  \node[font=\scriptsize\itshape,align=center] at (9.9,-2.55) {rigour cycle};
+
+  % design cycle
+  \node[font=\scriptsize\itshape,align=center] at (6.6,-2.55) {design cycle};
+
+\end{tikzpicture}

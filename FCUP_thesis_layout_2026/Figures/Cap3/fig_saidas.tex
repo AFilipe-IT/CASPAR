@@ -1,0 +1,39 @@
+\begin{tikzpicture}[font=\small,node distance=0.45cm,
+    cx/.style={draw,rounded corners,align=left,text width=5.6cm,
+               inner sep=7pt,font=\scriptsize},
+    perg/.style={align=center,text width=5.6cm,font=\scriptsize\itshape}]
+
+  \node[cx,fill=boxgray] (a) at (0,0)
+       {\textbf{Veredicto por controlo}\\
+        {\scriptsize OpenSCAP, CIS-CAT, Trivy, Checkov}\\[5pt]
+        \ttfamily\scriptsize
+        xccdf\_rule\_0021 \ \textcolor{warnred}{fail}\\
+        xccdf\_rule\_0034 \ \textcolor{okgreen}{pass}\\
+        xccdf\_rule\_0047 \ \textcolor{warnred}{fail}\\
+        \dots\\
+        24 controlos falhados};
+
+  \node[cx,fill=boxgray,right=1.0cm of a] (b)
+       {\textbf{Agregado de cobertura}\\
+        {\scriptsize percentagem do CIS-CAT, índice do Lynis}\\[5pt]
+        \ttfamily\scriptsize
+        Conformidade: 80\%\\
+        Hardening index: 64/100\\[5pt]
+        \rmfamily\itshape
+        dois sistemas com o mesmo valor podem falhar controlos
+        completamente diferentes};
+
+  \node[cx,fill=boxgreen,very thick,right=1.0cm of b] (c)
+       {\textbf{Medida contínua de gravidade}\\
+        {\scriptsize o que um CVM devolve}\\[5pt]
+        \ttfamily\scriptsize
+        PermitRootLogin yes \ \ \textcolor{warnred}{7,5}\\
+        ServerTokens Full \ \ \ \ 5,0\\
+        Banner (ausente) \ \ \ \ \ 2,6\\[5pt]
+        \rmfamily
+        vector CCSS e texto de origem associados a cada valor};
+
+  \node[perg,below=of a] {responde a\\\textbf{«estou conforme?»}};
+  \node[perg,below=of b] {responde a\\\textbf{«quanto falta?»}};
+  \node[perg,below=of c] {responde a\\\textbf{«o que corrijo primeiro?»}};
+\end{tikzpicture}

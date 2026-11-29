@@ -1,0 +1,944 @@
+\chapter{Implementação de referência}
+\label{cap:implementacao}
+
+Este capítulo descreve como a metodologia definida no
+Capítulo~\ref{cap:metodo} foi convertida num sistema em funcionamento, pela
+ordem por que o próprio sistema procede: um \emph{benchmark} publicado é obtido
+e decomposto, os controlos que contém são reconhecidos, as seis submétricas
+CCSS são atribuídas a cada um sem intervenção humana, o resultado é verificado e
+armazenado, e a avaliação de uma máquina real usa o que ficou armazenado.
+
+Dois termos ocorrem ao longo de todo o capítulo. Uma \emph{directiva} é uma
+definição de configuração acompanhada do valor que lhe é dado: a linha
+\code{ServerTokens Full} num ficheiro de configuração do Apache é uma directiva
+com o nome \code{ServerTokens} e o valor \code{Full}. Um \emph{alvo} é uma
+tecnologia cuja configuração a plataforma sabe ler, como o Apache ou o
+PostgreSQL.
+
+O sistema tem cerca de 28\,000 linhas de Python cobertas por 1\,148 testes
+automáticos, e distribui uma base de conhecimento com 514 regras pontuadas e 32
+cadeias de ataque repartidas por doze alvos.
+
+\section{Arquitectura da implementação}
+\label{sec:organizacao}
+
+O sistema divide-se em duas metades que nunca se misturam, segundo a separação
+em duas fases definida no Capítulo~\ref{cap:metodo}
+(Figura~\ref{fig:subsistemas}). Uma das metades constrói a base de
+conhecimento, e é aí que reside tudo o que é lento, imprevisível ou dependente
+de um serviço externo: a descarga dos \emph{benchmarks}, a indexação do seu
+texto e a invocação do modelo de linguagem. A outra
+metade avalia uma máquina contra a base construída: compara a configuração com
+as regras armazenadas, faz a aritmética CCSS, detecta cadeias de ataque e
+regista em cada relatório como este foi produzido.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.52\textwidth}{!}{\input{Figures/Cap5/fig_subsistemas}}}
+\caption[Organização geral da implementação]{Organização da implementação. Os
+subsistemas de construção produzem a base de conhecimento; os de avaliação
+consomem-na.}
+\label{fig:subsistemas}
+\end{figure}
+
+A separação é imposta e não meramente convencional: nada na metade de avaliação
+faz referência à metade de construção em ponto algum do seu código, e um
+programa verifica-o automaticamente. Todos os componentes capazes de fazer
+divergir duas execuções sobre a mesma entrada ficam do lado da construção,
+condição sob a qual a avaliação corre sem acesso à rede e devolve sempre a mesma
+resposta, como R1 exige.
+
+Um pormenor da comparação tem consequências mais adiante. Para decidir se uma
+definição está errada, o sistema procura-a na base por três coisas e mais
+nenhuma --- a que tecnologia pertence, o nome da definição e o valor que tem
+--- e nunca pergunta de onde a definição foi lida
+(Secção~\ref{sec:v2}).
+
+\section{Extensibilidade por alvo}
+\label{sec:alvo}
+
+Um dos requisitos estabelecidos no Capítulo~\ref{cap:metodo} determinava que
+suportar uma tecnologia nova não exigisse modificação alguma do motor de
+avaliação (Secção~\ref{sub:contrato}). A implementação cumpre-o separando o
+sistema em duas partes. O motor de avaliação contém tudo o que é comum a todas
+as tecnologias: a comparação das directivas com a base de conhecimento, a
+pontuação CCSS, a análise de cadeias de ataque e a produção dos relatórios.
+Tudo o que é específico de uma tecnologia fica num componente de \emph{software}
+separado, a que se chama \emph{plugin}.
+
+Um \emph{plugin} é responsável por aquilo que o motor de avaliação não pode
+saber por si. Sabe onde costumam estar os ficheiros de configuração da sua
+tecnologia, como estão estruturados, como devem ser lidos e que directivas
+determinam propriedades como a exposição à rede. O \emph{plugin} do Apache
+conhece directivas como \code{Listen} e blocos como \code{<VirtualHost>}; o do
+PostgreSQL conhece parâmetros como \code{listen\_addresses} e \code{ssl}. Esse
+conhecimento existe apenas dentro do \emph{plugin} correspondente, e o motor
+mantém-se independente de qualquer tecnologia em particular.
+
+\subsection{A interface dos \emph{plugins}}
+\label{sub:interface-plugin}
+
+Para que todos os \emph{plugins} se comportem da mesma maneira, todos
+implementam a mesma interface: a classe abstracta \code{Target} abaixo,
+que declara quatro operações, uma por cada ponto em
+que uma avaliação precisa de conhecimento específico da tecnologia. Um
+\emph{plugin} é um directório dentro do pacote \code{plugins} que contém o
+analisador sintáctico, as regras de perfil e o programa de construção de uma
+tecnologia; importar o seu módulo regista uma instância da sua subclasse de
+\code{Target} num registo global do processo, pelo que o núcleo nunca importa um
+\emph{plugin} pelo nome nem detém lista alguma de tecnologias suportadas.
+
+\begin{lstlisting}[style=Python,title=\excerpttitle{A interface dos \emph{plugins}}]
+class Target(ABC):
+
+    @abstractmethod
+    def detect(self, path: str) -> bool: ...
+
+    def detection_confidence(self, path: str) -> int:
+        return self.metadata().priority
+
+    @abstractmethod
+    def parse_config(self, path: str) -> list[Directive]: ...
+
+    @abstractmethod
+    def get_profile(self, directives: list[Directive]) -> SystemProfile: ...
+
+    @abstractmethod
+    def metadata(self) -> TargetMetadata: ...
+\end{lstlisting}
+
+A primeira operação, \code{detect}, decide se uma configuração pertence à
+tecnologia que o \emph{plugin} implementa. Quando uma avaliação começa, o motor
+coloca essa pergunta a todos os \emph{plugins} registados até que um reconheça a
+entrada, e é isso que permite acrescentar uma tecnologia sem alterar o motor.
+Tem de ser determinística e sem efeitos colaterais, porque é invocada em todos
+os \emph{plugins} para cada entrada; no \emph{plugin} do Apache examina o nome
+do ficheiro, o directório que o contém e marcadores como \code{<VirtualHost} à
+cabeça do ficheiro.
+
+Escolhido o \emph{plugin}, \code{parse\_config} lê a sintaxe nativa da
+configuração e converte-a na representação uniforme da
+Secção~\ref{sub:definicoes}. A conversão é necessária porque cada tecnologia
+escreve a sua configuração de maneira diferente, ao passo que o motor espera
+sempre a mesma forma interna, e é a parte substantiva de um \emph{plugin}:
+segue directivas \code{include}, expande padrões de ficheiro, aplana blocos
+aninhados e emite uma \code{Directive} por cada instrução de configuração que
+encontra. Uma \code{Directive} transporta cinco campos: o nome da directiva, o
+seu valor, o bloco onde foi encontrada, o ficheiro de onde veio e o número da
+linha dentro desse ficheiro. Como o número de linha viaja com ela, qualquer
+achado de um relatório pode ser reconduzido à linha que o originou.
+
+A terceira operação, \code{get\_profile}, examina as directivas analisadas para
+determinar propriedades contextuais do sistema que governam as métricas CCSS de
+ambiente, como a de o serviço ser alcançável a partir da rede ou apenas
+localmente: no Apache, um \code{Listen} num endereço que não seja de
+\emph{loopback} produz um vector de acesso de Rede. Por fim, \code{metadata}
+devolve a descrição estática da tecnologia, lida uma só vez no registo: o
+identificador que indexa a base de conhecimento, a versão do produto, o
+\emph{benchmark} de onde as regras foram construídas e as directivas que revelam
+a versão em execução. É necessária para comparar directivas com a base de
+conhecimento, mas não participa na avaliação propriamente dita.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.42\textwidth}{!}{\input{Figures/Cap5/fig_plugin}}}
+\caption[Percurso de uma configuração por um \emph{plugin}]{Percurso de uma
+configuração por um \emph{plugin}. Só a caixa do meio conhece a tecnologia.}
+\label{fig:plugin}
+\end{figure}
+
+Uma consequência importante deste desenho é que o motor de avaliação nunca
+processa directamente uma configuração de Apache, de PostgreSQL ou de
+Kubernetes (Figura~\ref{fig:plugin}). Qualquer que seja o formato original,
+todos os \emph{plugins} produzem os mesmos registos \code{Directive} e, feita a
+conversão, o motor não consegue distinguir que tecnologia os originou; o mesmo
+algoritmo de pontuação aplica-se por isso a todos os alvos suportados. É
+também a razão pela qual a extensão da Secção~\ref{sec:v2} não precisou de um
+segundo percurso de pontuação.
+
+O único trato que resta ao motor com os \emph{plugins} é escolher um. Percorre
+o registo, invoca \code{detect} em cada um e guarda os que reclamam a entrada;
+se mais do que um a reclamar, \code{detection\_confidence} decide entre eles,
+mostrado abaixo. O \code{parse\_config} do vencedor é então invocado
+uma vez e, a partir desse momento, o \emph{plugin} não volta a intervir.
+
+\begin{lstlisting}[style=Python,title=\excerpttitle{Selecção do \emph{plugin}}]
+def select_plugin(path: str) -> Target:
+    candidates = [p for p in _REGISTRY if p.detect(path)]
+    if not candidates:
+        raise RuntimeError(f"No registered plugin can handle input: {path}")
+    return max(candidates, key=lambda p: p.detection_confidence(path))
+\end{lstlisting}
+
+São actualmente distribuídos doze \emph{plugins} que implementam esta interface
+(Tabela~\ref{tab:alvos}). Os seus formatos de configuração têm pouco em comum,
+das listas planas de chave e valor aos blocos aninhados noutros blocos, ao XML,
+aos manifestos YAML declarativos e a três dialectos de infraestrutura como
+código. Nenhum obrigou a alterar a interface. Seis analisadores partilhados, um
+por família de sintaxe, fazem a leitura, e o \code{parse\_config} de um
+\emph{plugin} é normalmente um adaptador fino sobre um deles.
+
+\begin{table}[t]
+\centering
+\small
+\caption[Tecnologias suportadas]{As doze tecnologias na base de conhecimento
+distribuída.}
+\label{tab:alvos}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Alvo} & \textbf{Formato de configuração} & \textbf{Regras} & \textbf{Proveniência} \\
+\midrule
+\code{azure-iac}    & HCL / ARM JSON / Bicep & 220 & mapeada \\
+\code{docker}       & chave-valor            &  57 & CIS \\
+\code{tomcat}       & XML hierárquico        &  49 & CIS \\
+\code{redis}        & chave-valor            &  36 & CIS \\
+\code{apache-httpd} & blocos aninhados       &  35 & CIS \\
+\code{postgresql}   & chave-valor            &  26 & CIS \\
+\code{mysql}        & chave-valor            &  23 & CIS \\
+\code{nginx}        & blocos aninhados       &  18 & CIS \\
+\code{ubuntu}       & chave-valor            &  18 & CIS \\
+\code{ssh}          & chave-valor            &  17 & CIS \\
+\code{kubernetes}   & YAML declarativo       &  10 & curada \\
+\code{dockerfile}   & instruções imperativas &   5 & curada \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Total}} & \textbf{514} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Acrescentar um alvo}
+\label{sub:novo-alvo}
+
+Suportar uma décima terceira tecnologia não altera ficheiro algum dos
+existentes. O \emph{benchmark} é primeiro obtido, seja por correspondência do
+nome do serviço com um catálogo de fontes públicas, seja fornecido pelo
+operador. A cascata de extracção da Secção~\ref{sub:candidatos} é depois corrida
+sobre ele, e os controlos que recupera são apresentados para confirmação antes
+de algo ser escrito, cada um com a proveniência mostrada na
+Figura~\ref{fig:registo}.
+
+Após confirmação, um gerador escreve os ficheiros do \emph{plugin} a partir de
+uma especificação curta: o formato de
+configuração, os nomes de ficheiro e os directórios a procurar e a directiva que
+liga o serviço a uma interface de rede. Nenhum modelo de linguagem intervém. O
+\code{parser.py} gerado reexporta um dos analisadores partilhados, pelo que uma
+tecnologia de chave e valor não precisa que se escreva código de leitura algum.
+O percurso de construção da Secção~\ref{sec:construcao-impl} preenche
+em seguida a base de conhecimento para o novo alvo. Só resta trabalho manual
+onde os valores gerados por omissão sejam demasiado grosseiros: substituir o
+\code{detect} ou a regra de perfil e voltar a correr a bateria de testes, que
+exercita a interface contra todos os \emph{plugins} registados e não contra uma
+lista fixa de tecnologias, mostrado abaixo. Cinco dos doze
+\emph{plugins} distribuídos foram produzidos deste modo; os restantes foram
+escritos à mão, por a sua sintaxe exigir um analisador próprio.
+
+\begin{lstlisting}[style=Bash,title=\excerpttitle{Acrescentar um alvo}]
+caspar plugin fetch postgresql        # resolve e descarrega o benchmark
+caspar plugin add --source <documento> # extrai controlos, gera plugin, constroi
+pytest tests/                         # valida contra a interface partilhada
+\end{lstlisting}
+
+\subsection{Evolução do mecanismo de detecção}
+\label{sub:priority}
+
+O uso repetido obrigou a uma revisão, no único ponto em que os \emph{plugins}
+não são independentes uns dos outros: dois \emph{plugins} podem reclamar o mesmo
+ficheiro. As primeiras versões resolviam o conflito por uma prioridade inteira
+arbitrária que cada \emph{plugin} declarava no seu próprio \code{metadata},
+ganhando o número mais alto. Ainda que funcional, o mecanismo não tinha
+significado semântico e tornava difícil justificar o desfecho de um conflito.
+
+Foi substituído por \code{detection\_confidence}, que devolve uma de quatro
+categorias de evidência definidas uma só vez no módulo da interface, desde um nome de ficheiro que identifica a
+tecnologia sem ambiguidade, passando por um marcador sintáctico que só ela usa
+e pelo facto de estar no directório esperado, até uma palavra-chave genérica.
+Os conflitos são hoje resolvidos comparando espécies de evidência e
+não números, e o desfecho explica-se numa frase: um \emph{plugin} reconheceu o
+ficheiro pelo nome e o outro apenas pelo directório.
+
+\section{Construção da base de conhecimento}
+\label{sec:construcao-impl}
+
+A construção transforma um documento publicado por uma organização de segurança
+--- uma centena de páginas de recomendações em prosa --- em regras verificáveis
+mecanicamente e pontuadas. Cada etapa consome o artefacto que a anterior
+produziu: o PDF ou XCCDF publicado torna-se texto com a disposição preservada,
+o texto é segmentado num registo por recomendação, os registos que descrevem
+uma definição de configuração tornam-se controlos candidatos, a cada candidato
+são atribuídas as seis submétricas CCSS, o resultado é validado contra uma
+categoria de severidade externa e o que sobrevive é escrito, uma linha por
+regra, num ficheiro SQLite. A Figura~\ref{fig:construcao} mostra as etapas e
+os artefactos laterais que cada uma lê ou escreve.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.40\textwidth}{!}{\input{Figures/Cap5/fig_construcao}}}
+\caption[Percurso de construção]{Percurso de construção; à esquerda, os
+artefactos laterais que cada etapa consome ou produz. A quarta etapa é a única
+em que um modelo de linguagem intervém.}
+\label{fig:construcao}
+\end{figure}
+
+\subsection{Obtenção do documento de origem}
+\label{sub:aquisicao}
+
+São suportados três tipos de fonte: um \emph{benchmark} CIS no formato PDF em
+que é publicado; um STIG da DISA em XCCDF, o formato XML em que esses documentos
+são distribuídos; e, para sistemas operativos, as edições do SCAP Security Guide
+do projecto ComplianceAsCode.
+
+As três diferem na maneira como o documento é efectivamente obtido. O CIS
+distribui os seus \emph{benchmarks} em PDF mediante registo gratuito no seu
+próprio portal e não publica endereço de descarga sem autenticação, pelo que o
+ficheiro é obtido pelo operador e entregue a
+\code{caspar plugin add --source <ficheiro>.pdf}; foi por esta via que a maioria
+dos alvos da Tabela~\ref{tab:alvos} foi construída. Os STIG da DISA são o caso
+catalogado: um ficheiro JSON faz corresponder quarenta e três nomes de serviço
+--- servidores web e de aplicações, bases de dados, plataformas de contentores,
+sistemas operativos e equipamentos de rede --- ao endereço de um repositório
+público de STIG, e o \code{caspar plugin fetch <serviço>} descarrega a
+exportação estruturada, converte-a em XCCDF~1.1 e, com \code{--then-install},
+entrega-a directamente à construção. Uma entrada pode indicar uma segunda fonte,
+tentada quando a primeira falha, e a descarga usa apenas a biblioteca padrão. O
+SCAP Security Guide é o mais simples dos três: as suas edições são arquivos
+publicados sem autenticação, com um ficheiro XCCDF por produto ---
+\code{ssg-ubuntu2204-xccdf.xml} e os seus congéneres --- e esse ficheiro é dado
+ao \code{plugin add} tal como seria um STIG.
+
+As fontes que ainda não são XCCDF são convertidas para esse formato antes de
+mais nada, para que um único troço de código leia todas as fontes estruturadas e
+não se escreva um leitor novo por cada entidade publicadora. A fonte catalogada
+dos STIG por serviço passou entretanto a exigir autenticação, pelo que esses
+\emph{benchmarks} têm hoje de ser descarregados manualmente
+(Secção~\ref{sec:limitacoes}).
+
+\subsection{Extracção de recomendações estruturadas a partir dos documentos de
+\emph{benchmark}}
+\label{sub:segmentacao}
+
+Os benchmarks de segurança são escritos para leitores humanos e não para
+processamento automático: um documento de algumas centenas de páginas em que
+cada recomendação é uma secção numerada com um título, uma fundamentação, um
+procedimento de auditoria e uma remediação. Antes de estas recomendações
+poderem ser avaliadas automaticamente, o documento tem de se tornar numa
+representação estruturada em que cada recomendação é um registo individual
+com os campos de que as etapas seguintes precisam. É esta etapa que produz
+esses registos: uma recomendação cuja remediação ficou truncada não dá regra
+nenhuma, e uma cujas fronteiras foram mal colocadas dá uma regra construída
+com os valores da vizinha.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap5/fig_ingestao}}}
+\caption[Do documento publicado às recomendações indexadas]{Do documento
+publicado às recomendações indexadas; o formato decide apenas que leitor é
+usado.}
+\label{fig:ingestao}
+\end{figure}
+
+Os dois formatos partem de distâncias muito diferentes desse objectivo
+(Figura~\ref{fig:ingestao}), e cada um tem um leitor próprio.
+
+O XCCDF é XML com um esquema publicado, pelo que o leitor percorre a árvore do
+documento: cada elemento de regra é visitado, e o seu identificador, a
+severidade, o título, o texto de correcção e o conteúdo de verificação são
+lidos dos atributos e dos elementos filhos que o esquema define. A DISA publica
+sob duas revisões desse esquema, e um só leitor serve as duas. O que o XCCDF
+oferece é, contudo, o registo e não a regra: o seu texto de correcção é prosa
+dirigida a um administrador e não o enunciado de uma directiva e de dois
+valores, pelo que o terno de que a Secção~\ref{sub:candidatos} precisa
+continua a ser recuperado pelo modelo de linguagem, uma regra de cada vez. Uma
+construção executada sem modelo guarda cada regra com o seu identificador e
+severidade, assinalada para revisão, em vez de a descartar.
+
+Ao contrário do XCCDF, os documentos PDF não contêm nenhuma representação
+estrutural explícita das suas recomendações: preservam apenas a disposição
+visual da página, o que torna necessária uma etapa adicional de extracção.
+Como os \emph{benchmarks} da CIS são distribuídos como ficheiros PDF digitais
+e não como imagens digitalizadas, não é necessária nenhuma etapa de
+reconhecimento óptico de caracteres; o texto é extraído directamente, usando
+o \code{pdftotext}, o extractor da suite poppler, no seu modo de preservação
+da disposição da página. Preferiu-se um conversor externo a uma biblioteca
+ligada ao processo por três razões: o poppler já está presente na imagem,
+pelo que não há dependência a fixar para que a construção seja reprodutível;
+a sua saída para um dado ficheiro é fixa; e um auditor pode executar o mesmo
+comando sobre o mesmo PDF e ver exactamente o texto com que a plataforma
+trabalhou.
+
+Preservar a disposição da página é essencial porque tudo o que a etapa faz a
+seguir assenta em pistas estruturais --- fronteiras de linha, indentação,
+cabeçalhos e etiquetas de campo que abrem uma linha --- sem as quais as
+fronteiras das recomendações e as directivas de configuração não podem ser
+identificadas de forma fiável. A remediação da recomendação sobre o
+\code{KeepAlive}, por exemplo, é impressa numa linha só sua, \code{KeepAlive
+On}, e o padrão que a reconhece (Secção~\ref{sub:candidatos}) só aceita uma
+linha quando esta se divide em exactamente dois \emph{tokens}; reescoada numa
+frase, essa linha deixa de se dividir e a recomendação não dá regra nenhuma.
+
+O texto convertido é depois processado sequencialmente. As recomendações são
+localizadas por uma expressão que o editor imprime à cabeça de todas elas: a
+linha que declara o perfil a que a recomendação se aplica. Todas as
+ocorrências desse literal são encontradas numa só passagem, e cada
+recomendação vai de uma ocorrência à seguinte, sem recorrer a números de
+página, ao índice, ou a qualquer pressuposto sobre quantas recomendações o
+documento contém.
+
+O identificador e o título ficam acima desse marcador e não dentro do
+segmento, e são recuperados por uma expressão regular emparelhada contra uma
+janela limitada do texto que o precede --- larga o bastante para o cabeçalho
+e as linhas em branco à sua volta, estreita o bastante para não alcançar a
+recomendação anterior. A primeira linha que emparelha fornece os dois campos:
+o padrão exige um número de secção com pelo menos duas componentes separadas
+por ponto, para que um cabeçalho de capítulo como \code{9 Logging} não
+emparelhe, seguido do imperativo com que o editor formula todas as
+recomendações. Um segmento sem nenhuma linha que emparelhe --- uma
+introdução, um anexo --- é descartado em vez de guardado como registo com
+identificador vazio.
+
+Os campos são localizados da mesma forma: cada um vai da etiqueta que o
+\emph{benchmark} imprime para ele --- \code{Remediation:}, \code{Default
+Value:}, e assim por diante --- até à etiqueta que abre o seguinte. Dois
+casos são tratados explicitamente. Quando a etiqueta de abertura falta ---
+uma recomendação sem secção de valor por omissão, por exemplo --- o campo
+fica vazio, lido pela etapa seguinte como ausência de prova e não como valor
+vazio. Quando a etiqueta de abertura existe mas a de fecho não, o campo é
+limitado em vez de se estender até ao fim do documento, pelo que uma etiqueta
+em falta custa um campo truncado e não um registo que engole tudo o que vem a
+seguir. O nível de perfil é normalizado aos dois valores que o
+\emph{benchmark} usa, porque é ele que decide se uma recomendação pertence
+sequer ao perfil que está a ser construído. A Figura~\ref{fig:regex} ilustra
+as duas extracções sobre a recomendação do \code{KeepAlive}: o padrão do
+cabeçalho recupera identificador, título e nível, e as etiquetas de campo
+recuperam o resto do texto.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.62\textwidth}{!}{\input{Figures/Cap5/fig_regex_extraction}}}
+\caption[Do texto impresso a uma recomendação estruturada]{A extracção por
+expressão regular transforma a recomendação impressa num registo
+estruturado; nenhum dos dois passos consulta um modelo de linguagem.}
+\label{fig:regex}
+\end{figure}
+
+Nenhuma das âncoras é tipográfica; ambas são fraseologia que o editor emite
+mecanicamente, já que o corpo, o peso e a cor da letra são precisamente o que
+a conversão para texto descarta. Uma família de \emph{benchmarks} que formule
+os cabeçalhos de outra maneira precisa de um padrão próprio, mas dentro de uma
+família o leitor mantém-se estável entre edições, o que transforma a
+actualização de um \emph{benchmark} numa nova execução e não numa nova
+implementação.
+
+O resultado é um registo \code{StructuredRecommendation} com o identificador
+do \emph{benchmark}, o título, o nível de perfil, os campos descritivos e as
+directivas de configuração detectadas dentro da recomendação
+(Figura~\ref{fig:struct}); é esta representação que serve de entrada às
+etapas de extracção e de pontuação que se seguem. As directivas são
+detectadas emparelhando o texto da recomendação com uma lista de nomes de
+directiva conhecidos, o que permite à etapa seguinte perguntar se o primeiro
+\emph{token} de uma linha é uma directiva \emph{desta recomendação} e não
+meramente uma palavra capitalizada. Essa lista é a do Apache, a tecnologia
+contra a qual o leitor foi escrito: num \emph{benchmark} de outra tecnologia
+não emparelha nada, os padrões da Secção~\ref{sub:candidatos} não disparam e
+essas recomendações chegam ao modelo --- uma limitação da implementação e não
+da abordagem (Secção~\ref{sec:limitacoes}).
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.78\textwidth}{!}{\input{Figures/Cap5/fig_struct_record}}}
+\caption[O registo de recomendação estruturada]{Os campos de um
+\code{StructuredRecommendation}, preenchidos a partir da recomendação
+\code{KeepAlive} da Figura~\ref{fig:regex}.}
+\label{fig:struct}
+\end{figure}
+
+A Figura~\ref{fig:registo} situa este registo no encadeamento mais alargado,
+seguindo a mesma recomendação do \emph{benchmark} do Apache por todas as
+representações que toma, desde a página impressa até à regra pontuada.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap5/fig_registo}}}
+\caption[Uma recomendação ao longo do encadeamento]{Uma recomendação do
+\emph{benchmark} CIS do Apache em cada representação por que passa; só as duas
+primeiras pertencem a esta etapa.}
+\label{fig:registo}
+\end{figure}
+
+Esta representação estruturada beneficia as etapas seguintes de três formas:
+os padrões da Secção~\ref{sub:candidatos} procuram apenas no campo da
+remediação e no do valor por omissão, pelo que uma linha de dois
+\emph{tokens} é lida como uma directiva e o seu valor sem ser confundida com
+as mesmas palavras na prosa em redor; o modelo, quando é consultado, recebe
+uma recomendação e não uma página, pelo que responde a uma pergunta com três
+respostas possíveis em vez de a resumir; e o identificador acompanha a regra
+até ao relatório, pelo que um achado pode ser reconduzido à secção numerada
+de onde veio, como o R3 exige.
+
+Nenhum modelo de linguagem é usado nesta etapa: a segmentação e o recorte dos
+campos têm uma resposta correcta que decorre das convenções do próprio
+documento, uma construção que tem de ser reprodutível a partir do manifesto
+da Secção~\ref{sub:persistencia} não pode conter um passo cuja saída varie
+entre execuções sobre a mesma entrada, e a análise determinística falha de
+forma visível --- uma fronteira mal colocada manifesta-se num identificador
+em falta ou num campo vazio, ambos contáveis.
+
+As recomendações são por fim indexadas para que um nome de directiva possa
+servir para encontrar as passagens que dele tratam, usando um modelo de
+frequência de termo\slash frequência inversa nos documentos construído apenas
+com a biblioteca padrão: cada termo é ponderado tanto mais quanto mais raro
+for no documento, e as consultas são respondidas por semelhança do cosseno.
+Como as consultas correspondem a nomes de directiva que ocorrem literalmente
+no \emph{benchmark}, preferiu-se a indexação lexical a \emph{embeddings}
+semânticos: evita-se uma dependência adicional, mantém-se determinístico, e
+as passagens recuperadas ficam totalmente explicáveis.
+
+A Figura~\ref{fig:pipeline} resume toda esta etapa: uma recomendação impressa
+transforma-se em texto, depois num registo estruturado e, nas etapas
+descritas a seguir, num controlo candidato e por fim numa regra pontuada na
+base de conhecimento.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap5/fig_pipeline_overview}}}
+\caption[O encadeamento da recomendação, de ponta a ponta]{O encadeamento da
+recomendação desde o \emph{benchmark} impresso até à regra da base de
+conhecimento.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Identificação dos controlos candidatos}
+\label{sub:candidatos}
+
+Nem toda a recomendação de um \emph{benchmark} pode dar origem a uma regra, e a
+maioria das que podem é reconhecível sem modelo de linguagem. A extracção começa
+por isso por uma cascata de verificações baratas e só invoca o modelo para o que
+elas deixam por resolver (Figura~\ref{fig:cascata}).
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.38\textwidth}{!}{\input{Figures/Cap5/fig_extraccao}}}
+\caption[Cascata de extracção]{A cascata de extracção aplicada a cada secção do
+\emph{benchmark}. Cada nível é tentado por ordem; o modelo de linguagem só é
+consultado quando os três níveis heurísticos falham.}
+\label{fig:cascata}
+\end{figure}
+
+As recomendações são primeiro separadas entre as que dizem respeito a uma
+definição de configuração e as que não. Aquela cuja remediação consiste em
+comandos de consola --- mudar o dono de um ficheiro, instalar um pacote ---
+descreve um procedimento e é posta de parte.
+
+As restantes são examinadas por três padrões textuais, procurando cada um deles
+um nome que a plataforma já sabe ser directiva daquela tecnologia. O primeiro
+aceita uma linha da remediação composta por uma directiva conhecida seguida de
+um único valor, toma esse valor como o recomendado e procura no campo do valor
+por omissão o valor a assinalar como inseguro. O segundo aplica-se quando a
+remediação não contém tal linha mas o campo do valor por omissão é ele próprio
+uma directiva e um valor; o terceiro reconhece a afirmação de que uma
+funcionalidade está activa por omissão, o que produz uma regra sobre uma
+definição que tem de estar presente.
+
+Ancorar os padrões na lista de directivas da
+Secção~\ref{sub:segmentacao} é o que os torna fiáveis: os \emph{benchmarks} são densos em nomes de ficheiro, comandos e
+parâmetros com aparência idêntica à de directivas, e padrões menos exigentes
+produziriam muitas regras espúrias.
+
+Só o que a cascata resolve com confiança é aceite tal como está. O remanescente
+segue para o modelo de linguagem, ao qual se coloca uma pergunta
+deliberadamente estreita com três respostas possíveis: a recomendação descreve
+uma definição com um valor inseguro e um valor seguro concretos; exige que uma
+definição esteja presente; ou não descreve nenhuma das coisas. Uma recomendação
+que o modelo também declina é listada para revisão humana em vez de descartada
+em silêncio. As regras produzidas pelo modelo são armazenadas com confiança
+inferior à das que um padrão emparelhou com nitidez, e o
+Capítulo~\ref{cap:avaliacao} relata como se repartem entre as duas as 514
+regras.
+
+\subsection{Atribuição das métricas CCSS}
+\label{sub:metricas-impl}
+
+Atribuir as submétricas é onde uma frase de aconselhamento se torna um número.
+Ao modelo não se pede o vector de métricas completo: duas das seis submétricas,
+o vector de acesso e o requisito de autenticação, nunca lhe são mencionadas,
+por serem fixadas no pior caso durante a construção e ajustadas à máquina
+efectivamente examinada no momento da avaliação. Ao modelo pedem-se as outras
+quatro, as duas submétricas temporais, uma justificação e uma frase de
+aconselhamento de remediação. A Figura~\ref{fig:metricas} traça todo o
+percurso, do controlo candidato às duas pontuações armazenadas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Figures/Rendered/cap5_fig_metric_assignment}
+\caption[O pipeline de atribuição das métricas CCSS]{O pipeline de
+atribuição das métricas CCSS: o contexto do \emph{benchmark} é obtido de
+forma determinística, o modelo de linguagem propõe as submétricas, e as
+equações da NISTIR~7502 transformam o vector validado nas duas pontuações
+armazenadas.}
+\label{fig:metricas}
+\end{figure}
+
+O pedido tem três partes fixas, reproduzidas na íntegra no
+Apêndice~\ref{sec:ap-prompt}. A primeira define cada submétrica em termos
+operacionais em vez de citar a NISTIR~7502, enunciando cada nível como uma
+condição que o atacante teria de satisfazer: a complexidade de acesso é Média e
+não Baixa, por exemplo, sempre que a exploração exija acesso de escrita à árvore
+de directórios publicada, uma posição entre cliente e servidor, credenciais
+obtidas de antemão ou vários passos preparatórios. As definições publicadas são
+qualitativas, e um modelo a quem só se dêem essas deriva para os extremos de
+todas as escalas.
+
+A segunda parte liga os intervalos de pontuação resultantes às categorias de
+severidade que a DISA publica. A terceira é um conjunto de exemplos
+resolvidos.
+
+A essas partes fixas junta-se a recomendação em processamento --- todos os seus
+campos, com a directiva e o valor inseguro que a etapa anterior extraiu --- e o
+pedido de um único objecto JSON com oito campos nomeados: as quatro submétricas
+base que o modelo pode decidir (\code{ac}, \code{c}, \code{i}, \code{a}), as
+duas temporais (\code{gel}, \code{grl}), uma justificação e uma frase de
+remediação. O excerto abaixo é um dos exemplos resolvidos e é, ao mesmo
+tempo, a forma exacta que uma resposta tem de ter para ser aceite. A
+temperatura de amostragem é baixa, porque a tarefa é uma escolha entre rótulos
+fixos e não escrita. O modelo por omissão é de dimensão intermédia, afinado
+para instruções e executado na máquina do próprio operador, o que mantém o texto
+do \emph{benchmark} fora da infraestrutura de terceiros.
+
+\begin{lstlisting}[style=JSON,basicstyle=\scriptsize\ttfamily,title=\excerpttitle{Exemplo de calibração}]
+{
+  "ac": "L",
+  "c": "P",
+  "i": "N",
+  "a": "N",
+  "gel": "M",
+  "grl": "H",
+  "justification": "ServerTokens Full exposes the Apache version and OS in
+    every HTTP response header, letting an attacker target known CVEs.",
+  "recommendation": "Set 'ServerTokens Prod' to expose only the product name."
+}
+\end{lstlisting}
+
+A resposta é lida procurando nela o primeiro objecto completo.
+Cada campo é depois confrontado com a curta lista de rótulos que pode tomar ---
+\code{ac} contra \{H, M, L\}, as três submétricas de impacto contra \{N, P,
+C\}, \code{gel} contra \{N, L, M, H\} e \code{grl} contra \{U, W, H\} ---
+e uma resposta que contenha um rótulo fora dessas listas é rejeitada por
+inteiro em vez de corrigida.
+
+A implementação disponibiliza ainda o procedimento de amostragem repetida que a
+metodologia admite como reforço opcional. A mesma recomendação é enviada ao
+modelo um número fixo de vezes e cada submétrica é decidida por maioria entre as
+respostas, separadamente das outras. Um empate é desfeito pelas tabelas de
+coeficientes da CCSS: dos dois rótulos empatados vence o que produz a pontuação
+mais alta para o vector completo. A taxa de
+concordância da submétrica menos consensual passa a ser a confiança registada
+para a regra. O procedimento é distribuído desactivado, porque multiplica o
+custo de uma construção. Quando todas as amostras falham a validação, a regra
+recorre a um vector deliberadamente pessimista e é armazenada com confiança
+nula.
+
+Por fim as pontuações base e temporal são calculadas uma só vez, por funções que
+implementam as equações da NISTIR~7502 e não usam nada além do vector que lhes é
+dado, e ficam armazenadas ao lado dele. Nada na fase de avaliação calcula o que
+uma construção não tenha já fixado.
+
+\subsection{Validação, cadeias e narrativas}
+\label{sub:validacao-impl}
+
+Entre a resposta do modelo e a base interpõem-se duas verificações automáticas.
+A primeira é a verificação de rótulos acabada de descrever, aplicada a todas as
+amostras. A segunda confronta a pontuação armazenada com uma opinião externa:
+muitas regras trazem um identificador CCE, a lista CCE do NIST regista a
+categoria de severidade que a DISA atribuiu a esse controlo, e uma rotina de
+validação confirma que a pontuação temporal armazenada cai dentro do intervalo
+que essa categoria cobre. A comparação é por categoria e não por número porque
+as fontes publicadas não dão pontuações decimais.
+
+Duas etapas adicionais escrevem na base. As cadeias de ataque --- combinações de
+achados individualmente moderados que em conjunto permitem algo pior --- são
+lidas de um \code{chains.json} curado quando o alvo tem um e propostas pelo
+modelo quando não tem; cada candidata é confrontada com as directivas que
+existem realmente na base, e cada uma regista se foi gerada ou escrita à mão,
+para que reconstruir um alvo não descarte silenciosamente trabalho curado. Uma
+última etapa escreve, para cada regra, uma narrativa armazenada como um objecto
+JSON com quatro campos: o que a definição faz, o que um atacante ganha, um
+cenário de exploração e uma frase por submétrica a explicar o valor que
+lhe foi dado. Essa narrativa é reproduzida nos relatórios, e é o que torna uma
+avaliação auditável no sentido que R3 exige.
+
+\subsection{Persistência}
+\label{sub:persistencia}
+
+Tudo o que os passos anteriores produzem tem de ser armazenado antes de uma
+avaliação o poder usar. A Figura~\ref{fig:esquema} mostra o esquema onde esta
+implementação de referência o armazena, e marca uma fronteira a que o resto
+desta secção volta: quais as tabelas escritas enquanto um alvo está a ser
+construído, e quais as escritas depois, enquanto está a ser avaliado.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.42\textwidth}{!}{\input{Figures/Cap5/fig_esquema}}}
+\caption[Esquema da base de conhecimento]{O esquema da base de conhecimento. A
+linha tracejada separa as tabelas escritas durante a construção das escritas
+durante a avaliação; a chaveta delimita o âmbito do resumo criptográfico.}
+\label{fig:esquema}
+\end{figure}
+
+Quatro tabelas ficam do lado da construção dessa fronteira. \code{targets}
+enumera os alvos suportados com o \emph{benchmark} e a versão a partir dos
+quais cada um foi construído. \code{misconfigurations} contém as regras --- o
+resultado da Fase~1. \code{attack\_chains} guarda as cadeias de ataque, cada
+uma como o conjunto de directivas que têm de estar todas erradas para que a
+cadeia se aplique --- o resultado da Fase~2. \code{version\_exploits} mantém,
+por versão de produto, os dados de vulnerabilidades e explorações que o
+\code{ccss fetch-exploits} recolhe, de modo que actualizar a informação de
+ameaça é, em si, algo que uma construção faz, e não algo que uma avaliação vai
+procurar pela rede. Exactamente uma tabela fica do outro lado:
+\code{scan\_results}, à qual se acrescenta uma linha por avaliação, contendo
+as pontuações, os achados, as cadeias que dispararam e, como o último
+parágrafo desta secção retoma, uma cópia da impressão digital que os
+produziu. Mais nenhuma tabela é escrita por qualquer um dos dois percursos ---
+um punhado de tabelas remanescentes regista estado operacional, como tarefas
+em segundo plano ou sessões de \code{caspar watch}, e não contém conhecimento
+próprio.
+
+A tabela de regras é o centro desse esquema, mostrada abaixo.
+
+\begin{lstlisting}[style=SQL,basicstyle=\scriptsize\ttfamily,title=\excerpttitle{Tabela de regras e índice de procura}]
+CREATE TABLE misconfigurations (
+    id                    TEXT PRIMARY KEY,
+    target_name           TEXT NOT NULL,   -- sobre o que e a regra
+    directive             TEXT NOT NULL,
+    bad_value             TEXT NOT NULL,
+    good_value            TEXT NOT NULL DEFAULT '',
+    rule_type             TEXT NOT NULL DEFAULT 'value',  -- 'value' | 'absence'
+    required_when         TEXT NOT NULL DEFAULT 'always', -- 'if_directive:<nome>'
+    expected_value_prefix TEXT NOT NULL DEFAULT '',
+    av TEXT, au TEXT, ac TEXT, c TEXT, i TEXT, a TEXT,    -- vector base CCSS
+    gel TEXT DEFAULT 'ND', grl TEXT DEFAULT 'ND',         -- temporais CCSS
+    base_score REAL NOT NULL, temporal_score REAL NOT NULL,  -- na construcao
+    cis_section TEXT, cce_id TEXT, cves TEXT,             -- proveniencia
+    justification TEXT, recommendation TEXT, narrative TEXT,
+    confidence            REAL NOT NULL DEFAULT 1.0,
+    UNIQUE (target_name, directive, bad_value, expected_value_prefix)
+);
+
+CREATE INDEX idx_misconf_lookup
+    ON misconfigurations (target_name, directive, bad_value);
+\end{lstlisting}
+
+A sua chave primária declarada é um UUID gerado, mas nada no código procura
+uma regra por ele; toda a leitura e toda a escrita passam antes pela segunda
+chave, a natural --- a restrição \code{UNIQUE} na última linha da listagem,
+construída a partir daquilo sobre que a regra versa, e não de um identificador
+que ninguém escolheu. Escrever uma regra é um \code{INSERT ... ON
+CONFLICT(...) DO UPDATE}: uma inserção que colide com uma linha existente
+nessa chave natural actualiza a linha em vez de falhar, e a actualização toca
+em todas as colunas pontuadas excepto o \code{id} da própria linha.
+Reconstruir um alvo a partir do mesmo \emph{benchmark} inalterado renova por
+isso as suas regras em vez de acrescentar outra cópia de cada uma com um UUID
+novo, e a identidade de uma regra sobrevive à reconstrução mesmo quando todas
+as colunas que a descrevem podem mudar. O que a chave natural por si só não
+dá é remoção: se uma revisão posterior do \emph{benchmark} deixar cair uma
+directiva, a actualização por conflito não toca na linha antiga, e é uma
+passagem à parte que apaga o que já não faz parte do conjunto de regras
+actual antes de a construção escrever fosse o que fosse de novo.
+
+Uma avaliação nunca calcula por isso uma pontuação de raiz. O índice de
+procura cobre exactamente as três colunas por que uma avaliação procura, e a
+linha que devolve já traz a pontuação base, a pontuação temporal, e tudo o
+resto que um relatório mostra --- o vector CCSS, a justificação, a narrativa.
+A pontuação aconteceu uma vez, quando a regra foi construída; avaliar uma
+máquina é obtenção e aritmética sobre números que já estão sentados na linha,
+nunca um juízo novo. É também por isso que só uma tabela precisa de ser
+escrita durante a avaliação: não há nada por calcular que \code{scan\_results}
+não receba já como argumento.
+
+O resumo criptográfico que a Figura~\ref{fig:esquema} delimita é o que
+transforma a fronteira entre os dois lados numa garantia de reprodutibilidade.
+Uma vez construído um alvo, \code{core.manifest} calcula um SHA-256 sobre uma
+exportação canónica das quatro tabelas de conhecimento: cada uma é lida com
+uma ordem de linhas explícita pela sua chave primária, pelo que a exportação
+não depende da ordem de armazenamento própria do SQLite, e os valores são
+concatenados e resumidos tabela a tabela. Todas as tabelas deixam cair as
+suas colunas de marcas temporais antes do resumo --- \code{created\_at} e
+\code{updated\_at}, \code{fetched\_at} no caso de \code{version\_exploits}
+--- porque mudam a cada escrita mas nada dizem sobre o que uma regra afirma.
+\code{scan\_results} fica de fora da exportação por completo: é a única
+tabela que cresce a cada avaliação, pelo que a incluir faria a impressão
+digital mudar a cada análise mesmo quando o conhecimento em si não tivesse
+mudado --- exactamente o caso que a impressão digital existe para distinguir
+de uma alteração genuína às regras. O resumo fica embutido no
+\code{manifest\_json} de cada análise, ao lado das versões do CASPAR e do
+Python e da contagem de regras aplicadas a esse alvo --- a seta que atravessa
+a fronteira na Figura~\ref{fig:esquema} é esse valor a ser escrito na única
+tabela do lado da avaliação que existe. Duas análises cujos resumos e
+impressões digitais de entrada coincidam ambos têm, por construção,
+pontuações idênticas garantidas, o que é o que torna auditável, em vez de
+apenas assumido, o determinismo que R1 exige. O relatório de terminal da CLI
+e a consola web imprimem ambos os primeiros doze caracteres do resumo ao
+lado da pontuação exactamente por essa razão; o relatório HTML exportável
+ainda não o traz, pelo que um leitor a comparar dois ficheiros HTML lado a
+lado não consegue hoje fazer essa verificação.
+
+\section{Avaliação de um sistema}
+\label{sec:avaliacao-impl}
+
+Uma avaliação lê a configuração de uma máquina, compara-a com a base congelada e
+produz uma pontuação, sempre offline e sem invocar o modelo de linguagem
+(Figura~\ref{fig:avaliacao}).
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.40\textwidth}{!}{\input{Figures/Cap5/fig_avaliacao}}}
+\caption[Percurso de avaliação]{O percurso de avaliação. A base de conhecimento
+é aberta em modo de leitura; nenhuma etapa deste percurso invoca um modelo de
+linguagem ou a rede.}
+\label{fig:avaliacao}
+\end{figure}
+
+A comparação faz-se de duas maneiras. A habitual é a procura pelo índice
+mostrado antes neste capítulo: o alvo, o nome da directiva e o seu valor são
+procurados na base, e uma coincidência é um achado. A segunda existe porque uma
+definição cujo valor é uma lista pode transportar várias entradas inseguras numa
+só linha, ao passo que o \emph{benchmark} enuncia cada uma delas como
+recomendação separada; uma regra dispara por isso também quando todos os
+elementos do seu \code{bad\_value} estão presentes entre os elementos do valor
+encontrado. Os achados são depois desduplicados pelo identificador da regra.
+
+As regras cujo \code{rule\_type} é \code{absence} são confrontadas com o
+conjunto completo de nomes de directiva lidos dos ficheiros e não com uma
+directiva em particular, e a sua coluna \code{required\_when} limita quando se
+aplicam: um controlo que exige uma definição a acompanhar uma funcionalidade
+não dispara numa máquina em que essa funcionalidade nunca foi configurada.
+
+O vector de métricas armazenado é depois ajustado à máquina que se tem à frente.
+O \code{get\_profile} do \emph{plugin} devolve o vector de acesso e o
+requisito de autenticação inferidos das directivas; o operador declara
+separadamente um de três perfis de ambiente --- em traços largos, um servidor
+público, um interno e um alcançável apenas a partir da própria máquina ---, que
+funciona como tecto do vector de acesso. Quando declaração e inferência
+divergem prevalece a pior das duas, pelo que declarar uma máquina interna não
+lhe baixa a pontuação se a configuração mostrar serviços à escuta em interfaces
+públicas.
+
+Duas decisões deste percurso foram impostas pelo comportamento observado e não
+escolhidas à partida. A primeira diz respeito a definições de que a base nunca
+ouviu falar, que tanto podem estar fora do \emph{benchmark} como ser erros
+ortográficos que o software ignora em silêncio. A implementação
+combina três sinais: se alguma regra da base para aquele alvo o nomeia, em
+quantos caracteres difere do nome mais próximo que o faça, e se o seu valor
+tem a forma que o nome faria supor. Um nome a um carácter de distância de um
+conhecido é relatado como provável erro de escrita; um nome sem semelhança com
+nada conhecido é relatado como não reconhecido, sem afirmação sobre a causa.
+
+A segunda diz respeito às cadeias de ataque. Uma cadeia detectada era
+originalmente pontuada acima dos achados que a compõem. Em máquinas reais o
+efeito era perverso: um sistema com várias cadeias esbarrava no topo da escala e
+sistemas em estados visivelmente distintos tornavam-se indistinguíveis. A
+pontuação global é hoje o pior achado individual e as cadeias são relatadas à
+parte.
+
+\section{Interfaces}
+\label{sec:interfaces}
+
+Três interfaces expõem a avaliação: uma linha de comandos, uma API REST e uma
+consola web. Nenhuma contém análise própria; as três invocam o mesmo motor e
+recebem o mesmo resultado, pelo que um achado tem a mesma pontuação seja qual
+for a que o mostre. Os relatórios são um ficheiro HTML auto-suficiente que pode
+ser arquivado e lido sem a plataforma que o produziu.
+
+\section{Atravessar a fronteira de âmbito}
+\label{sec:v2}
+
+A avaliação começou por estar confinada a ficheiros de configuração, pelas
+razões dadas no Capítulo~\ref{cap:metodo}. O uso mais alargado mostrou que essa
+fronteira era mais estreita do que o problema. Um controlo que exige que o
+\code{/etc/shadow} não seja legível por todos os utilizadores da máquina é um
+controlo de configuração em todos os sentidos que interessam a um auditor, mas
+uma ferramenta que só lê ficheiros de configuração não o pode verificar: o
+facto sobre que ele versa é uma propriedade do sistema de ficheiros e não uma
+linha de um ficheiro. A avaliação foi por isso estendida ao que pode ser
+observado da máquina em funcionamento; a Figura~\ref{fig:v2} identifica as
+partes que tiveram de mudar.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{0.46\textwidth}{!}{\input{Figures/Cap5/fig_v2}}}
+\caption[Fronteira entre recolha e pontuação]{Extensão ao estado do sistema.
+Só a recolha foi generalizada; como a comparação usa apenas um nome e um valor,
+o percurso de avaliação não precisou de modificação.}
+\label{fig:v2}
+\end{figure}
+
+Três colectores fornecem a evidência adicional: um lê o dono e os bits de
+permissão de uma lista curada de ficheiros, um segundo enumera os programas que
+correm com os privilégios do seu dono e não com os do utilizador que os iniciou,
+e um terceiro determina que serviços estão à escuta de ligações de rede e em que
+interfaces. Os três são invocados pelo \emph{plugin} a par da leitura dos
+ficheiros de configuração, e o que devolvem é fundido na mesma lista de
+directivas.
+
+A evidência acrescentada não é de espécie nova: um colector emite objectos
+\code{Directive} com a mesma forma dos que um analisador lê de um ficheiro, e a
+comparação pontua-os sem notar a diferença. As permissões de um ficheiro tornam-se a directiva
+\code{file\_mode:\allowbreak/etc/shadow} com o valor \code{0644}, e um serviço à
+escuta torna-se \code{exposed\_service:\allowbreak redis} com o valor
+\code{world\_facing}. Nenhum segundo percurso de pontuação foi necessário.
+
+Uma decisão interna aos colectores determina se a evidência resultante é
+utilizável: a diferença entre não se conseguir olhar e olhar sem encontrar nada
+de errado. Um colector que não consegue ler o
+que precisa levanta uma condição específica desse caso, ao passo que um que lê e
+nada encontra devolve um resultado vazio. Os relatórios declaram por isso que
+verificações não puderam ser feitas.
+
+O colector de exposição lê as tabelas de rede do próprio núcleo em vez de
+executar o \code{ss} ou o \code{netstat}, pelo que nenhum programa externo tem
+de estar instalado e funciona dentro de contentores mínimos.
+
+Estes controlos estendidos foram registados como alvo separado em vez de
+acrescentados ao alvo de sistema operativo usado na comparação com um analisador
+externo do Capítulo~\ref{cap:avaliacao}: estendê-lo no lugar teria mudado o que
+essa comparação mede.
+
+\section{Limitações}
+\label{sec:limitacoes}
+
+Várias limitações são propriedades da implementação e não da metodologia, e cada
+uma delimita o que o capítulo seguinte pode afirmar.
+
+A construção depende de um modelo local cujos pesos não são distribuídos com a
+plataforma. Quando o modelo não está disponível o cliente recorre a um
+substituto sintético, o que mantém os testes viáveis mas deixa uma construção
+produzir uma base cujas regras nunca foram interpretadas. O recurso ao
+substituto é registado, mas não é recusado, e tal base é indistinguível pela
+impressão digital de uma correctamente construída.
+
+A parte de calibração do pedido refere as mesmas categorias de severidade contra
+as quais a Secção~\ref{sub:validacao-impl} valida as pontuações: a verificação
+testa se o modelo aplicou com coerência uma instrução enunciada, e não se um
+juízo independente concorda.
+
+A cobertura é limitada pelo \emph{benchmark} e pela curadoria. A base tem 514
+regras sobre doze alvos, muito aquém do conteúdo integral dos \emph{benchmarks}
+e desigualmente repartidas por eles. A recolha permanece igualmente parcial: um
+ficheiro
+mal configurado fora da lista curada não é avaliado nem relatado como não
+avaliado, porque o colector não guarda registo de que o deveria ter examinado.
+
+\section{Síntese}
+\label{sec:sintese-impl}
+
+A implementação demonstra que os requisitos arquitecturais da metodologia podem
+ser satisfeitos na prática. A extracção ancorada confina a interpretação ao
+tempo de construção, e o que chega ao modelo devolve um conjunto fixo de
+rótulos, verificados antes do armazenamento.
+A avaliação corre offline e de forma determinista sobre uma base congelada num
+só ficheiro, cuja reprodutibilidade um terceiro pode verificar. Quatro métodos
+abstractos bastaram para suportar doze tecnologias de estrutura muito diversa
+sem alterar o código partilhado: a evidência mais forte disponível para R2.
+Três decisões foram revistas durante o desenvolvimento --- uma escala de
+evidência substituiu prioridades arbitrárias, um ``não foi possível observar''
+explícito substituiu um zero implícito e a amplificação das cadeias foi removida
+---, cada uma corrigindo um caso em que a plataforma relatava mais do que podia
+sustentar.

@@ -1,0 +1,66 @@
+\begin{tikzpicture}[
+  grupo/.style={circle, draw=kwblue!70!black, fill=kwblue!25,
+                font=\scriptsize\bfseries, inner sep=0pt, text=black},
+  fora/.style={circle, draw=warnred!80!black, fill=warnred!30, very thick,
+               font=\scriptsize\bfseries, inner sep=0pt, text=black},
+]
+\begin{axis}[
+  width=132mm, height=52mm,
+  xmin=0, xmax=10, ymin=0.35, ymax=2.75,
+  xtick={0,1,2,3,4,5,6,7,8,9,10},
+  ytick={1,2},
+  yticklabels={{temporal}, {base}},
+  axis x line*=bottom, axis y line*=none,
+  xlabel={CCSS score assigned by \caspar{}},
+  xlabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  y tick label style={font=\scriptsize\bfseries},
+  clip=false,
+]
+% ---- bandas DISA esperadas ----
+\fill[okgreen!12]  (axis cs:0.1,0.35) rectangle (axis cs:3.9,2.75);
+\fill[boxyellow!35](axis cs:4.0,0.35) rectangle (axis cs:6.9,2.75);
+\fill[warnred!10]  (axis cs:7.0,0.35) rectangle (axis cs:10,2.75);
+\draw[warnred!55, dashed] (axis cs:4.0,0.35) -- (axis cs:4.0,2.75);
+\draw[warnred!55, dashed] (axis cs:6.9,0.35) -- (axis cs:6.9,2.75);
+
+\node[font=\scriptsize, anchor=south] at (axis cs:2.0,2.78) {CAT~III expected};
+\node[font=\scriptsize\bfseries, anchor=south] at (axis cs:5.45,2.78) {CAT~II expected};
+\node[font=\scriptsize, anchor=south] at (axis cs:8.5,2.78) {CAT~I expected};
+
+% ---- guide lines for the two readings ----
+\draw[rulegray!60] (axis cs:0.1,2) -- (axis cs:10,2);
+\draw[rulegray!60] (axis cs:0.1,1) -- (axis cs:10,1);
+
+% ---- leitura base (primaria) ----
+\node[grupo, minimum size=6mm]   at (axis cs:4.3,2) {3};
+\node[grupo, minimum size=10mm]  at (axis cs:5.0,2) {14};
+\node[grupo, minimum size=6mm]   at (axis cs:5.8,2) {3};
+
+% ---- leitura temporal (secundaria) ----
+\node[grupo, minimum size=10mm]  at (axis cs:4.0,1) {14};
+\node[grupo, minimum size=6mm]   at (axis cs:5.0,1) {3};
+\node[fora,  minimum size=6mm]   at (axis cs:3.5,1) {3};
+
+% ---- annotation of the three deviations ----
+\node[draw=warnred!70, dashed, rounded corners=2pt, fill=white, font=\scriptsize,
+      align=left, anchor=west, text width=25mm, inner sep=3pt]
+      at (axis cs:0.2,1)
+      {3 controls at $3.5$:\\ $0.5$ below\\ the CAT~II floor};
+\draw[warnred!70, ->, >=stealth] (axis cs:2.98,1) -- (axis cs:3.31,1);
+
+% ---- os quatro CAT I sem regra correspondente ----
+\node[draw=cmtgray!70, dashed, rounded corners=2pt, fill=white, font=\scriptsize,
+      align=center, anchor=center, text width=32mm, inner sep=3pt]
+      at (axis cs:8.5,2.05)
+      {4 CAT~I entries\\ \emph{with no rule in the base}\\ (not assessed)};
+\end{axis}
+
+\node[font=\scriptsize\itshape, anchor=north west, align=left, text width=126mm]
+  at (0mm,-12mm)
+  {The twenty base scores all fall inside the band that the DISA severity
+   predicts: zero deviations in twenty. They fall, however, all in the
+   \emph{same} band --- the experiment demonstrates absence of misplacement, not
+   the ability to discriminate between bands. The temporal reading, shown below,
+   moves three controls half a point under the band floor.};
+\end{tikzpicture}

@@ -1,0 +1,48 @@
+\begin{tikzpicture}[font=\small,
+    lay/.style={draw,rounded corners,align=left,text width=7.4cm,
+                inner sep=6pt,font=\scriptsize},
+    sai/.style={draw,rounded corners,align=center,text width=3.8cm,
+                inner sep=5pt,font=\scriptsize},
+    seta/.style={-{Stealth[length=2.6mm]},thick},
+    et/.style={font=\scriptsize,inner sep=2pt}]
+
+  \node[lay,fill=boxgreen] (l1) at (0,0)
+       {\textbf{Layer 1 --- exposure} \hfill \emph{deterministic, always active}\\[2pt]
+        every directive present in the input and absent from the base is
+        listed as unknown};
+  \node[lay,fill=boxgreen,below=0.45cm of l1] (l2)
+       {\textbf{Layer 2 --- heuristic triage} \hfill \emph{deterministic, always active}\\[2pt]
+        the unknowns are ordered by lexical signals of security relevance:
+        authentication, encryption, exposure, privilege};
+  \node[lay,fill=boxred,below=0.45cm of l2] (l3)
+       {\textbf{Layer 3 --- assisted assessment} \hfill \emph{non-deterministic, optional}\\[2pt]
+        on explicit request, the local model proposes a provisional
+        interpretation and severity for the unknown directives};
+
+  \draw[decorate,decoration={brace,amplitude=6pt},rulegray,thick]
+       ($(l1.north west)+(-0.15,0)$) -- ($(l3.south west)+(-0.15,0)$);
+  \node[et,rotate=90,anchor=south,align=center,text=cmtgray] at (-4.55,-2.55)
+       {increasing cost\\decreasing confidence};
+
+  \node[sai,fill=boxblue,anchor=west] (r1) at (8.6,-0.55)
+       {\textbf{Report}\\section of unassessed directives};
+  \node[sai,fill=boxyellow,anchor=west] (r2) at (8.6,-3.9)
+       {\textbf{Low-confidence}\\\textbf{candidate annex}\\provisional interpretations};
+  \node[sai,fill=boxgreen,anchor=west,text width=3.8cm] (sc) at (8.6,-6.3)
+       {\textbf{CCSS score}\\of the configuration};
+
+  \draw[seta] (l1.east) -- ++(0.55,0) |- (r1.west);
+  \draw[seta] (l2.east) -- ++(0.55,0) |- (r1.west);
+  \draw[seta] (l3.east) -- ++(0.55,0) |- (r2.west);
+
+  \draw[seta,warnred,dashed] (r2.south) -- (sc.north);
+  \node[cross out,draw=warnred,very thick,minimum size=9pt,inner sep=0pt]
+       at ($(r2.south)!0.5!(sc.north)$) {};
+  \node[et,anchor=west,text=warnred,align=left,text width=3.4cm]
+       at (11.0,-5.1) {layer 3 never adds a term to the score};
+
+  \node[font=\scriptsize\itshape,anchor=north,align=center,text width=13.6cm]
+       at (6.6,-7.6)
+       {Layer 3 contributes only additional diagnostic information;
+        it never contributes to the CCSS score.};
+\end{tikzpicture}

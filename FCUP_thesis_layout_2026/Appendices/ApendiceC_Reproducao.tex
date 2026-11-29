@@ -1,0 +1,512 @@
+\chapter{Material de reprodução}
+\label{ap:reproducao}
+
+Um resultado que não pode ser refeito por outra pessoa não é um resultado.
+Este apêndice reúne o que é preciso para refazer os números reportados no
+Capítulo~\ref{cap:avaliacao}: a aritmética completa de uma pontuação, feita
+à mão e passo a passo, e os comandos que reproduzem cada experiência.
+
+\section{Uma pontuação CCSS, do princípio ao fim}
+\label{sec:ap-aritmetica}
+
+A Figura~\ref{fig:ccsspipeline} resume o percurso de uma recomendação em
+prosa até uma pontuação; esta secção desenvolve-o com todos os algarismos,
+sobre a mesma regra. A escolha do exemplo não é arbitrária: é uma regra
+banal, de gravidade média, do tipo que constitui a maioria de um
+referencial. Uma regra dramática iludiria o ponto, que é o de mostrar que
+nada aqui é opaco.
+
+\subsection{O texto de origem}
+
+O \emph{benchmark} do CIS para o Apache HTTP~Server~2.4 contém, na
+secção~8.1, a recomendação de fixar a directiva \code{ServerTokens} no valor
+\code{Prod}. A justificação publicada é a de que a informação divulgada no
+cabeçalho \code{Server} pode auxiliar um atacante a determinar a versão do
+servidor. A lista CCE do NIST atribui a este controlo o identificador
+\code{CCE-27380-5}.
+
+O ficheiro de configuração em análise contém, digamos, a linha
+\code{ServerTokens Full}, que divulga a versão do Apache, do sistema
+operativo e dos módulos carregados.
+
+\subsection{A atribuição das seis métricas base}
+
+Este é o único passo que exige interpretar o texto, e é aquele que o
+Capítulo~\ref{cap:metodo} automatiza. As seis métricas ficam:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llp{7.6cm}@{}}
+\toprule
+\textbf{Métrica} & \textbf{Valor} & \textbf{Porquê} \\
+\midrule
+$AV$ & Network (N)   & o cabeçalho é devolvido a qualquer cliente que faça um pedido HTTP \\
+$Au$ & None (N)      & não é preciso credencial nenhuma para o obter \\
+$AC$ & Low (L)       & basta um pedido HTTP comum, sem condições prévias \\
+$C$  & Partial (P)   & divulga informação que não deveria ser pública, mas não dá acesso a dados \\
+$I$  & None (N)      & nada é modificado \\
+$A$  & None (N)      & o serviço continua disponível \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O vector escreve-se \code{AV:N/Au:N/AC:L/C:P/I:N/A:N}. Note-se que $AV$ e
+$Au$ tomam aqui o pior valor possível, por decisão de construção: são
+métricas que dependem de onde a máquina está, e não do que o ficheiro diz.
+Se a análise for depois corrida com um perfil de exposição interno, ambas
+descem antes de a aritmética ser refeita.
+
+\subsection{A substituição pelos coeficientes}
+
+A norma fixa um número para cada valor, e a substituição é mecânica:
+
+\begin{center}
+\small
+$AV = 1{,}000$ \quad $Au = 0{,}704$ \quad $AC = 0{,}710$ \quad
+$C = 0{,}275$ \quad $I = 0{,}000$ \quad $A = 0{,}000$
+\end{center}
+
+\subsection{As duas funções intermédias}
+
+A função de impacto, dada pela Equação~\ref{eq:fimpact}, exprime a
+probabilidade de pelo menos uma das três propriedades ser comprometida:
+
+\begin{align*}
+f_{\text{impacto}}
+  &= 10{,}41 \times \bigl(1 - (1-0{,}275)(1-0{,}000)(1-0{,}000)\bigr) \\
+  &= 10{,}41 \times \bigl(1 - 0{,}725 \times 1 \times 1\bigr) \\
+  &= 10{,}41 \times 0{,}275 \;=\; 2{,}86275 .
+\end{align*}
+
+A função de exploração, dada pela Equação~\ref{eq:fexploit}, combina
+multiplicativamente as três métricas de acesso:
+
+\begin{align*}
+f_{\text{exploração}}
+  &= 20 \times 1{,}000 \times 0{,}704 \times 0{,}710 \\
+  &= 20 \times 0{,}49984 \;=\; 9{,}9968 .
+\end{align*}
+
+Vale a pena reparar no contraste entre as duas. O valor $9{,}9968$ é
+exactamente o máximo que a função de exploração pode tomar, porque as três
+métricas de acesso já assumiram os seus piores valores; o impacto, esse,
+fica em $2{,}86275$ de um máximo de $10{,}41$. Trata-se de uma fragilidade
+trivial de explorar e de consequência limitada, e é essa combinação que a
+pontuação final tem de traduzir num só número.
+
+\subsection{A pontuação base}
+
+A Equação~\ref{eq:base} combina as duas funções com peso $0{,}6$ para o
+impacto e $0{,}4$ para a exploração, desloca o resultado de $-1{,}5$ e
+escala-o por $1{,}176$:
+
+\begin{align*}
+\text{Base}
+  &= \bigl(0{,}6 \times 2{,}86275 + 0{,}4 \times 9{,}9968 - 1{,}5\bigr)
+     \times 1{,}176 \\
+  &= \bigl(1{,}71765 + 3{,}99872 - 1{,}5\bigr) \times 1{,}176 \\
+  &= 4{,}21637 \times 1{,}176 \;=\; 4{,}95845 \;\approx\; \mathbf{5{,}0} .
+\end{align*}
+
+O factor $1{,}176$ é o inverso do valor máximo que o parêntesis pode tomar,
+e serve apenas para que a escala termine exactamente em $10{,}0$. O
+deslocamento de $-1{,}5$ garante que uma fragilidade de impacto nulo não
+receba pontuação positiva.
+
+\subsection{A pontuação temporal}
+
+Se os dois factores temporais não estiverem definidos, ambos valem $1{,}000$
+e a pontuação temporal coincide com a base. Não é o caso desta regra. A
+base de conhecimento distribuída regista, para o \code{ServerTokens},
+$GEL = \text{Low}$ e $GRL = \text{High}$, atribuídos pelo comando
+\code{caspar refresh} a partir dos CVE conhecidos para as versões do Apache.
+
+Os dois rótulos não entram no cálculo da mesma maneira. O nível geral de
+exploração traduz-se directamente pelo coeficiente que a norma lhe associa,
+$0{,}800$ para \emph{Low}. O nível geral de remediação, esse, é traduzido para
+o valor \emph{None} da norma, que vale $1{,}000$: como a
+Secção~\ref{sub:ccss-temporal} explica, o rótulo \emph{High} do \caspar{}
+significa que existe correcção oficial documentada, ao passo que o GRL da norma
+mede a fracção do parque instalado que já a aplicou --- coisa que a análise de
+um ficheiro não observa. O GRL sobrevive no relatório como metadado e não
+modula o número.
+
+A Equação~\ref{eq:texploit} atenua então a componente de exploração, e só ela:
+
+\begin{align*}
+f_{\text{exploração}}^{\,T}
+  &= \min\bigl(10,\ 9{,}9968 \times 0{,}800 \times 1{,}000\bigr) \\
+  &= \min\bigl(10,\ 7{,}99744\bigr) \;=\; 7{,}99744 .
+\end{align*}
+
+A componente de impacto mantém-se inalterada em $2{,}86275$, e a
+Equação~\ref{eq:temporal} recombina as duas com os mesmos pesos da base:
+
+\begin{align*}
+\text{Temporal}
+  &= \bigl(0{,}6 \times 2{,}86275 + 0{,}4 \times 7{,}99744 - 1{,}5\bigr)
+     \times 1{,}176 \\
+  &= \bigl(1{,}71765 + 3{,}19898 - 1{,}5\bigr) \times 1{,}176 \\
+  &= 3{,}41663 \times 1{,}176 \;=\; 4{,}01795 \;\approx\; \mathbf{4{,}0} .
+\end{align*}
+
+Duas observações sobre esta aritmética. A primeira é que o arredondamento
+acontece uma única vez, no fim: a pontuação base arredondada não é usada como
+entrada do cálculo temporal, e a ordem das operações está fixada no código para
+que o resultado seja idêntico em qualquer máquina. A segunda é que o
+$\min(10;\,\cdot)$ não é decorativo. Neste caso não actua, porque $7{,}99744$
+está longe do tecto; mas para uma regra com $GEL = \text{High}$ o coeficiente
+$1{,}200$ levaria a componente de exploração a $11{,}996$, e o corte em $10$
+impede que a escala seja ultrapassada. É também por isso que a pontuação
+temporal pode, ao contrário do que sucedia em implementações que multiplicam a
+base por um factor menor que a unidade, \emph{exceder} a base --- o que sucede
+em 7 das 514 regras do catálogo.
+
+\subsection{A banda qualitativa}
+
+Pela Tabela~\ref{tab:bandas}, tanto o valor base $5{,}0$ como o temporal
+$4{,}0$ caem no intervalo $[4{,}0;\,6{,}9]$, isto é, na banda \textbf{Média},
+que corresponde à categoria \textbf{CAT~II} na escala da DISA. A lista CCE
+atribui a este controlo, através do STIG correspondente, precisamente a
+severidade CAT~II. É uma das vinte concordâncias que a
+Secção~\ref{sub:res-fid} reporta --- e note-se que a temporal aterra
+exactamente no piso da banda: mais um décimo de atenuação tê-la-ia empurrado
+para CAT~III, que é o que sucede aos três controlos discutidos na
+Secção~\ref{sub:lei-fid}.
+
+\subsection{Verificação pelo instrumento}
+
+Todo o desenvolvimento acima pode ser confirmado num comando, sem análise
+nenhuma:
+
+\begin{lstlisting}[style=Bash]
+caspar explain ServerTokens --target apache-httpd
+\end{lstlisting}
+
+\noindent que devolve, para o valor \code{Full}:
+
+\begin{lstlisting}[style=Config]
+ServerTokens = Full   [apache-httpd]
+Bad -> Good:   Full -> Prod
+CCSS:          AV:N Au:N AC:L  C:P I:N A:N
+Score:         Base 5.0 -> Temporal 4.0  (GEL:L GRL:H)
+Benchmark:     8.1  |  CCE CCE-27380-5
+\end{lstlisting}
+
+\section{Preparação do ambiente}
+\label{sec:ap-ambiente}
+
+Os comandos que se seguem pressupõem o repositório do \caspar{} e um
+ambiente Python isolado. A base de conhecimento avaliada acompanha o
+repositório, pelo que nenhuma das experiências de avaliação requer rede,
+modelo de linguagem ou credenciais.
+
+\begin{lstlisting}[style=Bash]
+git clone <repositorio> caspar && cd caspar
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e .
+\end{lstlisting}
+
+O primeiro passo depois da instalação deve ser confirmar que a base é a
+mesma que produziu os resultados desta dissertação:
+
+\begin{lstlisting}[style=Bash]
+caspar about                       # versao do artefacto
+caspar doctor                      # integridade da base, so leitura
+caspar targets                     # os doze alvos e o numero de regras
+\end{lstlisting}
+
+\noindent e verificar que a linha de reprodutibilidade impressa ao fundo de
+qualquer análise refere \code{sha256:83b3ee01f415}. Se o resumo diferir, os
+números reportados no Capítulo~\ref{cap:avaliacao} não são comparáveis, e a
+Secção~\ref{sec:ap-resumo} explica porquê.
+
+\section{Reprodução de cada experiência}
+\label{sec:ap-comandos}
+
+\subsection{Fidelidade das pontuações (QI1) e detecção (QI2)}
+
+As duas primeiras questões de investigação são respondidas por um único
+programa, que consolida a comparação com a referência pericial e a medição
+de cobertura sobre os ficheiros de ensaio:
+
+\begin{lstlisting}[style=Bash]
+python -m scripts.evaluate            # relatorio legivel
+python -m scripts.evaluate --json     # mesma coisa, para tratamento
+\end{lstlisting}
+
+A saída reproduz directamente os números das
+Secções~\ref{sec:fidelidade} e~\ref{sec:deteccao}: 105 entradas CCE, 20 com
+pontuação e severidade, 0 desvios na leitura base e 3 na temporal --- o
+programa apresenta as duas leituras lado a lado ---; e cobertura de $100\,\%$ sobre 96 achados
+esperados nos dez ficheiros deliberadamente vulneráveis, com precisão de
+$100\,\%$ sobre as contrapartes endurecidas. Cada bloco do programa é
+independente e degrada com elegância: a ausência de um artefacto opcional
+nunca aborta o relatório inteiro.
+
+As pontuações globais representadas na Figura~\ref{fig:deteccao} podem ser
+obtidas uma a uma, o que é a forma mais directa de as auditar:
+
+\begin{lstlisting}[style=Bash]
+caspar scan test_target/pod_vulnerable.yaml            # 10.0
+caspar scan test_target/mysql_demo/my.cnf              #  9.4
+caspar scan test_target/Dockerfile.vulnerable          #  9.0
+caspar scan test_target/httpd.conf                     #  8.5
+caspar scan test_target/azure_storage_vulnerable.tf    #  8.5
+caspar scan test_target/ssh_demo/sshd_config           #  8.5
+caspar scan test_target/nginx.conf                     #  7.5
+caspar scan test_target/ubuntu_demo/sysctl.conf        #  5.8
+caspar scan test_target/redis_demo/redis.conf          #  5.0
+caspar scan test_target/tomcat_demo/tomcat.conf        #  5.0
+\end{lstlisting}
+
+\noindent As contrapartes endurecidas, que devem devolver $0{,}0$ em todos
+os casos, são as seguintes:
+
+\begin{lstlisting}[style=Bash]
+caspar scan test_target/pod_hardened.yaml                 #  0.0
+caspar scan test_target/mysql_hardened_demo/my.cnf        #  0.0
+caspar scan test_target/Dockerfile.hardened               #  0.0
+caspar scan test_target/httpd_hardened.conf               #  0.0
+caspar scan test_target/azure_storage_hardened.tf         #  0.0
+caspar scan test_target/ssh_demo/sshd_config_hardened     #  0.0
+caspar scan test_target/nginx_hardened.conf               #  0.0
+caspar scan test_target/ubuntu_hardened_demo/sysctl.conf  #  0.0
+caspar scan test_target/redis_hardened_demo/redis.conf    #  0.0
+caspar scan test_target/tomcat_hardened_demo/tomcat.conf  #  0.0
+\end{lstlisting}
+
+\subsection{Reprodutibilidade (QI3)}
+
+O determinismo da fase de avaliação verifica-se repetindo cada análise e
+comparando os resumos. O ensaio exige uma segunda cópia da base de conhecimento,
+igual na primeira mas sem histórico de análises, para que a invariância se
+demonstre entre \emph{ficheiros} e não apenas entre execuções:
+
+\begin{lstlisting}[style=Bash]
+cp ccss.db /tmp/ccss_alt.db
+sqlite3 /tmp/ccss_alt.db 'DELETE FROM scan_results; VACUUM;'
+
+python -m scripts.determinism_scan --runs 10 \
+       --db ccss.db --alt-db /tmp/ccss_alt.db
+\end{lstlisting}
+
+O programa avalia as dez configurações de ensaio dez vezes cada uma ---
+cinco sobre cada ficheiro de base --- e calcula, por configuração, um resumo
+SHA-256 sobre a pontuação global, a gravidade, o conjunto ordenado de achados
+com as respectivas pontuações base e temporal, e as cadeias detectadas. Não
+resume o relatório JSON completo, que transporta por desenho um identificador e
+um instante de análise novos em cada execução; resumi-lo mediria a passagem do
+tempo, não o determinismo. A última linha da saída, \code{distinct digests per
+configuration : 1}, é o resultado reportado na Secção~\ref{sub:det-aval}.
+
+A estabilidade da fase de construção --- a que envolve o modelo de linguagem
+--- exige um programa próprio, porque implica repetir a classificação sobre o
+mesmo documento e medir a concordância entre execuções. Ao contrário de tudo
+o resto neste apêndice, este passo requer um servidor Ollama local com o
+modelo \code{qwen2.5:14b} e demora várias horas:
+
+\begin{lstlisting}[style=Bash]
+python scripts/determinism_experiment.py run --runs 5
+python scripts/determinism_experiment.py analyze
+\end{lstlisting}
+
+O programa grava cada chamada incrementalmente, em JSONL, de modo a
+sobreviver a interrupções, e o modo \code{analyze} calcula a unanimidade do
+vector CCSS, a concordância por métrica e a estabilidade da banda ---
+os valores da Figura~\ref{fig:determinismo}. Nada é escrito na base de
+dados.
+
+\subsection{Posicionamento (QI4)}
+
+A comparação com instrumentos estabelecidos exige que estes estejam
+instalados; o programa detecta o que está disponível e omite o resto:
+
+\begin{lstlisting}[style=Bash]
+python -m scripts.baseline_compare
+python -m scripts.baseline_compare --json
+\end{lstlisting}
+
+O \emph{Trivy} é invocado no modo \code{trivy config} sobre o
+\code{Dockerfile.vulnerable} e sobre o ficheiro \emph{Terraform}, e o
+OpenSCAP com o perfil CIS Nível~1 Servidor. Os conjuntos de achados
+representados na Secção~\ref{sub:trivy-aval} resultam do cruzamento das
+duas saídas com a do \caspar{} sobre a mesma entrada.
+
+\subsection{Desempenho}
+
+Os tempos, o consumo de memória e a estimativa energética da
+Secção~\ref{sec:desempenho} obtêm-se com:
+
+\begin{lstlisting}[style=Bash]
+python -m scripts.perf_scan --runs 10
+\end{lstlisting}
+
+Cada execução corre num processo novo, medida por \code{/usr/bin/time -v},
+com uma execução de aquecimento descartada. Convém repetir o que a
+Secção~\ref{sec:ameacas} já regista: estes números dependem da máquina da
+Tabela~\ref{tab:ambiente} e devem ser lidos como ordens de grandeza. A
+componente energética é uma \emph{estimativa} derivada do tempo de
+processador e de uma potência média declarada, e não uma medição --- o
+ambiente de desenvolvimento não expõe os contadores de energia do
+processador.
+
+\subsection{Suite de testes}
+
+Por fim, a verificação de que o artefacto está íntegro:
+
+\begin{lstlisting}[style=Bash]
+pytest
+\end{lstlisting}
+
+\section{Reconstrução da base de conhecimento}
+\label{sec:ap-reconstrucao}
+
+Nada do que precede reconstrói a base: todas as experiências de avaliação
+correm sobre a base congelada. Quem quiser refazer a construção --- e é a
+única parte do trabalho que não é determinista --- precisa de um servidor
+Ollama local, do modelo \code{qwen2.5:14b} e do documento de origem, que no
+caso dos \emph{benchmarks} do CIS tem de ser obtido separadamente pelas
+razões expostas no Apêndice~\ref{ap:referenciais}.
+
+\begin{lstlisting}[style=Bash]
+caspar plugin add --source cis_nginx_v3.0.0.pdf --name nginx   # PDF do CIS
+caspar plugin fetch redis                                      # STIG publico
+caspar refresh --target apache-httpd                           # NVD + CISA KEV
+\end{lstlisting}
+
+O primeiro comando ingere o documento, indexa-o para recuperação e submete
+cada recomendação ao modelo, com votação por auto-consistência e validação
+sintáctica de cada resposta. O segundo descarrega e converte um STIG
+público, e prossegue maioritariamente sem modelo, por travessia do XCCDF. O
+terceiro consulta o NVD e o catálogo KEV da CISA e reescreve as métricas
+temporais das regras afectadas.
+
+Uma reconstrução não produzirá, quase de certeza, um resumo criptográfico
+idêntico ao desta dissertação --- a Secção~\ref{sub:det-constr} mede
+exactamente essa variação --- e é essa a razão pela qual a base é
+distribuída congelada com o artefacto, em vez de ser reconstruída a cada
+instalação.
+
+\section{O prompt de atribuição de métricas}
+\label{sec:ap-prompt}
+
+O prompt aqui reproduzido é o que a Secção~\ref{sub:metricas-impl} descreve: a
+entrada fixa com que o percurso de construção pede ao modelo as submétricas
+CCSS de um controlo. É dado por inteiro porque faz parte do método e não é um
+detalhe de implementação: quem queira julgar como as pontuações foram
+produzidas, ou reproduzir uma construção, precisa da redacção exacta.
+Concatenam-se três partes --- uma mensagem de sistema, um conjunto de exemplos
+resolvidos e uma pergunta por controlo --- e só a terceira varia entre
+invocações. O texto é reproduzido no original inglês, que é a língua em que o
+modelo é interrogado.
+
+\subsection{Mensagem de sistema}
+
+\begin{lstlisting}[style=Config]
+You are a security configuration expert specialising in CCSS (Common
+Configuration Scoring System, NISTIR 7502).
+
+Your task: given a CIS Benchmark recommendation, assign CCSS metrics for
+the MISCONFIGURED state (i.e. when the recommendation is NOT followed).
+
+AC (Access Complexity): How difficult is it to exploit this misconfiguration?
+  H = High   - specialised conditions, insider access, or precise timing
+  M = Medium - preconditions BEYOND sending a request: write access to the
+               served tree, local file access, or a specific network
+               position (e.g. MITM between client and server).
+  L = Low    - any remote unauthenticated attacker can trigger this with a
+               single standard request. No preconditions needed.
+  CRITICAL: use M (not L) when exploitation requires ANY of:
+    - write access to the filesystem or served directory tree
+    - a network position between client and server
+    - local access or prior authentication
+    - a chain of multiple prerequisite steps
+
+C (Confidentiality Impact): What information could be disclosed?
+  N = None    - no disclosure
+  P = Partial - SOME information leaked (versions, config snippets,
+                directory listings, partial file content). Default to P.
+  C = Complete - attacker reads ALL system data without further steps.
+
+I (Integrity Impact): Can data or configuration be modified?
+  N = None / P = Partial (limited scope) / C = Complete (arbitrary write)
+
+A (Availability Impact): Can the service be disrupted?
+  N = None / P = Partial (degradation) / C = Complete (immediate shutdown)
+
+GEL (General Exploit Level): N / L / M / H / ND
+GRL (General Remediation Level): U / W / H / ND
+
+DISA STIG CALIBRATION - use this to anchor your scores:
+  CAT I   (Critical) = CCSS 7.0-10.0: direct RCE, root compromise
+  CAT II  (Medium)   = CCSS 4.0-6.9:  disclosure, partial access, gradual DoS
+  CAT III (Low)      = CCSS 0.1-3.9:  minor hardening, defence in depth
+
+RULES:
+- Output ONLY valid JSON. No markdown, no preamble, no explanation.
+- Do NOT default CIA to Complete - Partial is correct for most cases.
+- Do NOT default AC to Low if write access or network position is required.
+- justification: 1-2 sentences on what an attacker can concretely do.
+- recommendation: the specific directive and value to set.
+- cve_ids: list of CVE IDs (empty list [] if none).
+\end{lstlisting}
+
+\subsection{Exemplos resolvidos}
+
+Seis exemplos acompanham a mensagem de sistema. São escolhidos para os casos em
+que as definições operacionais são mais difíceis de aplicar, e cada um é uma
+resposta completa na forma exigida. Reproduzem-se dois; os restantes quatro têm
+a mesma forma.
+
+\begin{lstlisting}[style=JSON]
+Example 1 - ServerTokens=Full (remote, no preconditions -> AC=L; info only -> C=P):
+{
+  "ac": "L", "c": "P", "i": "N", "a": "N", "gel": "M", "grl": "H",
+  "justification": "ServerTokens Full exposes the Apache version and OS in
+    every HTTP response header, enabling attackers to target known CVEs for
+    the disclosed version.",
+  "recommendation": "Set 'ServerTokens Prod' to expose only the product name.",
+  "cve_ids": []
+}
+
+Example 3 - AllowOverride=All (requires write access -> AC=M; partial scope -> I=P):
+{
+  "ac": "M", "c": "P", "i": "P", "a": "N", "gel": "L", "grl": "H",
+  "justification": "AllowOverride All lets .htaccess files override server
+    config, but only an attacker who already has write access to the web root
+    can exploit this - AC is Medium. Scope is limited to the application.",
+  "recommendation": "Set 'AllowOverride None'; enable selectively if required.",
+  "cve_ids": []
+}
+\end{lstlisting}
+
+\subsection{Pergunta por controlo}
+
+A parte variável transporta a secção recuperada e o par directiva-valor
+extraído na etapa anterior:
+
+\begin{lstlisting}[style=Config]
+NOW ANALYSE THIS MISCONFIGURATION:
+
+CIS Benchmark Section: {section_id}
+Title: {title}
+Level: {level}
+Directive: {directive}
+Misconfigured value: {bad_value}
+
+DESCRIPTION:   {description}
+RATIONALE:     {rationale}
+REMEDIATION:   {remediation}
+DEFAULT VALUE: {default_value}
+
+Assign CCSS metrics for the misconfigured state (when
+{directive}={bad_value}). Return ONLY a JSON object with keys:
+ac, c, i, a, gel, grl, justification, recommendation, cve_ids.
+\end{lstlisting}
+
+Note-se que o vector de acesso e o requisito de autenticação estão ausentes das
+chaves pedidas. São fixados no pior caso durante a construção e reconciliados
+com a instalação no momento da avaliação, pela razão dada na
+Secção~\ref{sub:metricas-impl}.

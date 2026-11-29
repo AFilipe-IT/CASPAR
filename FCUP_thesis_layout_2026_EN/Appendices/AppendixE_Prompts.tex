@@ -1,0 +1,206 @@
+\chapter{Knowledge-base construction prompts}
+\label{ap:prompts}
+
+The prompts reproduced in this appendix are the fixed inputs with which
+\caspar{} asks a language model to interpret a benchmark recommendation, to
+vote among several independent readings of it, and --- at assessment time,
+never at build time --- to advise on a directive absent from the knowledge
+base altogether. They are given in full because they are part of the method,
+not an implementation detail.
+
+\section{The metric-assignment prompt}
+\label{sec:ap-prompt}
+
+The prompt below is the one Section~\ref{sub:c5-assigning-the-ccss-metrics}
+describes: three parts are concatenated --- a system message, a set of
+worked examples, and a per-control question --- and only the third varies
+between calls. Access vector and authentication are deliberately absent from
+the requested keys: they are fixed at the worst case during construction and
+reconciled with the installation at assessment time.
+
+\subsection{System message}
+
+\begin{lstlisting}[style=Config]
+You are a security configuration expert specialising in CCSS (Common
+Configuration Scoring System, NISTIR 7502).
+
+Your task: given a CIS Benchmark recommendation, assign CCSS metrics for
+the MISCONFIGURED state (i.e. when the recommendation is NOT followed).
+
+AC (Access Complexity): How difficult is it to exploit this misconfiguration?
+  H = High   - specialised conditions, insider access, or precise timing
+  M = Medium - preconditions BEYOND sending a request: write access to the
+               served tree, local file access, or a specific network
+               position (e.g. MITM between client and server).
+  L = Low    - any remote unauthenticated attacker can trigger this with a
+               single standard request. No preconditions needed.
+  CRITICAL: use M (not L) when exploitation requires ANY of:
+    - write access to the filesystem or served directory tree
+    - a network position between client and server
+    - local access or prior authentication
+    - a chain of multiple prerequisite steps
+
+C (Confidentiality Impact): What information could be disclosed?
+  N = None    - no disclosure
+  P = Partial - SOME information leaked (versions, config snippets,
+                directory listings, partial file content). Default to P.
+  C = Complete - attacker reads ALL system data without further steps.
+
+I (Integrity Impact): Can data or configuration be modified?
+  N = None / P = Partial (limited scope) / C = Complete (arbitrary write)
+
+A (Availability Impact): Can the service be disrupted?
+  N = None / P = Partial (degradation) / C = Complete (immediate shutdown)
+
+GEL (General Exploit Level): N / L / M / H / ND
+GRL (General Remediation Level): U / W / H / ND
+
+DISA STIG CALIBRATION - use this to anchor your scores:
+  CAT I   (Critical) = CCSS 7.0-10.0: direct RCE, root compromise
+  CAT II  (Medium)   = CCSS 4.0-6.9:  disclosure, partial access, gradual DoS
+  CAT III (Low)      = CCSS 0.1-3.9:  minor hardening, defence in depth
+
+RULES:
+- Output ONLY valid JSON. No markdown, no preamble, no explanation.
+- Do NOT default CIA to Complete - Partial is correct for most cases.
+- Do NOT default AC to Low if write access or network position is required.
+- justification: 1-2 sentences on what an attacker can concretely do.
+- recommendation: the specific directive and value to set.
+- cve_ids: list of CVE IDs (empty list [] if none).
+\end{lstlisting}
+
+\subsection{Worked examples}
+
+Six examples accompany the system message, chosen for the cases in which the
+operational definitions are hardest to apply. Two are reproduced here; the
+remaining four follow the same shape.
+
+\begin{lstlisting}[style=JSON]
+Example 1 - ServerTokens=Full (remote, no preconditions -> AC=L; info only -> C=P):
+{
+  "ac": "L", "c": "P", "i": "N", "a": "N", "gel": "M", "grl": "H",
+  "justification": "ServerTokens Full exposes the Apache version and OS in
+    every HTTP response header, enabling attackers to target known CVEs for
+    the disclosed version.",
+  "recommendation": "Set 'ServerTokens Prod' to expose only the product name.",
+  "cve_ids": []
+}
+
+Example 3 - AllowOverride=All (requires write access -> AC=M; partial scope -> I=P):
+{
+  "ac": "M", "c": "P", "i": "P", "a": "N", "gel": "L", "grl": "H",
+  "justification": "AllowOverride All lets .htaccess files override server
+    config, but only an attacker who already has write access to the web root
+    can exploit this - AC is Medium. Scope is limited to the application.",
+  "recommendation": "Set 'AllowOverride None'; enable selectively if required.",
+  "cve_ids": []
+}
+\end{lstlisting}
+
+\subsection{Per-control question}
+
+The variable part carries the retrieved section and the directive-value pair
+extracted by the previous stage:
+
+\begin{lstlisting}[style=Config]
+NOW ANALYSE THIS MISCONFIGURATION:
+
+CIS Benchmark Section: {section_id}
+Title: {title}
+Level: {level}
+Directive: {directive}
+Misconfigured value: {bad_value}
+
+DESCRIPTION:   {description}
+RATIONALE:     {rationale}
+REMEDIATION:   {remediation}
+DEFAULT VALUE: {default_value}
+
+Assign CCSS metrics for the misconfigured state (when
+{directive}={bad_value}). Return ONLY a JSON object with keys:
+ac, c, i, a, gel, grl, justification, recommendation, cve_ids.
+\end{lstlisting}
+
+\section{Rule extraction: validation, not a prompt}
+\label{sec:ap-prompt-extraction}
+
+Rule extraction --- recovering the directive/insecure-value/recommended-value
+triple from a recommendation's audit and remediation text --- is resolved
+first by a deterministic pattern heuristic (Section~\ref{sec:c5-building-the-knowledge-base})
+and only falls through to the language model for recommendations whose
+phrasing the heuristic cannot parse; both paths are checked against the same
+fixed schema before being accepted, so they produce records of equal shape,
+differing only in provenance and confidence.
+
+\section{CCSS metric assignment: self-consistency voting}
+\label{sec:ap-prompt-voting}
+
+Under self-consistency, the metric-assignment prompt above is sent
+\code{consensus\_samples} times independently, and the resulting metric
+vectors are reconciled by per-metric majority vote:
+
+\begin{lstlisting}[style=Python]
+for field in ("ac", "c", "i", "a", "gel", "grl"):
+    values = [getattr(s, field) for s in samples]
+    counts = Counter(values)
+    top_count = max(counts.values())
+    tied = [v for v, c in counts.items() if c == top_count]
+    agreement_rates.append(top_count / n)
+    winning_values[field] = tied[0] if len(tied) == 1 else ...  # resolved below
+
+# Ties resolved by actual CCSS severity, never arbitrarily:
+for field, candidates in tied_fields.items():
+    winning_values[field] = max(
+        candidates,
+        key=lambda value: temporal_score(
+            "N", "N", *{**winning_values, field: value}.values()
+        ),
+    )
+
+confidence = min(agreement_rates)
+\end{lstlisting}
+
+The vote is taken \emph{per metric}, not over the whole vector, since
+disagreement concentrates on individual fields rather than the whole reading
+(Section~\ref{sub:c6-stability-of-the-build}); a tie is broken by scoring
+each candidate with the real \code{temporal\_score} function and keeping the
+higher-severity one, never by sample order; and the persisted
+\code{confidence} is the agreement rate of the \emph{least} consensual
+metric, not an average across all six.
+
+\section{Layer-3 advisory prompt: unknown-directive triage}
+\label{sec:ap-prompt-unknown}
+
+The three prompts above all run at \emph{build} time and their output is
+written into the frozen knowledge base. A separate prompt runs instead at
+\emph{assessment} time, over a directive the scanned configuration contains
+but the knowledge base has no rule for:
+
+\begin{lstlisting}[style=Config]
+You are assessing whether a configuration directive is a security misconfiguration.
+This directive is NOT in our benchmark knowledge base - it may be new, third-party, or benign.
+
+Service: {service}
+Directive: {name}
+Value: {value}
+
+Relevant documentation/benchmark context (may be partial or absent):
+{context}
+
+Decide whether this directive+value is a security misconfiguration. Be conservative:
+if the context does not support a concrete risk, say it is not a misconfiguration.
+
+Return JSON only:
+{"is_misconfig": true, "estimated_score": 7.0, "impact": "C:P I:N A:N",
+  "justification": "one concrete sentence grounded in the context"}
+or
+{"is_misconfig": false, "justification": "why it is benign/uncertain"}
+\end{lstlisting}
+
+It is grounded by retrieval-augmented generation over whichever benchmark
+sections match the directive, instructed to prefer \emph{not} flagging it
+when the context does not concretely support a risk (the opposite bias from
+construction), and its output is never written back into the knowledge base:
+it surfaces only as an advisory candidate for the analyst, which is why
+Section~\ref{sec:c4-knowledge-base-construction} treats it as a separate,
+third layer.

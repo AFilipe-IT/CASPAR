@@ -1,0 +1,16 @@
+
+  PLUGIN                  VERSION     BENCHMARK
+  ─────────────────────────────────────────────────────────────────
+  apache-httpd            2.4         CIS Apache HTTP Server 2.4 Benchmark v2.3.0
+  azure-iac               1.0         CIS Microsoft Azure Benchmarks (LLM-extracted)
+  docker                  1.0         CIS Docker Benchmark v1.8.0
+  dockerfile              1.0         CIS Docker Benchmark (curated)
+  kubernetes              1.0         CIS Kubernetes Benchmark v1.9 §5 (curated)
+  mysql                   1.0         CIS Oracle MySQL Enterprise Edition 5.6 Benchmark v2.0.0 ARCHIVE
+  nginx                   3.0         CIS NGINX Benchmark v3.0.0
+  postgresql              1.0         CIS PostgreSQL 13 Benchmark v1.3.0
+  redis                   1.0         U Redis Enterprise 6-x STIG V2R2 Manual-xccdf
+  ssh                     9.0         CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0 — Section 5.1
+  tomcat                  1.0         U Apache Tomcat Application Server 9 STIG V3R4 Manual-xccdf
+  ubuntu                  22.04       CIS Ubuntu 22.04 LTS Benchmark L1 Server (config-based subset, curated)
+

@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  band/.style={draw, rounded corners=3pt, minimum height=11mm, inner sep=3pt,
+               align=center},
+  itm/.style={font=\scriptsize, align=center},
+  br/.style={decorate, decoration={brace, amplitude=4pt, mirror}}
+]
+
+% ---- eixo do objecto observado ----
+\node[itm, anchor=south west] at (-2mm, 26mm)
+  {\bfseries\footnotesize What each instrument observes};
+
+\node[band, fill=kwblue!16, text width=52mm, anchor=west] (cfg) at (0,18mm)
+  {configuration file\\\scriptsize declared value, version-controllable};
+\node[band, fill=boxyellow!45, text width=34mm, anchor=west] (ovl) at (54mm,18mm)
+  {\scriptsize values decidable\\\scriptsize by reading};
+\node[band, fill=strorange!16, text width=52mm, anchor=west] (st) at (90mm,18mm)
+  {live state of the machine\\\scriptsize permissions, services, kernel};
+
+% ---- coberturas: as duas chaves ficam em faixas verticais distintas ----
+\draw[br] (0,15mm) -- (88mm,15mm);
+\node[itm, anchor=north] (l1) at (44mm,12.6mm)
+  {\caspar{} --- 18 \code{sysctl} and \code{login.defs} rules};
+
+\draw[br] (54mm,5mm) -- (142mm,5mm);
+\node[itm, anchor=north] (l2) at (98mm,2.6mm)
+  {OpenSCAP --- 38 rules of the CIS Level 1 Server profile};
+
+% ---- forma do veredicto ----
+\node[band, fill=white, text width=64mm, anchor=north west] (vc) at (0,-9mm)
+  {{\scriptsize\bfseries \caspar{}'s verdict}\\[2pt]
+   \scriptsize continuous score \mbox{$0$--$10$}, narrative, remediation\\
+   \scriptsize identical wherever and whenever recomputed};
+\node[band, fill=white, text width=64mm, anchor=north east] (vo) at (142mm,-9mm)
+  {{\scriptsize\bfseries OpenSCAP's verdict}\\[2pt]
+   \scriptsize pass or fail, three-level editorial severity\\
+   \scriptsize depends --- legitimately --- on the machine's state};
+
+\draw[-{Latex[length=2mm]}, thin] (l1.south) -- (vc.north);
+\draw[-{Latex[length=2mm]}, thin] (l2.south) -- (vo.north);
+
+\node[font=\scriptsize\itshape, anchor=north, align=center, text width=138mm]
+  at (71mm,-28mm)
+  {The instruments agree about \emph{what} matters and differ about \emph{how}
+   they judge it. Neither replaces the other: \caspar{} does not see the state
+   of the system, and OpenSCAP does not rank by computed severity.};
+\end{tikzpicture}

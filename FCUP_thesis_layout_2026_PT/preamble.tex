@@ -1,0 +1,343 @@
+%-------------------------------------------------------------------------
+%	PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%-------------------------------------------------------------------------
+
+% Include pdf pages in the document
+% Necessary to include the front pages (cover and etc.)
+\usepackage{pdfpages}
+
+% For the cover page
+%\usepackage{tikz}
+
+% Fix top page geometry on long titles
+\setlength{\headheight}{14pt}  %Try fix error
+
+% Language hyphenation and typographical rules
+\usepackage[english,portuguese]{babel}
+%Custom hyphenization
+\hyphenation{Py-thon}
+\hyphenation{Ju-py-ter}
+\hyphenation{Ma-the-ma-ti-ca}
+
+% Inline quotes
+% added for \begin{displayquote}
+\usepackage[autostyle]{csquotes}
+
+% Bibliography setup
+% Use the natbib reference package - read up on this to edit the reference
+% style; if you want text (e.g. Smith et al., 2012) for the in-text references
+% (instead of numbers), remove 'numbers'
+\usepackage[square, numbers, comma, sort&compress]{natbib}
+\bibliographystyle{IEEEtranN}  % I actually quite like this one
+% \bibliographystyle{apsrev4-1-etal} % With emphasized titles. ORIGINAL
+% Prevent that the first citation is in the ToC
+\usepackage{notoccite}
+\setlocalecaption{portuguese}{bib}{Bibliografia}
+\setlocalecaption{english}{bib}{Bibliografia}
+
+
+% Interesting float placements (like 'H') and custom float types
+\usepackage{float}
+% Text wrapped around pictures
+% https://pt.sharelatex.com/learn/Wrapping_text_around_figures
+\usepackage{wrapfig}
+% Force float barriers, use as \FloatBarrier
+\usepackage[section]{placeins}
+% Place floats *above* footnotes
+\usepackage[bottom, perpage, symbol]{footmisc}
+% Set default float placement
+\makeatletter
+\renewcommand{\fps@figure}{tbph}
+\renewcommand{\fps@table}{tbph}
+\makeatother
+
+% Pretty colours
+\usepackage{xcolor}
+% \usepackage{color} % Deprecated by xcolor
+
+% SVGs with Inkscape and PDF+LaTeX
+% https://tex.stackexchange.com/questions/473994/svg-and-inkscape
+\usepackage[inkscapearea=page]{svg}
+% Specifies the directory where vector are stored
+\svgpath{{Svgs/}}
+
+% Graphics stuff
+\usepackage{graphicx}  % invoked by svg
+% Specifies the directory where pictures are stored
+\graphicspath{{Figures/}}
+
+% For sub-figures and stuff
+\usepackage{caption}
+\usepackage{subcaption}
+
+% Math stuff
+\usepackage{amsmath} % Interesting environments
+\usepackage{amssymb} % Interesting symbols
+\usepackage{commath} % Interesting macros
+\usepackage{braket} % Dirac bra-ket and set notations
+\usepackage{mathpazo} % Math font (palatino for Computer Modern on math)
+\usepackage{mathtools} % Mathematical tools to use with amsmath
+\setstretch{1.5}
+% Math alphabet
+\DeclareMathAlphabet{\pazocal}{OMS}{zplm}{m}{n}
+\newcommand{\Sa}{\pazocal{S}}
+\newcommand{\Ua}{\pazocal{U}}
+\newcommand{\Ha}{\pazocal{H}}
+\newcommand{\Fa}{\pazocal{F}}
+\newcommand{\Ia}{\pazocal{I}}
+\newcommand{\Ea}{\pazocal{E}}
+\newcommand{\ja}{\pazocal{J}}
+%Custom math operators
+\DeclareMathOperator*{\meshgrid}{meshgrid}
+% Floor and ceiling of numbers
+\DeclarePairedDelimiter\ceil{\lceil}{\rceil}
+\DeclarePairedDelimiter\floor{\lfloor}{\rfloor}
+% Notation variables
+\newcommand{\dd}{\mathrm{d}}
+
+% Units and numbers in text
+\usepackage{siunitx}
+\DeclareSIUnit\baud{Bd} % Baud
+
+% Reimplementation of and extensions to LaTeX verbatim
+\usepackage{verbatim} %added for \begin{comment}
+
+% Fancy chapter start quotes
+\usepackage{epigraph, varwidth}
+\input{epigraphoverload}
+
+% Use more than one optional parameter in a new commands
+\usepackage{xargs}
+
+\usepackage{transparent}
+
+% Code listings
+\usepackage{listings}
+% Colors for the listing
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{orange}{RGB}{255,127,0}
+% Python style for code blocks
+\lstdefinestyle{Python}{
+        language=Python,
+         numberstyle=\small,
+         stepnumber=2,
+         numbersep=10pt,
+         basicstyle={\small\ttfamily},
+         keywordstyle    = \color{blue},
+         commentstyle    = \color{red}\ttfamily,
+         stringstyle=\color{orange},
+         tabsize=2,
+         columns=fullflexible,
+         backgroundcolor=\color{backcolour},
+         frame=none,
+         numbers=left,
+         aboveskip=5mm,
+         belowskip=5mm,
+         breaklines=true
+}
+
+% Algorithmicx provides a flexible, yet easy to use, way for inserting good
+% looking pseudocode or source code in your papers.
+\usepackage{algorithmicx}
+
+% Hyperref and Backref
+% backref makes the bibliography say where the entry was cited.
+% For the print version of the thesis you might wanna set all colors to back
+\usepackage{hyperref}
+\usepackage[hyperpageref]{backref}
+\hypersetup{colorlinks, citecolor=black, urlcolor=black,
+        linkcolor=black, breaklinks=true, hypertexnames=true}
+\renewcommand*{\backref}[1]{}
+\renewcommand*{\backrefalt}[4]{%
+    \ifcase #1%
+          \or [Citado na p\'agina~#2.]%
+          \else [Citado nas p\'aginas~#2.]%
+    \fi%
+    }
+% Interesting URL breakings
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-\do\&\do.\do:}
+
+% Variants of \fbox and other games with boxes
+\usepackage{fancybox}
+
+% LaTeX default text is fully-justified, but often left-justified text may be a
+% more suitable format. This left-alignment can be easily accomplished by
+% importing the ragged2e package.
+\usepackage{ragged2e}
+
+% Create tabular cells spanning multiple rows
+\usepackage{multirow}
+
+% Changes bullet points marker
+\renewcommand{\labelitemi}{\(\bullet\)}
+
+% Notes on the documents
+% https://tex.stackexchange.com/questions/9796/how-to-add-todo-notes
+% https://tex.stackexchange.com/questions/316220/todo-commentsnot-include-and-left-align
+% Examples:
+% \unsure{Is this correct?}, \change{Change this!},
+% \info{This can help me in chapter seven!}
+% \improvement{This really needs to be improved!\\ What was I thinking?!}
+% \thiswillnotshow{This is hidden since option `disable' is chosen!}
+% WARNING: It eliminates whitespaces in front of it.
+% You can add trailing {} to avoid.
+
+\usepackage[colorinlistoftodos,
+    prependcaption,
+    textsize=tiny,
+    textwidth=2cm]
+        {todonotes}
+% You can add:
+% \setlength{\marginparwidth}{3cm}\reversemarginpar
+% before \todo on each command for a different effect
+\newcommandx{\unsure}[2][1=]{
+    % \setlength{\marginparwidth}{3cm}\reversemarginpar
+    \todo[linecolor=red,backgroundcolor=red!25,bordercolor=red,#1]{#2}
+    }
+\newcommandx{\change}[2][1=]{
+    % \setlength{\marginparwidth}{3cm}\reversemarginpar
+    \todo[linecolor=blue,backgroundcolor=blue!25,bordercolor=blue,#1]{#2}
+    }
+\newcommandx{\info}[2][1=]{
+    % \setlength{\marginparwidth}{3cm}\reversemarginpar
+    \todo[linecolor=green,backgroundcolor=green!25,bordercolor=green,#1]{#2}
+    }
+\newcommandx{\improvement}[2][1=]{
+    % \setlength{\marginparwidth}{3cm}\reversemarginpar
+    \todo[linecolor=yellow,backgroundcolor=yellow!25,bordercolor=yellow,#1]{#2}
+    }
+\newcommandx{\thiswillnotshow}[2][1=]{\todo[disable,#1]{#2}}
+
+%-------------------------------------------------------------------------
+%	ADDITIONS FOR THIS DISSERTATION
+%	(figures, tables and code listings; no change to the layout imposed
+%	 by the University: margins, fonts, headers and spacing are untouched)
+%-------------------------------------------------------------------------
+
+% Professional rules for tables
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+
+% Vector diagrams drawn in the document itself
+% Step identifiers of the two-phase architecture figure (B1--B6, A1--A6).
+% Set in bold sans so that the tag in the text matches the badge in the figure.
+\DeclareRobustCommand{\stepid}[1]{\textsf{\bfseries#1}}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds,
+                calc, patterns, decorations.pathreplacing, matrix, shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% Cores usadas nos diagramas e nos excertos de código
+\definecolor{kwblue}{rgb}{0.05,0.20,0.60}
+\definecolor{cmtgray}{rgb}{0.42,0.42,0.42}
+\definecolor{valgray}{rgb}{0.18,0.18,0.18}
+\definecolor{strorange}{rgb}{0.70,0.35,0.0}
+\definecolor{rulegray}{rgb}{0.55,0.55,0.55}
+\definecolor{warnred}{rgb}{0.62,0.10,0.10}
+\definecolor{okgreen}{rgb}{0.10,0.42,0.18}
+\definecolor{boxblue}{rgb}{0.86,0.90,0.96}
+\definecolor{boxgray}{rgb}{0.93,0.93,0.93}
+\definecolor{boxgreen}{rgb}{0.87,0.94,0.87}
+\definecolor{boxred}{rgb}{0.97,0.88,0.88}
+\definecolor{boxyellow}{rgb}{0.99,0.95,0.83}
+\definecolor{excerptbg}{rgb}{0.96,0.96,0.96}
+
+% Excertos de código: nomeados no seu próprio cabeçalho em vez de
+% legendados como uma figura numerada, e representados apenas a preto e
+% em tons de cinzento -- palavras-chave a negro, cadeias e valores
+% literais num cinzento escuro, comentários num cinzento mais claro e
+% itálico.
+\newcommand{\excerptname}{Excerto de código}
+\newcommand{\excerpttitle}[1]{\textbf{\footnotesize\MakeUppercase{\excerptname}}\enskip---\enskip\normalfont\footnotesize #1}
+\lstdefinestyle{Codigo}{
+  basicstyle={\footnotesize\ttfamily},
+  keywordstyle=\bfseries,
+  commentstyle=\color{cmtgray}\itshape,
+  stringstyle=\color{valgray},
+  tabsize=2,
+  columns=fullflexible,
+  backgroundcolor=\color{excerptbg},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{rulegray},
+  framesep=6pt,
+  aboveskip=6mm, belowskip=4mm,
+  breaklines=true,
+  showstringspaces=false,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c c}}1 {â}{{\^a}}1 {ê}{{\^e}}1
+           {ô}{{\^o}}1 {à}{{\`a}}1 {É}{{\'E}}1 {Á}{{\'A}}1 {Ç}{{\c C}}1
+}
+\lstdefinestyle{Python}{style=Codigo,language=Python}
+\lstdefinestyle{Config}{style=Codigo}
+\lstdefinestyle{SQL}{style=Codigo,language=SQL}
+\lstdefinestyle{Bash}{style=Codigo,language=bash}
+\lstdefinestyle{JSON}{style=Codigo}
+
+% Shorthands used in the text
+\newcommand{\caspar}{\textsc{Caspar}}
+\newcommand{\cvm}{CVM}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Use Arial as main font
+% Need to use the LuaLaTex compiler
+\usepackage{fontspec}
+\setmainfont{Arial}
+
+\usepackage[acronym,toc,shortcuts]{glossaries}
+\makeglossaries
+%\usepackage{acronym} 
+
+% \usepackage{tocloft}
+
+% \renewcommand{\cftchapaftersnum}{.}%
+% \renewcommand{\cftsecaftersnum}{.}%
+% \renewcommand{\cftsubsecaftersnum}{.}%
+% \renewcommand{\cftsubsubsecaftersnum}{.}%
+
+%\usepackage{titletoc}
+\usepackage[dotinlabels]{titletoc}
+\contentsmargin{0em}
+
+
+\dottedcontents{section}[3.9em]{}{2.3em}{3pt}
+\dottedcontents{subsection}[84pt]{}{3.2em}{3pt}
+\dottedcontents{subsubsection}[104pt]{}{4.0em}{3pt}
+\dottedcontents{chapter}[20pt]{}{20pt}{3pt}
+\dottedcontents{figure}[20pt]{}{20pt}{3pt}
+\dottedcontents{table}[20pt]{}{20pt}{3pt}
+
+%https://tex.stackexchange.com/questions/493343/add-dotted-lines-in-toc-without-changing-spacing
+
+
+%\renewcommand{\cftchapaftersnum}{.}%
+
+\usepackage{caption}
+\captionsetup{justification=raggedright,singlelinecheck=false}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+% \usepackage{tocloft}%
+
+
+\titleformat{\subsection}  % which section command to format
+  {\fontsize{12}{14}} % format for whole line
+  {\thesubsection} % how to show number
+  {1em} % space between number and text
+  {} % formatting for just the text
+  [] % formatting for after the text
+
+\titlespacing\chapter{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+\titlespacing\section{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+\titlespacing\subsection{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}
+\titlespacing\subsubsection{0pt}{12pt plus 4pt minus 2pt}{0pt plus 2pt minus 2pt}

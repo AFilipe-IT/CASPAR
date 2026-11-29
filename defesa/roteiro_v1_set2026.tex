@@ -1,0 +1,658 @@
+\documentclass[11pt]{article}
+\input{preambulo}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{framed}
+
+% Versao quebravel do ambiente 'diz': o guiao usa a versao em caixa unica,
+% mas aqui as falas sao longas e tem de poder atravessar a mudanca de pagina.
+\renewenvironment{diz}{%
+  \par\medskip
+  \def\FrameCommand{{\color{azul}\vrule width 2.5pt}\hspace{11.5pt}}%
+  \MakeFramed{\advance\hsize-\width\FrameRestore}%
+  \itshape\color{azul!85!black}\ignorespaces}
+  {\endMakeFramed\par\medskip}
+
+\fancyhead[L]{\footnotesize\color{cinza}Roteiro da apresentação --- Configuration Vulnerability Meter}
+
+% --- bloco de um diapositivo -------------------------------------------
+% #1 pagina do slides.pdf  #2 rotulo  #3 titulo  #4 tempo  #5 objectivo
+\newcommand{\slidebloco}[5]{%
+  \needspace{9\baselineskip}
+  \par\vspace{16pt}
+  {\color{azul}\rule{\linewidth}{1.2pt}}\par\vspace{-4pt}
+  {\large\bfseries\color{azul}#2\ \ \textbullet\ \ #3}\hfill{\small\color{vermelho}\bfseries #4}\par
+  \vspace{6pt}
+  \noindent
+  \begin{minipage}[t]{0.46\linewidth}
+    \vspace{0pt}
+    \fboxsep=0pt\fboxrule=0.5pt
+    \textcolor{cinza}{\fbox{\includegraphics[page=#1,width=\linewidth]{slides.pdf}}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.50\linewidth}
+    \vspace{2pt}
+    {\small\textbf{O que este diapositivo tem de conseguir}\par\vspace{2pt}#5}
+  \end{minipage}
+  \par\vspace{4pt}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{azul}Roteiro da apresentação}\\[6pt]
+{\large Configuration Vulnerability Meter: Uma Abordagem Quantitativa\\
+à Avaliação da Configuração de Segurança}\\[10pt]
+{\normalsize Mestrado em Engenharia de Redes e Sistemas Informáticos --- FCUP}\\[6pt]
+{\footnotesize\color{cinza}As falas estão escritas para serem ditas, não lidas.
+O texto em \textit{\color{azul!85!black}itálico azul} é o que sai pela boca;
+o resto é para a véspera.}
+\end{center}
+
+\vspace{6pt}
+\hrule
+\vspace{10pt}
+
+\section*{Antes de começar}
+\addcontentsline{toc}{section}{Antes de começar}
+
+\begin{nota}[Três regras que valem mais do que as falas]
+\textbf{Primeira:} não decores isto. Decora os \emph{remates} --- a última frase
+de cada diapositivo --- e deixa o meio sair como sair. Uma frase decorada que
+falha soa pior do que uma frase improvisada que acerta.\\[4pt]
+\textbf{Segunda:} o tempo-alvo é \textbf{20 minutos}. Se aos 12 minutos ainda
+estiveres na \id{QI1}, corta o diapositivo 16 (custo) e o 10 (três coisas) ---
+são os dois que perdes sem partir o argumento.\\[4pt]
+\textbf{Terceira:} nunca defendas o que não está demonstrado. O diapositivo 17
+existe para que sejas \emph{tu} a dizer as fraquezas. Um júri que ouve o
+candidato enunciar a sua própria limitação deixa de ter de a arrancar.
+\end{nota}
+
+\subsection*{Mapa do tempo}
+
+\begin{center}
+\small
+\begin{tabular}{@{}rlp{5.4cm}r@{}}
+\toprule
+\textbf{Dia.} & \textbf{Assunto} & \textbf{Função no argumento} & \textbf{Fim} \\
+\midrule
+1  & Título                & abrir                                   & 0:30 \\
+2  & O problema            & o objecto de estudo existe              & 1:45 \\
+3  & O vazio entre famílias& há uma categoria que falta              & 3:15 \\
+4  & A hipótese            & o que se alega, de forma falsificável   & 4:15 \\
+5  & As quatro \id{QI}     & como se vai testar                      & 5:15 \\
+6--7 & A fronteira         & \textbf{a ideia central}                & 7:30 \\
+8  & A construção          & de que lado fica o modelo               & 9:15 \\
+9  & A avaliação           & o que sobra do outro lado               & 10:45 \\
+10 & Três coisas a mais    & porque não basta ser binário            & 12:15 \\
+11--12 & \id{QI1}          & fidelidade \textbf{e a sua ressalva}    & 14:10 \\
+13 & \id{QI2}              & detecção                                & 15:10 \\
+14 & \id{QI3}              & reprodutibilidade                       & 16:40 \\
+15 & \id{QI4}              & posicionamento                          & 17:40 \\
+16 & O custo das fases     & porque a partição se paga               & 18:25 \\
+17 & O que não fica demonstrado & \textbf{a honestidade, antes do júri} & 19:30 \\
+18 & Conclusão             & fechar o arco                           & 20:20 \\
+19 & Obrigado              & parar de falar                          & 20:30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+
+\section*{O roteiro, diapositivo a diapositivo}
+\addcontentsline{toc}{section}{O roteiro, diapositivo a diapositivo}
+
+%=======================================================================
+\slidebloco{1}{Dia.~1}{Título}{0:00 --- 0:30}{%
+Dizer o nome do trabalho e desaparecer. Não há nada aqui para explicar.
+Respira antes de começar; a primeira frase sai sempre mais depressa do que se
+quer.}
+
+\begin{diz}
+Bom dia. Chamo-me Alberto Filipe e vou apresentar a dissertação
+\emph{Configuration Vulnerability Meter --- uma abordagem quantitativa à
+avaliação da configuração de segurança}.\\[4pt]
+Vou levar cerca de vinte minutos. Começo pelo problema, depois pela ideia que o
+resolve, e a segunda metade é a prova de que funciona --- e daquilo que ainda
+não fica provado.
+\end{diz}
+
+\begin{nota}[Porque se anuncia a estrutura]
+Dizer «a segunda metade é a prova» compra atenção: o júri sabe que não vai ter
+de esperar vinte minutos por números. E prometer que vais falar do que não
+fica provado desarma, logo ao segundo minuto, metade das perguntas difíceis.
+\end{nota}
+
+%=======================================================================
+\slidebloco{2}{Dia.~2}{O problema não é um \emph{bug}}{0:30 --- 1:45}{%
+Fixar a distinção que sustenta tudo o resto: defeito de programação
+\emph{versus} decisão de operação. Apontar fisicamente para a linha
+\code{Server:} no ecrã enquanto falas.}
+
+\begin{diz}
+Isto é uma resposta HTTP verdadeira, de um servidor por configurar.\\[4pt]
+Repare-se no cabeçalho \emph{Server}. Ele anuncia a versão exacta do Apache, do
+OpenSSL, do \emph{mod\_perl} e do Perl. Não há aqui nenhum erro de programação:
+o código está correcto e faz exactamente o que foi escrito para fazer.\\[4pt]
+O que aconteceu foi outra coisa --- alguém tomou uma decisão de operação, ou
+não tomou nenhuma e aceitou a que vinha por omissão. E o resultado é que
+acabámos de dizer ao atacante que versões é que ele deve procurar.\\[6pt]
+\textbf{Uma má configuração é uma decisão, não um defeito.} É esta distinção
+que separa o meu objecto de estudo do objecto de estudo de um \emph{scanner} de
+vulnerabilidades.
+\end{diz}
+
+\begin{aviso}[Não digas]
+«É um problema muito comum e muito importante.» Isso é enchimento e toda a
+gente na sala já sabe. O diapositivo mostra um caso concreto: fica pelo caso
+concreto.
+\end{aviso}
+
+%=======================================================================
+\slidebloco{3}{Dia.~3}{Duas famílias de instrumentos --- e um vazio entre elas}{1:45 --- 3:15}{%
+Estabelecer que a lacuna é \emph{estrutural}, não é uma falha de qualidade das
+ferramentas existentes. Este é o diapositivo que justifica a existência da
+tese --- se ele falhar, o resto fica sem chão.}
+
+\begin{diz}
+Existem hoje duas famílias de instrumentos, e são as duas boas naquilo que
+fazem.\\[4pt]
+À esquerda, os verificadores de conformidade --- o OpenSCAP, o CIS-CAT.
+Respondem «conforme» ou «não conforme». É um veredicto binário, sem
+gradação: uma directiva que expõe a versão do servidor e uma directiva que
+desliga a verificação do certificado saem os dois com a mesma etiqueta.\\[4pt]
+À direita, os \emph{scanners} de vulnerabilidades --- o Nessus, o Trivy.
+Esses dão um número contínuo, entre zero e dez, com o CVSS. Mas o CVSS foi
+concebido para defeitos de \emph{software}, para CVE. Não pontua uma opção de
+configuração.\\[6pt]
+Ou seja: quem quer gradação não tem quem lha dê para configuração, e quem tem
+gradação não a aplica a configuração. \textbf{Entre as duas famílias há um
+vazio} --- e é esse vazio que eu proponho preencher, com uma categoria a que
+dou o nome de \emph{Configuration Vulnerability Meter}.
+\end{diz}
+
+\begin{nota}[Se perguntarem já aqui «e o CCSS?»]
+Responde curto e devolve ao fio: «O CCSS é exactamente a norma que preenche
+essa casa vazia no papel, desde 2010 --- mas nunca teve implementação prática
+generalizada, porque alguém tem de produzir os vectores, e produzi-los à mão
+não escala. É esse o problema que este trabalho ataca.» Depois avança.
+\end{nota}
+
+%=======================================================================
+\slidebloco{4}{Dia.~4}{A hipótese}{3:15 --- 4:15}{%
+Ler a hipótese devagar, quase palavra a palavra. É a única coisa da
+apresentação que se lê em voz alta tal como está escrita --- porque é a
+alegação formal, e qualquer paráfrase enfraquece-a.}
+
+\begin{diz}
+A hipótese do trabalho é esta, e vou lê-la tal como está na dissertação.\\[4pt]
+\emph{É possível confinar a interpretação semântica dos referenciais a uma fase
+de construção, executada uma única vez e sujeita a revisão humana, de modo que
+a avaliação seguinte se reduza a análise sintáctica, consulta exacta e
+aritmética determinista --- sem sacrificar a concordância com o juízo
+pericial.}\\[6pt]
+Chamo a atenção para a última oração, porque é a que torna isto falsificável.
+Sem ela, eu estaria apenas a alegar que o sistema é rápido e repetível --- o
+que é trivial de conseguir se a qualidade não interessar. A alegação forte é
+que se consegue \textbf{as duas coisas ao mesmo tempo}: determinismo e
+concordância.\\[4pt]
+Bastava que a avaliação variasse entre execuções, ou que as pontuações
+divergissem sistematicamente do juízo de peritos, para a hipótese cair.
+\end{diz}
+
+%=======================================================================
+\slidebloco{8}{Dia.~5}{Quatro questões de investigação}{4:15 --- 5:15}{%
+Uma frase por questão, sem mais. Elas vão voltar todas, uma a uma, na segunda
+metade --- e é essa a promessa que se está a fazer aqui.}
+
+\begin{diz}
+A hipótese decompõe-se em quatro questões, e a segunda metade da apresentação
+responde-lhes por esta ordem.\\[6pt]
+\id{QI1}, \textbf{fidelidade}: as pontuações automáticas concordam com o juízo
+de peritos independentes?\\[4pt]
+\id{QI2}, \textbf{detecção}: o instrumento encontra as más configurações que
+estão presentes --- sem assinalar as que não estão?\\[4pt]
+\id{QI3}, \textbf{reprodutibilidade}: a mesma configuração dá sempre a mesma
+pontuação, e é isso verificável por quem recebe o relatório?\\[4pt]
+\id{QI4}, \textbf{posicionamento}: isto substitui as ferramentas
+estabelecidas, sobrepõe-se a elas, ou complementa-as?
+\end{diz}
+
+\begin{nota}[Sobre a \id{QI4}]
+Repara que a \id{QI4} está formulada de forma que «complementa» seja uma
+resposta legítima e não uma derrota. Isso é deliberado --- e é a resposta
+verdadeira. Se alguém te empurrar para «então é pior?», tens o diapositivo 15.
+\end{nota}
+
+%=======================================================================
+\slidebloco{9}{Dia.~6}{Transição: A ideia}{5:15 --- 5:25}{%
+Dez segundos. Serve para o júri mudar de postura. Não fales por cima da
+mudança de diapositivo.}
+
+\begin{diz}
+Isto é o problema e é o que vou tentar mostrar. A ideia que responde a tudo
+isto cabe numa palavra: \textbf{fronteira}.
+\end{diz}
+
+%=======================================================================
+\slidebloco{10}{Dia.~7}{A fronteira entre o que é incerto e o que é reprodutível}{5:25 --- 7:30}{%
+O diapositivo mais importante da apresentação. Dois minutos inteiros ---
+não tenhas pressa. Percorre-o da esquerda para a direita com a mão, e para
+mesmo em cima da linha vermelha antes de passar ao lado direito.}
+
+\begin{diz}
+Aqui está a ideia central, e é uma decisão de arquitectura antes de ser
+qualquer outra coisa.\\[6pt]
+\textbf{Do lado esquerdo} pus \emph{tudo} o que é incerto. Os referenciais CIS e
+STIG, escritos em prosa inglesa. Um modelo de língua, que os lê. Acesso à rede,
+à NVD e ao catálogo da CISA. E revisão humana por cima. Isto corre
+\textbf{uma vez por tecnologia}, e demora cerca de quarenta e cinco segundos por
+controlo.\\[6pt]
+\textbf{Do lado direito} fica o que sobra: ler o ficheiro, consultar uma tabela,
+fazer aritmética e agregar pelo pior caso. Isto corre a cada verificação, em
+menos de duzentos milissegundos, \textbf{sem rede e sem modelo nenhum}.\\[6pt]
+\textbf{No meio} está a fronteira --- e é uma fronteira real, não uma figura de
+estilo: nenhum ficheiro do núcleo de avaliação importa nada do módulo de
+construção. Se cortar a Internet e apagar as chaves de API, a avaliação
+continua a correr exactamente igual.\\[6pt]
+E um único objecto a atravessa: a base de conhecimento. Quinhentas e catorze
+regras, e um resumo SHA-256 que vai dentro de cada relatório.\\[4pt]
+É por isto que \textbf{não é preciso acreditar em mim}. Quem receber um relatório
+meu pega na base, confirma o resumo, recalcula --- e obtém o mesmo número.
+\end{diz}
+
+\begin{aviso}[O erro a evitar aqui]
+Não digas «uso um LLM para avaliar configurações». É exactamente o contrário do
+que o diapositivo mostra, e é a leitura que um júri céptico já trouxe de casa.
+A formulação certa é: \textbf{o modelo trabalha na construção e nunca vê a
+configuração de ninguém.}
+\end{aviso}
+
+%=======================================================================
+\slidebloco{11}{Dia.~8}{A construção: da prosa à regra pontuada}{7:30 --- 9:15}{%
+Mostrar que o modelo está \emph{preso}. A caixa amarela é o que interessa ---
+lê os cinco pontos, são a resposta antecipada à pergunta «e se o modelo
+alucinar?».}
+
+\begin{diz}
+Do lado da construção, o percurso tem três movimentos.\\[4pt]
+Primeiro \textbf{segmentar}: encontrar, dentro de um referencial de centenas de
+páginas, as secções que descrevem mesmo configuração.\\[4pt]
+Depois \textbf{extrair}: de cada secção, a directiva, o valor inseguro e o valor
+recomendado.\\[4pt]
+E por fim \textbf{pontuar}: atribuir as oito submétricas do CCSS, cruzar com a
+ameaça real conhecida e consolidar.\\[8pt]
+Agora o que interessa, que é a caixa da direita: \textbf{o modelo nunca é
+livre}.\\[4pt]
+Ele vê o excerto do referencial e responde a partir dele --- nunca responde de
+memória. Escolhe de um vocabulário fechado, não escreve texto livre. A saída
+passa por validação. Onde a validação falha, o sistema \textbf{reserva} o caso
+para revisão humana em vez de adivinhar. E, mais importante do que tudo isto:
+nunca vê a configuração de ninguém.\\[6pt]
+O resultado são quinhentas e catorze regras sobre doze tecnologias. Trezentas e
+noventa e seis, cerca de três quartos, foram interpretadas por modelo; oitenta e
+cinco vieram directamente de XCCDF, que já é estruturado; e trinta e três foram
+curadas à mão.
+\end{diz}
+
+%=======================================================================
+\slidebloco{12}{Dia.~9}{A avaliação: uma directiva do princípio ao fim}{9:15 --- 10:45}{%
+Um exemplo concreto, seguido do remate negativo. O valor deste diapositivo está
+na última caixa: é a lista do que \emph{não} acontece.}
+
+\begin{diz}
+Do outro lado da fronteira, sigo uma directiva do princípio ao fim.\\[4pt]
+Aparece \code{ServerTokens Full} num ficheiro do Apache.\\[6pt]
+O analisador extrai a directiva e o valor. A base tem uma regra exacta para
+esse par --- não é semelhança, é igualdade. O vector CCSS dessa regra dá uma
+pontuação base de \textbf{4,0}. O nível de exploração observado no terreno
+ajusta-a para \textbf{4,8}. Se a versão anunciada cruzar com CVE conhecidos,
+ainda há uma amplificação declarada. E a pontuação global do ficheiro é o pior
+achado que lá estiver.\\[8pt]
+E agora o que interessa mesmo, que é o que \emph{não} aconteceu neste
+percurso.\\[4pt]
+Não houve nenhuma chamada a um modelo. Não houve nenhum acesso à rede. Não
+houve nenhuma leitura do relógio. E não houve nenhum gerador de números
+aleatórios.\\[4pt]
+\textbf{É por isso que o resultado é bit a bit o mesmo, hoje e daqui a um ano.}
+\end{diz}
+
+\begin{nota}[Porquê enumerar o relógio e o gerador aleatório]
+Porque são as duas fontes de não-determinismo que normalmente ninguém pensa em
+excluir --- e enumerá-las mostra ao júri que o determinismo foi \emph{desenhado},
+não foi observado por sorte.
+\end{nota}
+
+%=======================================================================
+\slidebloco{13}{Dia.~10}{Três coisas que um verificador binário não sabe dizer}{10:45 --- 12:15}{%
+Este é o diapositivo sacrificável se o tempo apertar. Se o disseres, diz as
+três em ritmo rápido --- são três ideias, não três explicações.}
+
+\begin{diz}
+Três coisas que só se conseguem dizer quando se tem um número, e não um
+veredicto.\\[6pt]
+\textbf{A primeira, cadeias de ataque.} Duas más configurações que, juntas,
+valem mais do que separadas. Tenho trinta e duas codificadas. A pontuação da
+cadeia é a do \emph{pior membro} multiplicada por um coeficiente declarado ---
+não é uma soma, porque somar sairia da escala e cresceria sem limite.\\[6pt]
+\textbf{A segunda, perfis de ambiente.} A mesma configuração, exactamente a
+mesma, dá seis vírgula zero num servidor de produção, quatro vírgula um numa
+rede interna e dois vírgula cinco em desenvolvimento. E o contexto entra por um
+tecto no vector de acesso, que é uma submétrica da norma --- não por um factor
+arbitrário que eu tenha inventado.\\[6pt]
+\textbf{A terceira, o manifesto.} Cada relatório transporta a versão do
+programa, o interpretador, a base e o resumo. Quem o recebe recalcula e compara.
+É a diferença entre um número reprodutível e um número em que se pede para
+acreditar.
+\end{diz}
+
+%=======================================================================
+\slidebloco{14}{Dia.~11}{Transição: A prova}{12:15 --- 12:25}{%
+Segunda respiração. A partir daqui é tudo evidência.}
+
+\begin{diz}
+Isto era a ideia. Vamos à prova --- as quatro questões, por ordem.
+\end{diz}
+
+%=======================================================================
+\slidebloco{15}{Dia.~12}{\id{QI1} --- Fidelidade}{12:25 --- 14:10}{%
+O diapositivo mais delicado da apresentação. O número é excelente e a ressalva
+é séria; tens de dizer os dois, e tens de dizer a ressalva \emph{tu}. Não
+mudes de diapositivo antes de a ter dito.}
+
+\begin{diz}
+A \id{QI1} pergunta se as pontuações concordam com peritos.\\[4pt]
+A referência é a lista CCE do NIST, que cruza cada controlo com a gravidade
+atribuída pela DISA no STIG --- categoria um, dois ou três. Foi atribuída por
+peritos sem nenhuma ligação a este trabalho, e é anterior a ele.\\[4pt]
+O critério ficou fixado no código \emph{antes} da execução: taxa de desvio
+menor ou igual a zero vírgula vinte.\\[6pt]
+Resultado: vinte controlos emparelhados, \textbf{vinte acordos}, taxa de desvio
+\textbf{zero}. Intervalo de Wilson a noventa e cinco por cento: de oitenta e
+três vírgula nove por cento a cem.\\[8pt]
+\textbf{E tenho de qualificar este número, porque ele é melhor do que aquilo que
+demonstra.}\\[4pt]
+Das cinquenta entradas com gravidade reconhecível, quarenta e seis são
+categoria dois. As vinte pontuações tomam três valores --- quatro vírgula três,
+cinco vírgula zero e cinco vírgula oito --- e os três caem na mesma banda de
+severidade.\\[4pt]
+Ou seja: o ensaio estabelece \textbf{ausência de desvio}. Não estabelece
+\textbf{capacidade de discriminar}. Um instrumento que devolvesse sempre cinco
+vírgula zero passaria exactamente neste teste.\\[6pt]
+E sei qual é a experiência que fecha isto: um STIG completo em XCCDF, com as
+três categorias em proporções úteis. Não estava disponível em formato
+processável a tempo.
+\end{diz}
+
+\begin{aviso}[A tentação a resistir]
+Passar deste diapositivo dizendo só «vinte em vinte». Se o fizeres e alguém
+notar a degenerescência da referência --- e alguém vai notar --- deixas de ser
+o candidato que conhece as suas limitações e passas a ser o candidato a quem
+elas foram apanhadas. O ganho de dizer tu é enorme e o custo é de vinte
+segundos.
+\end{aviso}
+
+%=======================================================================
+\slidebloco{16}{Dia.~13}{\id{QI2} --- Detecção}{14:10 --- 15:10}{%
+Número forte, ressalva curta. Aqui a ressalva cabe em duas frases, ao
+contrário da \id{QI1}.}
+
+\begin{diz}
+A \id{QI2} pergunta se o instrumento encontra o que está lá.\\[4pt]
+Dez pares de configurações, cada par com a versão deliberadamente vulnerável e
+a versão endurecida. A lista de achados esperados foi fixada no código antes da
+execução.\\[6pt]
+\textbf{Noventa e seis em noventa e seis.} Sensibilidade cem por cento,
+precisão cem por cento. Wilson: noventa e seis vírgula dois a cem.\\[8pt]
+\textbf{E o que isto não diz.} Os ficheiros foram escritos por quem construiu o
+instrumento. Este número mede \textbf{validade interna} --- que a implementação
+faz aquilo que a especificação diz que faz --- e não mede desempenho sobre
+configurações de produção não curadas.\\[4pt]
+Fixar os achados esperados antes da execução impede o ajuste retrospectivo. Não
+elimina o enviesamento de selecção.
+\end{diz}
+
+%=======================================================================
+\slidebloco{17}{Dia.~14}{\id{QI3} --- Reprodutibilidade}{15:10 --- 16:40}{%
+O ensaio dos dois ficheiros de base é o mais elegante do trabalho --- conta-o
+como uma pequena história, porque é isso que ele é.}
+
+\begin{diz}
+A \id{QI3} tem duas metades, porque há duas coisas diferentes a garantir.\\[6pt]
+\textbf{Do lado da avaliação:} dez configurações, dez execuções cada, cem no
+total --- mas alternando entre \emph{dois ficheiros de base diferentes}. Um com
+setecentas e noventa análises acumuladas e seiscentos e doze megabytes; o outro
+vazio.\\[4pt]
+Os dois produziram \textbf{o mesmo resumo}. E é esse o ponto: os ficheiros
+diferem em seiscentos e onze megabytes, mas o que difere não é conhecimento ---
+é histórico. E por isso, por construção, não entra no resumo. O resumo é
+calculado sobre o \emph{conteúdo} das regras, não sobre os bytes do
+ficheiro.\\[8pt]
+\textbf{Do lado da construção:} trinta controlos, cinco repetições cada, cento e
+cinquenta classificações. Vinte e nove dos trinta vectores saíram unânimes. A
+única divergência foi entre nível de exploração médio e alto --- e não moveu a
+pontuação. Amplitude zero nos trinta, banda estável em cem por cento.\\[4pt]
+O intervalo de Wilson é de oitenta e três vírgula três a noventa e nove vírgula
+quatro: trinta controlos são poucos, e digo-o.\\[6pt]
+E deixo a distinção que me parece a mais importante desta questão: \textbf{o
+resumo não sabe se a base está certa. Sabe se é estável.} São propriedades
+diferentes, e cada uma tem a sua evidência --- a correcção é a \id{QI1}, a
+estabilidade é esta.
+\end{diz}
+
+%=======================================================================
+\slidebloco{18}{Dia.~15}{\id{QI4} --- Posicionamento}{16:40 --- 17:40}{%
+Diz a falha do teu lado \emph{primeiro}. É o que dá autoridade ao resto do
+diapositivo.}
+
+\begin{diz}
+A \id{QI4} pergunta como é que isto se posiciona face ao que já existe. Comparei
+com duas ferramentas, e começo pelo que corre mal do meu lado.\\[6pt]
+Contra o \textbf{Trivy}: o Trivy apanha sinónimos de directiva que faltam à
+minha base. \textbf{É uma falha genuína minha}, e está documentada. Em
+contrapartida, aquilo que eu dou e ele não dá é um número contínuo, rastreável
+até à linha do ficheiro, e reprodutível.\\[6pt]
+Contra o \textbf{OpenSCAP}, em Ubuntu 24.04, sobre trinta e sete regras do
+terreno comum: o OpenSCAP devolveu \textbf{zero veredictos}. Vinte e cinco
+regras não aplicáveis, doze não seleccionadas --- porque o conteúdo SCAP
+disponível só vai até ao 22.04. O meu instrumento avaliou os mesmos ficheiros
+sem alteração nenhuma.\\[8pt]
+A conclusão, portanto, não é «é melhor». É que há \textbf{pontos cegos
+recíprocos} --- e isso é a definição de complementar.\\[4pt]
+E a ressalva: a comparação assenta em duas ferramentas. Estabelece a existência
+dos pontos cegos, não a sua dimensão.
+\end{diz}
+
+%=======================================================================
+\slidebloco{19}{Dia.~16}{O custo das duas fases}{17:40 --- 18:25}{%
+Quarenta e cinco segundos. Este diapositivo fecha a pergunta «e não bastava
+chamar o modelo na altura?» antes de ela ser feita.}
+
+\begin{diz}
+Os tempos das duas fases são, eles próprios, um resultado.\\[4pt]
+A avaliação tem uma mediana entre catorze e cento e cinquenta e oito
+milissegundos por configuração --- cabe num gancho de pré-\emph{commit}, sem
+ninguém dar por ela.\\[4pt]
+A construção tem uma mediana de quarenta e quatro vírgula cinco segundos por
+controlo. As trezentas e noventa e seis regras interpretadas por modelo custaram
+cerca de quatro horas e meia, \textbf{uma vez}.\\[6pt]
+O rácio é da ordem de mil e seiscentos para um. E é isso que torna a partição
+não apenas elegante, mas necessária: seria absurdo pagar quarenta e cinco
+segundos de inferência por directiva em cada verificação de integração
+contínua --- e é exactamente isso que uma abordagem que invocasse o modelo
+durante a avaliação teria de fazer.
+\end{diz}
+
+%=======================================================================
+\slidebloco{20}{Dia.~17}{O que não fica demonstrado}{18:25 --- 19:30}{%
+Não leias os quatro pontos em voz monocórdica. Diz cada um como quem admite ---
+e passa à frente sem se justificar. Justificar transforma uma admissão numa
+desculpa.}
+
+\begin{diz}
+Antes de fechar, o que \emph{não} fica demonstrado. São quatro coisas.\\[6pt]
+\textbf{Um.} A referência da \id{QI1} é quase degenerada, como já disse.
+Quarenta e seis de cinquenta entradas na mesma categoria. Ausência de desvio
+não é capacidade de discriminar.\\[4pt]
+\textbf{Dois.} Os ficheiros de teste da \id{QI2} são meus. Validade interna,
+não validade externa.\\[4pt]
+\textbf{Três.} A minha interpretação do nível de remediação diverge da norma. A
+NISTIR 7502 define-o como a fracção do parque instalado que já aplicou a
+correcção; um ficheiro de configuração não é um parque. A consequência é que a
+componente temporal fica unidimensional e pode exceder a base --- e acontece em
+sete das quinhentas e catorze regras.\\[4pt]
+\textbf{Quatro.} Um modelo, uma temperatura, duas famílias de referencial. Nada
+disto autoriza extrapolação.\\[8pt]
+E a limitação de fundo, que vale para todas as outras: \textbf{avalia-se o que
+está escrito, não o que acontece}. Uma pontuação de zero significa «nenhuma
+regra conhecida foi violada». Nunca significa «este sistema é seguro».
+\end{diz}
+
+\begin{nota}[O efeito que isto tem]
+Um júri que ouve isto tem duas opções: repetir uma limitação que já reconheceste
+--- o que não rende nada --- ou perguntar como é que a fechavas. A segunda é uma
+pergunta que tu queres, porque tens resposta para todas: XCCDF completo para a
+\id{QI1}, configurações de terceiros para a \id{QI2}, e um segundo modelo e um
+terceiro referencial para a generalização.
+\end{nota}
+
+%=======================================================================
+\slidebloco{21}{Dia.~18}{Conclusão}{19:30 --- 20:20}{%
+Quatro tempos: problema, resposta, o que fica, o que falta. Diz o último a
+olhar para o júri, não para o ecrã.}
+
+\begin{diz}
+Fecho com quatro frases.\\[6pt]
+\textbf{O problema:} o conhecimento de endurecimento existe e está publicado ---
+mas está escrito em prosa, e por isso não é aplicável à escala a que os sistemas
+são de facto configurados.\\[6pt]
+\textbf{A resposta:} pôr a interpretação toda de um lado de uma fronteira, e
+deixar do outro lado apenas leitura, consulta e aritmética.\\[6pt]
+\textbf{O que fica demonstrado:} que a partição funciona. Quinhentas e catorze
+regras sobre doze tecnologias, três quartos delas interpretadas
+automaticamente, e uma avaliação que qualquer pessoa pode repetir e
+verificar.\\[6pt]
+\textbf{O que falta:} saber se o instrumento discrimina gravidades finas. E sei
+qual é a experiência que responde a isso.
+\end{diz}
+
+%=======================================================================
+\slidebloco{22}{Dia.~19}{Obrigado}{20:20 --- 20:30}{%
+Dizer obrigado e \emph{parar}. O silêncio a seguir é do júri, não teu.}
+
+\begin{diz}
+Obrigado. Fico à disposição para as vossas questões.
+\end{diz}
+
+\clearpage
+
+\section*{Os quatro diapositivos de reserva}
+\addcontentsline{toc}{section}{Os quatro diapositivos de reserva}
+
+Estes não se mostram. Existem para que, quando a pergunta vier, a resposta
+tenha uma imagem por trás em vez de ser só palavra. Sabe de cor o \emph{número}
+de cada um --- ir à procura em frente do júri custa credibilidade.
+
+\begin{center}
+\small
+\begin{tabular}{@{}clp{7.6cm}@{}}
+\toprule
+\textbf{Pág.} & \textbf{Reserva} & \textbf{Quando ir lá} \\
+\midrule
+24 & Aritmética do CCSS & «Como é que se chega ao número?»; «Isso não é apenas o CVSS?»; qualquer pergunta sobre a fórmula. \\
+\addlinespace
+25 & Divergência do GRL & «Isso está conforme a NISTIR 7502?»; «A temporal pode exceder a base?» \\
+\addlinespace
+26 & Extensibilidade & «Quanto custa acrescentar uma tecnologia?»; «Isto não é apenas integração?» \\
+\addlinespace
+27 & Porquê CCSS e não CVSS v4 & «Porque não usou uma escala moderna?» \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\slidebloco{24}{Res.~24}{A aritmética do CCSS}{sob pedido}{%
+Usa-o para a pergunta da fórmula. O argumento decisivo está na caixa da
+direita: os dezoito vectores da norma são replicados por um teste automático,
+escrito contra a transcrição da norma e não contra a minha implementação.}
+
+\begin{diz}
+A base vem do impacto e da explorabilidade, com o factor de impacto a anular a
+pontuação quando o impacto é nulo. A temporal multiplica a explorabilidade pelo
+nível de exploração e pelo nível de remediação.\\[4pt]
+Há duas operações minhas que não são da norma, e declaro-as as duas: a
+amplificação por versão, aplicada à temporal depois do arredondamento; e a
+pontuação de cadeia, que é o máximo das temporais dos membros vezes um
+coeficiente entre um vírgula um e um vírgula oito.\\[4pt]
+E a garantia de que a aritmética normativa está certa é esta: os dezoito
+vectores publicados na secção quatro da NISTIR 7502 são replicados por um teste
+automático, e batem todos --- contra uma transcrição literal da norma, não
+contra o meu código.
+\end{diz}
+
+\slidebloco{25}{Res.~25}{A divergência do GRL}{sob pedido}{%
+Concede primeiro, explica depois. A frase «um ficheiro não é um parque» é a que
+faz a pergunta cair.}
+
+\begin{diz}
+Tem toda a razão, e a divergência é deliberada. A norma define o nível de
+remediação como a fracção do parque instalado que já aplicou a correcção. Eu
+observo um ficheiro de configuração --- e um ficheiro não é um parque. O que eu
+consigo observar é se \emph{existe} remediação disponível, que é uma pergunta
+diferente.\\[4pt]
+Por isso todas as etiquetas resolvem para \emph{None}, um vírgula zero zero
+zero. E isso tem duas consequências que declaro na dissertação: a componente
+temporal fica unidimensional, porque só o nível de exploração a move; e como o
+coeficiente do nível alto é um vírgula dois, isto é, um amplificador, a temporal
+pode exceder a base --- acontece em sete das quinhentas e catorze regras.\\[4pt]
+Fecha-se com um inventário: assim que exista uma fonte de cobertura de
+remediação por parque, a submétrica volta a ter as quatro etiquetas.
+\end{diz}
+
+\slidebloco{26}{Res.~26}{Extensibilidade}{sob pedido}{%
+A linha do \code{azure\_iac} é a resposta a «isto não é apenas integração?».}
+
+\begin{diz}
+Uma tecnologia nova custa quatro ficheiros e zero linhas no núcleo: metadados,
+leitor do formato, ligação à base e procedimento de construção.\\[4pt]
+E o número que melhor mostra o que isto significa é o do módulo de Azure:
+quatrocentas e quarenta linhas de código sustentam duzentas e vinte regras ---
+quase metade da base inteira. O conhecimento está na base, não está no
+código.
+\end{diz}
+
+\slidebloco{27}{Res.~27}{Porquê CCSS e não CVSS v4}{sob pedido}{%
+A resposta é metodológica, não técnica: sem norma não há validação externa.}
+
+\begin{diz}
+Escolhi o CCSS por uma razão metodológica. É o único sistema normalizado escrito
+para configuração, e por isso permite confrontar as minhas pontuações com juízo
+pericial externo --- que é exactamente o que a \id{QI1} faz.\\[4pt]
+O CVSS v4 tem uma escala mais moderna, mas obrigar-me-ia a inventar a semântica
+de cada submétrica para o domínio da configuração, sem referência normativa e
+portanto sem possibilidade de validação externa.\\[4pt]
+Preferi uma escala com autoridade e limitações conhecidas a uma escala moderna
+com semântica inventada por mim. E a aritmética está isolada num único ficheiro
+de trezentas e quarenta e uma linhas --- justamente para poder ser substituída.
+\end{diz}
+
+\clearpage
+
+\section*{Cartão de bolso}
+\addcontentsline{toc}{section}{Cartão de bolso}
+
+\begin{nota}[Para recortar e levar]
+\textbf{Números que têm de sair sem hesitar:}
+514 regras \ $\cdot$ \ 12 tecnologias \ $\cdot$ \ 396 por modelo (77\,\%), 85 XCCDF, 33 curadas \ $\cdot$ \
+32 cadeias \ $\cdot$ \ 870 testes\\[4pt]
+\id{QI1} 20/20, $D=0{,}00$ \ $\cdot$ \ \id{QI2} 96/96 \ $\cdot$ \ \id{QI3} 100 execuções, 29/30 unânimes \ $\cdot$ \
+\id{QI4} OpenSCAP 0 veredictos em 37 regras\\[4pt]
+Avaliação 14--158 ms \ $\cdot$ \ construção 44,5 s/controlo \ $\cdot$ \ 6,0 / 4,1 / 2,5 nos três perfis\\[6pt]
+\textbf{Quatro frases-âncora:}\\
+«Uma má configuração é uma decisão, não um defeito.»\\
+«O modelo trabalha na construção e nunca vê a configuração de ninguém.»\\
+«Não se pede para acreditar: recalcula-se.»\\
+«O resumo não sabe se a base está certa; sabe se é estável.»\\[6pt]
+\textbf{E se ficares em branco:} volta sempre à fronteira. Tudo o que é incerto
+de um lado, tudo o que é reprodutível do outro. Toda a tese cabe nessa frase.
+\end{nota}
+
+\end{document}

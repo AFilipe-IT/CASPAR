@@ -1,0 +1,52 @@
+\begin{tikzpicture}[font=\small,node distance=0.7cm,
+    painel/.style={draw,rounded corners,align=left,text width=6.6cm,
+                   inner sep=8pt,font=\footnotesize},
+    etiq/.style={draw,rounded corners,fill=white,align=left,
+                 text width=6.6cm,inner sep=6pt,font=\scriptsize},
+    seta/.style={-{Stealth[length=2.6mm]},thick}]
+
+  \node[draw,rounded corners,fill=boxgray,align=center,text width=6.6cm,
+        inner sep=7pt] (raiz)
+       {\textbf{Má configuração de segurança}\\[2pt]
+        \footnotesize definição operacional adoptada nesta dissertação};
+
+  \node[painel,fill=boxblue,below left=1.1cm and 0.6cm of raiz.south] (valor)
+       {\textbf{Regra de valor}\\[4pt]
+        A directiva \emph{está} no ficheiro, mas o valor que transporta é
+        inseguro.\\[6pt]
+        \ttfamily\scriptsize
+        ServerTokens \textcolor{warnred}{Full}\\
+        PermitRootLogin \textcolor{warnred}{yes}\\
+        ssl\_protocols \textcolor{warnred}{TLSv1}\\
+        privileged: \textcolor{warnred}{true}};
+
+  \node[painel,fill=boxyellow,below right=1.1cm and 0.6cm of raiz.south] (ausencia)
+       {\textbf{Regra de ausência}\\[4pt]
+        Um controlo que deveria existir simplesmente \emph{não consta} do
+        ficheiro.\\[6pt]
+        \ttfamily\scriptsize
+        \textcolor{warnred}{(sem)} Banner\\
+        \textcolor{warnred}{(sem)} securityContext\\
+        \textcolor{warnred}{(sem)} USER\\
+        \textcolor{warnred}{(sem)} Header X-Frame-Options};
+
+  \node[etiq,below=of valor] (dv)
+       {\textbf{Lógica de detecção:} localizar a directiva e comparar o seu
+        valor com os valores inseguros conhecidos.\\[3pt]
+        Basta ler o que o ficheiro diz.};
+
+  \node[etiq,below=of ausencia] (da)
+       {\textbf{Lógica de detecção:} verificar que a directiva não ocorre em
+        parte alguma do ficheiro.\\[3pt]
+        Exige saber, à partida, o que \emph{deveria} lá estar.};
+
+  \draw[seta] (raiz.south) -- ++(0,-0.55) -| (valor.north);
+  \draw[seta] (raiz.south) -- ++(0,-0.55) -| (ausencia.north);
+  \draw[seta] (valor.south) -- (dv.north);
+  \draw[seta] (ausencia.south) -- (da.north);
+
+  \node[align=center,font=\scriptsize\itshape,text width=13.5cm,anchor=north]
+       at ([yshift=-0.6cm]$(dv.south)!0.5!(da.south)$)
+       {a segunda categoria só é decidível a partir de conhecimento codificado
+        num referencial --- é essa dependência que a torna o caso difícil};
+\end{tikzpicture}

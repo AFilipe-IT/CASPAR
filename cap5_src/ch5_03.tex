@@ -1,0 +1,210 @@
+\section{Persistence of the Knowledge Base}
+\label{sec:persistence}
+
+\subsection{Choice of Mechanism}
+
+The knowledge base must satisfy three requirements simultaneously. It must be
+distributable, since a user who obtains the software must obtain the knowledge
+with it and must be able to verify that what they received is what was
+published. It must be queryable, since an assessment performs a lookup for
+every directive it encounters. And it must impose no operational burden, since
+requiring the deployment of a database server before a single file can be
+scanned would be disproportionate.
+
+Serialised documents satisfy the first requirement and fail the second: indexing
+and referential consistency would fall to the application. A client--server
+database satisfies the second and fails the third. CASPAR uses SQLite, an
+embedded relational engine, which satisfies all three. The knowledge base is a
+single file that can be copied, hashed, attached to a report and compared byte
+for byte; referential integrity between a technology and its rules is enforced
+by the storage engine; and assessment requires no infrastructure beyond the
+Python interpreter.
+
+Two engine settings are applied explicitly. Write-ahead logging is enabled so
+that readers are not blocked by a concurrent write, which matters when the API
+serves a scan while a build is in progress. Foreign-key enforcement is enabled,
+since SQLite does not enable it by default and the schema depends on it.
+
+\subsection{The Logical Schema}
+
+Before a schema can be designed, one question must be answered: what is the
+addressable unit of knowledge? The technology is too coarse, since it cannot be
+scored and an assessment does not report that a technology is misconfigured. The
+configuration file is not a candidate, since the knowledge base knows nothing of
+the files it will one day be applied to.
+
+The unit is the pair of a directive and an insecure value, within the scope of a
+technology. Everything else follows. A rule is that pair, together with the six
+CCSS metrics that characterise it, the recommended value that resolves it, and
+the benchmark section that justifies it. A technology is the scope within which
+directive names are meaningful. Attack chains are named combinations of such
+units. Version exploits attach to a technology rather than to any individual
+unit, because they concern the identity of the software rather than its
+configuration.
+
+\begin{figure}[htbp]
+\centering
+\input{fig_schema}
+\caption{Logical schema. The four content tables are written during construction
+and only read during assessment; assessment results are written on the other
+side of the boundary. The manifest is an embedded attribute of an assessment,
+and the digest it records is computed over the content tables.}
+\label{fig:schema}
+\end{figure}
+
+The separation of the two phases reappears here as a partition of the tables
+(Figure~\ref{fig:schema}). Four tables carry knowledge and are written only
+during construction. The remainder record assessments and are written only
+during assessment. This is a stronger statement of the separation than the
+dependency rule alone provides, because it can be verified by inspecting the
+schema and the statements that write to it.
+
+\subsection{Semantic Uniqueness and Idempotent Construction}
+
+Running the construction phase twice over the same benchmark must not produce
+two copies of every rule. Rule identifiers are generated, so a second run
+generates different identifiers for identical content and a uniqueness
+constraint on the identifier would prevent nothing.
+
+The constraint is therefore declared over the fields that determine what a rule
+\emph{says}.
+
+\begin{lstlisting}[style=SQL, caption={Uniqueness is declared over the fields
+carrying the rule's meaning. The generated identifier is the primary key but
+does not determine identity.}, label={lst:unique}]
+UNIQUE (target_name, directive, bad_value, expected_value_prefix)
+\end{lstlisting}
+
+The recommended value is deliberately excluded. Two runs that identify the same
+insecure setting but phrase the remediation differently have described the same
+rule, and the second should update the first rather than duplicate it.
+
+Construction is thereby idempotent, which is not merely convenient: it is a
+precondition for the freezing mechanism of Section~\ref{sec:freezing}. A digest
+over a knowledge base that accumulated duplicates on every rebuild would change
+on every rebuild, and could not serve as an identifier for content.
+
+The constraint was introduced after data already existed, and SQLite does not
+permit adding a table-level constraint in place; the table must be recreated and
+the data migrated. The migration runs inside a transaction, counts rows before
+and after, and rolls back if the counts disagree once expected de-duplication is
+accounted for. A migration that silently loses rules is worse than one that
+fails, because the resulting knowledge base is valid, smaller, and
+indistinguishable from a correct one by inspection.
+
+\subsection{Indexing}
+
+Indexes were derived from the access pattern rather than chosen by intuition.
+The assessment path issues exactly two kinds of query against the rules: a
+lookup of rules matching a specific directive and value within a technology,
+performed once per directive encountered; and a retrieval of the entire rule
+subset for a technology, performed once per assessment. Two indexes exist, one
+for each query shape, and no index exists that does not correspond to a query
+the assessment actually performs.
+
+Assessment results are stored with their findings and chains serialised as
+documents inside the row rather than normalised into tables of their own. This
+asymmetry is intentional. An assessment result is an immutable artefact,
+produced once and never queried by the internal attributes of its findings,
+whereas the knowledge base is queried by those attributes on every scan. The
+normalisation follows the access pattern rather than a uniform rule.
+
+\section{Stage One: Resolving the Input}
+\label{sec:resolution}
+
+With the knowledge base in place, the remainder of this chapter follows a single
+assessment through the system. Figure~\ref{fig:pipeline} summarises the eight
+stages; the sections that follow describe each in turn.
+
+\begin{figure}[tbp]
+\centering
+\input{fig_pipeline}
+\caption{The assessment pipeline. Every stage is deterministic: given the same
+input files and the same knowledge base, each produces the same output.}
+\label{fig:pipeline}
+\end{figure}
+
+A user does not always possess a configuration file. They may have a running
+service, a directory, or a container image. CASPAR therefore begins by resolving
+whatever it was given into a concrete path on the local filesystem, supporting
+four input modes.
+
+\paragraph{A single file.} The path is used directly.
+
+\paragraph{A directory.} The entry point is identified among the conventional
+principal configuration filenames for the technologies known to the system. The
+technology's own parser then follows any include directives from that entry
+point, so scanning a directory is not the same as scanning every file in it
+independently: it reproduces the file graph the service itself would load.
+
+\paragraph{An installed service.} Given a service name, CASPAR locates the
+installation, determines the principal configuration file by interrogating the
+service binary where it supports this, and reads the version from the package
+database or the binary itself. Because the configuration is read from disk, the
+assessment succeeds whether or not the service is currently running --- which is
+deliberate, since a configuration that has been edited but not reloaded is
+precisely the state an operator needs to know about. When the service is
+detected as stopped, the report states explicitly that the score describes the
+configuration on disk and not a running service.
+
+\paragraph{A container image.} Given an image reference, CASPAR pulls the image
+if it is not present locally, creates a container from it \emph{without starting
+it}, copies out the candidate configuration directories, and destroys the
+container. The image is never executed. This matters both for safety, since
+assessing an untrusted image must not run its code, and for fidelity, since the
+configuration that ships in the image is what is being measured.
+
+Each mode returns the resolved path, the mode identifier, any metadata
+recovered --- notably the service version --- and, where temporary resources
+were created, a cleanup function that is invoked once the scan completes.
+Version detection is attempted in a fixed order: an explicit user-supplied
+version, then the container image tag, then the installed binary, then the
+configuration text. The version is used later to cross-reference known
+vulnerabilities.
+
+\section{Stage Two: Recognising the Technology}
+\label{sec:detection}
+
+Given a path, the system must decide which technology it represents. The
+straightforward implementation asks each registered technology whether the file
+is one of its own and accepts the first affirmative answer. This works only for
+as long as the answers are mutually exclusive.
+
+They are not. A file named \texttt{ssl.conf} is a plausible fragment for several
+services. A file inside a directory whose name matches a known layout is weak
+evidence. A file containing a directive that only one technology defines is
+strong evidence. These are not competing yes-or-no answers but answers of
+differing quality, and a predicate discards exactly the information required to
+choose between them. Worse, it makes the outcome depend on the order in which
+technologies were loaded.
+
+CASPAR therefore separates recognition from its strength. Each technology
+answers whether it recognises the input and, independently, how confident that
+recognition is, on a four-level scale: an exact filename match scores 90, a
+syntactic marker unique to the technology scores 70, a directory-layout match
+scores 60, and a weak conventional signal scores 20. Arbitration selects the
+maximum.
+
+\begin{lstlisting}[style=Python, caption={Arbitration between competing
+recognitions. The outcome depends on the strength of the evidence, never on the
+order in which technologies were registered.}, label={lst:arbitration}]
+candidates = [p for p in _REGISTRY if p.detect(path)]
+if not candidates:
+    raise RuntimeError(f"No registered plugin can handle input: {path}")
+return max(candidates, key=lambda p: p.detection_confidence(path))
+\end{lstlisting}
+
+A file bearing a syntactic marker for one technology and a filename convention
+for another therefore resolves to the former, deterministically, and the reason
+can be stated in a sentence.
+
+The scheme accommodates recognition criteria of very different kinds. The Docker
+daemon target recognises a file named \texttt{daemon.json}, or a directory
+containing one. The Azure infrastructure target applies content-sensitive tests:
+a \texttt{.tf} file is Azure Terraform only if its first eight kilobytes mention
+the \texttt{azurerm} provider, a \texttt{.json} file is an ARM template only if
+it declares the deployment-template schema, and a \texttt{.bicep} file is
+recognised by extension alone, that language being Azure-specific. Where a
+target depends on an optional library, its recognition is gated on that
+library's availability, so that its absence causes the target to step aside
+quietly rather than causing scans to fail.

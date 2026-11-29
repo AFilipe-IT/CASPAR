@@ -1,0 +1,104 @@
+\begin{tikzpicture}[font=\small,
+    cx/.style={draw,rounded corners,align=center,text width=5.4cm,
+               inner sep=5pt,font=\scriptsize,minimum height=0.95cm},
+    cy/.style={draw,rounded corners,align=center,text width=2.5cm,
+               inner sep=5pt,font=\scriptsize,minimum height=1.85cm},
+    px/.style={draw,rounded corners,align=center,text width=2.7cm,
+               inner sep=5pt,font=\scriptsize,minimum height=0.95cm},
+    seta/.style={-{Stealth[length=2.6mm]},thick},
+    tit/.style={font=\footnotesize\bfseries,align=center},
+    tg/.style={draw=black!55,fill=white,rounded corners=1.2pt,inner sep=1.6pt,
+               minimum width=0.62cm,align=center,font=\tiny\bfseries\sffamily,
+               text=black!85,anchor=west}]
+
+  % ---------- build column ----------
+  \node[cx,fill=boxgray] (b1) at (0,0)
+       {\textbf{Knowledge sources}\\benchmark, product documentation,\\NISTIR~7502};
+  \node[cx,fill=boxblue,below=0.42cm of b1] (b2)
+       {\textbf{Source acquisition and}\\\textbf{structural extraction}\\format detection, segmentation\\and deterministic heuristics};
+  \node[cx,fill=boxred,below=0.42cm of b2] (b3)
+       {\textbf{Semantic information extraction}\\local model grounded\\in the retrieved corpus};
+  \node[cx,fill=boxblue,below=0.42cm of b3] (b4)
+       {\textbf{Validation and confidence}\\\textbf{assessment}\\closed vocabulary, schema\\validation, recorded confidence};
+  \node[cx,fill=boxred,below=0.42cm of b4] (b5)
+       {\textbf{CCSS metric assignment}\\six submetrics, narrative, remediation};
+  \node[cx,fill=boxred,below=0.42cm of b5] (b6)
+       {\textbf{Threat intelligence integration}\\CISA KEV escalation,\\NVD correlation, known exploitation};
+  \node[cx,fill=boxblue,below=0.42cm of b6] (b7)
+       {\textbf{Knowledge base consolidation}\\pre-computed scores,\\recorded provenance $\pi$};
+  \foreach \a/\b in {b1/b2,b2/b3,b3/b4,b4/b5,b5/b6,b6/b7}
+    \draw[seta] (\a) -- (\b);
+
+  % ---------- assessment column ----------
+  \node[cx,fill=boxgray] (a1) at (12.0,0)
+       {\textbf{Configuration to assess}\\file, manifest or image};
+  \node[cx,fill=boxgreen,below=0.42cm of a1] (a2)
+       {\textbf{System characterisation}\\target, service version,\\environment profile $p$};
+  \node[cx,fill=boxgreen,below=0.42cm of a2] (a3)
+       {\textbf{Configuration analysis}\\parsing into $K$, exact lookup,\\absence rules, coverage gaps};
+  \node[cx,fill=boxgreen,below=0.42cm of a3] (a4)
+       {\textbf{Contextual severity assessment}\\$AV$ and $Au$ resolved from the\\evidence in $K$ and from the profile};
+
+  % the two branches: S comes from the findings alone; chains run alongside
+  \node[cy,fill=boxgreen,anchor=north] (a5s) at ($(a4.south)+(-1.45,-0.45)$)
+       {\textbf{Worst-case}\\\textbf{aggregation}\\$S=\max$ over\\the findings};
+  \node[cy,fill=boxgreen,anchor=north] (a5c) at ($(a4.south)+(1.45,-0.45)$)
+       {\textbf{Attack chain}\\\textbf{analysis}\\co-occurring\\rules, reported\\alongside $S$};
+  \node[cx,fill=boxblue,anchor=north] (a6) at ($(a5c.south)+(-1.45,-0.45)$)
+       {\textbf{Assessment outputs}\\score $S$, findings $F$, chains,\\coverage gaps, manifest};
+
+  \foreach \a/\b in {a1/a2,a2/a3,a3/a4} \draw[seta] (\a) -- (\b);
+  \coordinate (fan)  at ($(a4.south)+(0,-0.22)$);
+  \coordinate (join) at ($(a6.north)+(0,0.22)$);
+  \draw[thick] (a4.south) -- (fan);
+  \draw[seta]  (fan) -| (a5s.north);
+  \draw[seta]  (fan) -| (a5c.north);
+  \draw[thick] (a5s.south) |- (join);
+  \draw[thick] (a5c.south) |- (join);
+  \draw[seta]  (join) -- (a6.north);
+
+  % ---------- environment profile: the third input of A(K,B,p) ----------
+  \node[px,fill=boxgray,anchor=east] (pp) at ($(a2.west)+(-0.5,0)$)
+       {\textbf{Environment}\\\textbf{profile} $p$\\deployment assumptions};
+  \draw[seta] (pp.east) -- (a2.west);
+
+  % ---------- the shared artefact ----------
+  \node[cylinder,shape border rotate=90,draw,thick,fill=boxyellow,
+        aspect=0.30,minimum width=3.1cm,minimum height=2.0cm,
+        align=center,font=\scriptsize,inner sep=3pt] (kb) at (5.4,-7.3)
+       {\textbf{Knowledge base}\\[2pt]
+        rules, attack-chain\\definitions, threat\\intelligence\\[2pt]
+        SHA-256 digest};
+
+  \draw[seta] (b7.east) -- ++(0.5,0) |- (kb.west);
+  \draw[seta] (kb.north) |- (a3.west);
+
+  % ---------- boundary ----------
+  \coordinate (fL) at (5.2,0);
+  \coordinate (fR) at (5.6,0);
+  \coordinate (fy)  at ($(b7.south)+(0,-0.75)$);
+  \coordinate (fyb) at ($(b7.south)+(0,-2.15)$);
+  \begin{scope}[on background layer]
+    \draw[warnred,thick,dashed] (5.4,1.5) -- (5.4,0 |- fyb);
+  \end{scope}
+  \node[tit,text=warnred,anchor=south,text width=6.2cm] at (0,1.7)
+       {Build phase \textnormal{\itshape(once per target)}};
+  \node[tit,text=okgreen,anchor=south,text width=6.2cm] at (12.0,1.7)
+       {Assessment phase \textnormal{\itshape(on every scan)}};
+
+  \node[font=\scriptsize\itshape,text=warnred,anchor=north east,
+        align=right,text width=4.4cm] at (fL |- fy)
+       {language model, retrieval\\and external services\\permitted};
+  \node[font=\scriptsize\itshape,text=okgreen,anchor=north west,
+        align=left,text width=4.4cm] at (fR |- fy)
+       {deterministic execution:\\no model, no network,\\no randomness (R1)};
+
+  % ---------- step tags ----------
+  % Each process box carries a stable identifier: B for the build phase, A for
+  % the assessment phase. The text cites these tags, so they are independent of
+  % the section numbering and survive any restructuring of the chapter.
+  % The three grey boxes are inputs, not steps, and carry no tag.
+  \foreach \n/\tag in {b2/B1, b3/B2, b4/B3, b5/B4, b6/B5, b7/B6,
+                       a2/A1, a3/A2, a4/A3, a5s/A4, a5c/A5, a6/A6}
+    \node[tg] at ($(\n.north west)+(0.32,0)$) {\tag};
+\end{tikzpicture}

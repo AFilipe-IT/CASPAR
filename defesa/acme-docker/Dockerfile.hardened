@@ -1,0 +1,15 @@
+# acme-api — internal orders service (hardened)
+FROM node:20.11.1-slim
+
+# dedicated unprivileged account baked into the image
+RUN groupadd -r acme && useradd -r -g acme acme
+
+WORKDIR /app
+COPY app/package.json ./
+RUN npm install --omit=dev
+
+COPY app/ ./
+USER acme
+EXPOSE 3000
+HEALTHCHECK CMD ["node", "healthcheck.js"]
+CMD ["node", "server.js"]

@@ -1,0 +1,300 @@
+\chapter{Composition of the knowledge base}
+\label{ap:base}
+
+The artefact evaluated in Chapter~\ref{cap:avaliacao} is not the program: it is
+the knowledge base the program consults. The program is fixed arithmetic, and two
+runs of the same code over different bases produce different results, so
+describing the base precisely is a condition for the reported numbers to mean
+anything. Every value presented here was extracted from the base distributed with
+\caspar{}~1.0.0, identified by the digest of Section~\ref{sec:ap-resumo}, and can
+be recomputed by the commands of Appendix~\ref{ap:reproducao}.
+
+\section{The four content tables}
+\label{sec:ap-tabelas}
+
+The base is a single SQLite file. Not everything in it is knowledge: the
+\code{scan\_results} table is a historical log that grows with every scan, and
+several columns hold nothing but write timestamps. The knowledge proper resides
+in four tables, described in Table~\ref{tab:ap-tabelas}, and it is exclusively
+over those that the cryptographic digest is computed.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Table} & \textbf{What it holds} & \textbf{Rows} \\
+\midrule
+\code{targets}           & supported technologies and source benchmark        & 12 \\
+\code{misconfigurations} & scored rules: directive, value, CCSS vector        & 514 \\
+\code{attack\_chains}    & combinations of rules with an amplification factor & 32 \\
+\code{version\_exploits} & CVEs and presence in the KEV catalogue, by version & 19 \\
+\bottomrule
+\end{tabular}
+\caption[The four content tables]{The four tables that constitute the expert
+knowledge of the base. The \emph{Rows} column refers to the base distributed with
+\caspar{}~1.0.0.}
+\label{tab:ap-tabelas}
+\end{table}
+
+Each row of \code{misconfigurations} is a complete, self-contained rule. It holds
+the directive and the insecure value that trigger it, the recommended value that
+corrects it, the six CCSS base metrics and the two temporal ones, the scores
+derived from them, the benchmark section and the CCE identifier that give it
+provenance, and a JSON narrative with the justification of each metric --- which
+is what the \code{caspar explain} command returns. Three additional columns
+support absence rules: \code{rule\_type} distinguishes a value rule from an
+absence rule, \code{required\_when} allows a rule to apply only in the presence of
+another directive, and \code{expected\_value\_prefix} handles directives that may
+occur several times in the same file, such as nginx's \code{add\_header}.
+
+\section{The cryptographic digest}
+\label{sec:ap-resumo}
+
+The reproducibility claim of Section~\ref{sec:c6-reproducibility} --- same
+configuration and same base imply same scores --- is only verifiable if two runs
+can be proved to have used the same base. The digest is a SHA-256 computed over a
+canonical dump of the four content tables: rows ordered by primary key, fields
+concatenated with a fixed separator, write-timestamp columns omitted. The
+omission matters, since including them would make the digest differ between two
+machines that built the same base at different moments; the \code{scan\_results}
+table is excluded for the same reason, as it gains a row on every scan.
+
+The value for the base evaluated in this dissertation is
+
+\begin{center}
+\code{83b3ee01f415be3710b9f05abca329cc54467d0f7a956b54574e88d266523fd7}
+\end{center}
+
+\noindent and its first twelve characters are printed at the foot of every scan,
+on the reproducibility line, together with the artefact version and the number of
+rules applied:
+
+\begin{lstlisting}[style=Bash]
+reproducible: caspar 1.0.0 | kb sha256:83b3ee01f415 | 18 rules (nginx)
+\end{lstlisting}
+
+The same trio --- version, digest, target --- is recorded on every
+\code{scan\_results} row, in the \code{manifest\_json} column, along with the
+interpreter version. Two scans whose manifests coincide and whose input has the
+same digest must produce identical scores; if they do not, one of the two is
+wrong, and the discrepancy is detectable without trusting the report.
+
+\section{Distribution of the metrics}
+\label{sec:ap-metricas}
+
+Table~\ref{tab:ap-metricas} presents the distribution of the six base metrics
+over the 514 rules. Two observations are necessary for the numbers to read
+correctly. The first is that access vector and authentication are fixed at
+\emph{Network} and \emph{None} in all 514 rules; this is not a judgement that
+every misconfiguration is remotely exploitable without credentials, but the
+worst-case assignment described in
+Section~\ref{sec:c4-knowledge-base-construction}, adopted because those two
+metrics depend on where the machine is rather than on what the file says, and
+both are revised downwards at scan time from the declared exposure profile. The
+second is that confidentiality dominates impact --- partial or complete in 432 of
+the 514 rules, against 66 for integrity and 225 for availability --- which is a
+property of the benchmarks rather than of the instrument, since most hardening
+recommendations aim at reducing what a system reveals.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Rules} \\
+\midrule
+Access vector (AV)      & Network (N)   & 514 \\
+Authentication (Au)     & None (N)      & 514 \\
+\midrule
+\multirow{3}{*}{Complexity (AC)}
+  & Low (L)     & 219 \\
+  & Medium (M)  & 273 \\
+  & High (H)    &  22 \\
+\midrule
+\multirow{3}{*}{Confidentiality (C)}
+  & None (N)     &  82 \\
+  & Partial (P)  & 412 \\
+  & Complete (C) &  20 \\
+\midrule
+\multirow{3}{*}{Integrity (I)}
+  & None (N)     & 448 \\
+  & Partial (P)  &  41 \\
+  & Complete (C) &  25 \\
+\midrule
+\multirow{3}{*}{Availability (A)}
+  & None (N)     & 289 \\
+  & Partial (P)  &  94 \\
+  & Complete (C) & 131 \\
+\bottomrule
+\end{tabular}
+\caption[Distribution of the base metrics]{Distribution of the six base metrics
+over the 514 rules of the knowledge base.}
+\label{tab:ap-metricas}
+\end{table}
+
+Table~\ref{tab:ap-temporais} presents the temporal pairs actually observed. Half
+the rules --- 253 of 514 --- keep the neutral \emph{Not Defined} pair of
+Section~\ref{sub:c2-temporal-metrics}, having no threat information tied to a
+concrete product version, so their temporal score coincides with the base score;
+the remaining 261 were anchored in real data by the refresh procedure, which
+consults the NVD and CISA's KEV catalogue and rewrites both factors. The
+distinction from the model's initial judgement is worth underlining: for the
+\code{ServerTokens} rule the narrative recorded at build time justifies
+\emph{GEL=M}, but the value in force is \emph{L}, because the later refresh
+corrected it in the light of known CVEs.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{GEL} & \textbf{GRL} & \textbf{Coefficient} & \textbf{Rules} \\
+\midrule
+Not Defined & Not Defined  & 1.000 & 253 \\
+Medium      & High         & 1.000 & 116 \\
+Low         & High         & 0.800 &  90 \\
+Low         & Workaround   & 0.800 &  15 \\
+High        & High         & 1.200 &  10 \\
+None        & High         & 0.600 &   9 \\
+Low         & Unavailable  & 0.800 &   9 \\
+High        & Unavailable  & 1.200 &   7 \\
+Not Defined & Unavailable  & 1.000 &   3 \\
+Not Defined & High         & 1.000 &   2 \\
+\midrule
+\textbf{Total} & & & \textbf{514} \\
+\bottomrule
+\end{tabular}
+\caption[Observed temporal metric pairs]{GEL/GRL pairs observed in the knowledge
+base. Every remediation label normalises to the NISTIR~7502 value \emph{None}
+(coefficient $1.000$), so the coefficient shown, which acts on the exploitability
+component, is GEL's alone.}
+\label{tab:ap-temporais}
+\end{table}
+
+The aggregate effect is asymmetric: of the 514 rules, 102 see the temporal score
+depart from the base --- 95 downwards, because the observed exploit level is
+below neutral, and 7 upwards under the $1.200$ coefficient --- and the catalogue
+average falls from $5.58$ to $5.41$. The remaining 412 coincide on both readings,
+either because the temporal pair is neutral or because the exploitability
+component has saturated, in which case Equation~\ref{eq:exploitt} truncates the
+amplification.
+
+\section{Distribution of the scores}
+\label{sec:ap-pontuacoes}
+
+Figure~\ref{fig:ap-distribuicao} presents the distribution of the temporal scores
+over the 514 rules; the shape deserves comment, because it is what gives
+substance --- or takes it away --- from the claim that the instrument
+discriminates severities.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.99\textwidth]{Figures/Rendered/apb_fig_distribuicao}
+\caption[Distribution of the temporal scores]{Distribution of the temporal scores
+over the 514 rules of the knowledge base. The concentration in the interval
+$[4;\,6[$ and the secondary mode in $[7;\,8[$ are properties of the source
+benchmarks, not of the scoring algorithm.}
+\label{fig:ap-distribuicao}
+\end{figure}
+
+The distribution is bimodal and tight: 266 of the 514 rules fall in $[4;\,6[$ and
+a second cluster of 113 occupies $[7;\,8[$, while the extremes are nearly deserted
+--- one rule reaches $10.0$ and eight sit between $9$ and $10$. Below $4$ lie 38
+rules, practically all in $[3;\,4[$ and placed there by the temporal attenuation;
+the 37 rules scoring zero are those whose impact is null in all three dimensions,
+which the standard zeroes by construction. The shape is an arithmetic consequence
+of fixing $AV$ and $Au$ at the worst case: with two metrics constant the score
+depends on four only, and the formula can produce few distinct values. This is a
+real limitation of the instrument as built, and the direct counterpart of the
+conservative decision described above.
+
+One detail is recorded for honesty. Twenty of the 514 rules are absence rules, in
+which the finding is a missing directive rather than a wrong value, and eighteen
+of them --- those of Apache, nginx and SSH --- store zero in the
+\code{base\_score} and \code{temporal\_score} columns. They nevertheless score
+normally when they fire, because the engine recomputes the scores from the
+metrics at scan time and never reads the stored value for that purpose: a scan of
+\code{nginx\_absence.conf} returns findings of $5.5$, $5.0$ and $3.5$. The stored
+zero is a residue of these rules' build path, with no consequence for any number
+reported in this dissertation, but the two manually curated absence rules of the
+\code{dockerfile} target store the correct value, and the asymmetry has no design
+justification.
+
+\section{Attack chains}
+\label{sec:ap-cadeias}
+
+The base declares 32 attack chains across eight of the twelve targets, each
+identifying a set of rules whose simultaneous occurrence is worth more than the
+sum of the parts and associating an amplification factor with it.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Target} & \textbf{Chains} & \textbf{Amplification} \\
+\midrule
+\code{apache-httpd} & 11 & 1.3 to 1.7 \\
+\code{postgresql}   &  5 & 1.4 \\
+\code{redis}        &  5 & 1.2 to 1.4 \\
+\code{mysql}        &  3 & 1.6 \\
+\code{nginx}        &  3 & 1.4 to 1.5 \\
+\code{tomcat}       &  3 & 1.2 \\
+\code{docker}       &  1 & 1.4 \\
+\code{kubernetes}   &  1 & 1.3 \\
+\midrule
+\textbf{Total}      & \textbf{32} & \\
+\bottomrule
+\end{tabular}
+\caption[Declared attack chains]{Attack chains declared in the knowledge base, by
+target, with the range of amplification factors.}
+\label{tab:ap-cadeias}
+\end{table}
+
+Three properties of the set matter. The chains are short: 29 of the 32 combine
+exactly two directives and the remaining three combine three. The amplification
+is contained, median $1.4$ and maximum $1.7$, because it expresses that two
+failures together aggravate risk rather than constructing a new score. And none
+crosses targets: the schema supports it through the \code{cross\_target} column,
+but no such chain has been declared, and Section~\ref{sec:c7-future-work}
+identifies this as work still to be done. Recall, finally, that chains are
+detected and reported but their amplification never enters the global score,
+which remains that of the worst individual rule
+(Section~\ref{sec:c7-limitations}), preserving the traceability of the number
+down to a correctable configuration line.
+
+\section{Exploitation by version}
+\label{sec:ap-exploits}
+
+The \code{version\_exploits} table holds, for each product/version pair, the
+number of known CVEs, how many appear in CISA's KEV catalogue and the maximum
+CVSS score observed; it is what feeds the temporal adjustment described above.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Product} & \textbf{Versions} & \textbf{CVEs} & \textbf{KEV} &
+\textbf{Max CVSS} \\
+\midrule
+\code{apache-httpd} & 6 & 365 & 8 & 9.8 \\
+\code{mysql}        & 4 & 237 & 0 & 7.7 \\
+\code{ssh}          & 4 &  71 & 0 & 9.8 \\
+\code{nginx}        & 5 &  40 & 3 & 9.8 \\
+\midrule
+\textbf{Total}      & \textbf{19} & \textbf{713} & \textbf{11} & \\
+\bottomrule
+\end{tabular}
+\caption[Known exploitation by product]{Content of the \code{version\_exploits}
+table aggregated by product. The KEV column counts the vulnerabilities with
+confirmed exploitation in the wild.}
+\label{tab:ap-exploits}
+\end{table}
+
+Coverage is narrow --- four products out of twelve targets --- which is why half
+the rules keep undefined temporal metrics, and uneven in quality: the eleven KEV
+entries concentrate on Apache and nginx, and no MySQL or SSH CVE has confirmed
+exploitation recorded, so for those targets the temporal adjustment operates only
+on the quantity of known vulnerabilities.

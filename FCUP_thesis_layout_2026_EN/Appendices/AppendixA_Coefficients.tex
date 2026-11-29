@@ -1,0 +1,100 @@
+\chapter{CCSS coefficient tables}
+\label{ap:coeficientes}
+
+This appendix collects, in one place, the numerical coefficients that CCSS
+(NISTIR 7502~\cite{ref9}) assigns to each qualitative metric value, together
+with the severity bands used throughout this dissertation to interpret a
+score. The tables are reproduced from
+Section~\ref{sub:c2-base-metrics}--\ref{sub:c2-score-calculation-and-severity-ratings},
+where each metric is defined and discussed; they are repeated here only as a
+quick reference, so that a reader checking a specific score does not need to
+search the background chapter for a coefficient.
+
+\section{Base metrics}
+
+The six Base metrics --- three exploitability metrics and three impact
+metrics --- are combined by Equations~\ref{eq:impact}--\ref{eq:basescore} to
+produce the Base Score. Table~\ref{tab:ap-coef-base} gives their numerical
+coefficients.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Coefficient} \\
+\midrule
+Access Vector (AV) & Local (L) & 0.395 \\
+Access Vector (AV) & Adjacent Network (A) & 0.646 \\
+Access Vector (AV) & Network (N) & 1.000 \\
+Access Complexity (AC) & High (H) & 0.350 \\
+Access Complexity (AC) & Medium (M) & 0.610 \\
+Access Complexity (AC) & Low (L) & 0.710 \\
+Authentication (Au) & Multiple (M) & 0.450 \\
+Authentication (Au) & Single (S) & 0.560 \\
+Authentication (Au) & None (N) & 0.704 \\
+Confidentiality (C), Integrity (I), & None (N) / Partial (P) / Complete (C) & 0.000 / 0.275 / 0.660 \\
+\quad Availability (A) & & \\
+\bottomrule
+\end{tabular}
+\caption{CCSS Base metrics (adapted from NISTIR 7502 \cite{ref9}).}
+\label{tab:ap-coef-base}
+\end{table}
+
+\section{Temporal metrics}
+
+General Exploit Level (GEL) and General Remediation Level (GRL) adjust the
+exploitability component alone, through Equation~\ref{eq:exploitt}.
+Table~\ref{tab:ap-coef-temporal} gives their coefficients; the reading each
+qualitative label receives in this implementation is discussed in the GRL
+vocabulary note of \code{scoring.py}, referenced from
+Section~\ref{sub:c2-temporal-metrics}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Coefficient} \\
+\midrule
+General Exploit Level (GEL) & None & 0.60 \\
+General Exploit Level (GEL) & Low & 0.80 \\
+General Exploit Level (GEL) & Medium & 1.00 \\
+General Exploit Level (GEL) & High & 1.20 \\
+General Exploit Level (GEL) & Not Defined & 1.00 \\
+General Remediation Level (GRL) & None & 1.00 \\
+General Remediation Level (GRL) & Low & 0.80 \\
+General Remediation Level (GRL) & Medium & 0.60 \\
+General Remediation Level (GRL) & High & 0.40 \\
+General Remediation Level (GRL) & Not Defined & 1.00 \\
+\bottomrule
+\end{tabular}
+\caption{Temporal metric values and the numerical coefficients defined by NISTIR 7502.}
+\label{tab:ap-coef-temporal}
+\end{table}
+
+\section{Severity bands}
+
+NISTIR 7502 defines no qualitative bands, only a continuous 0.0--10.0 scale.
+The five-band classification used throughout this dissertation is taken from
+the qualitative rating scheme introduced for CVSS~v3.x~\cite{ref25} and is
+given, with its correspondence to the DISA severity categories, in
+Table~\ref{tab:ap-coef-bands}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{CCSS Score} & \textbf{Severity Band} & \textbf{DISA Severity} \\
+\midrule
+0.0 & None & --- \\
+0.1--3.9 & Low & CAT III \\
+4.0--6.9 & Medium & CAT II \\
+7.0--8.9 & High & CAT I \\
+9.0--10.0 & Critical & CAT I \\
+\bottomrule
+\end{tabular}
+\caption{CCSS qualitative bands vs DISA severity categories.}
+\label{tab:ap-coef-bands}
+\end{table}

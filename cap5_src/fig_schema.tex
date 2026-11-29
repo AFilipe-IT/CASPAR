@@ -1,0 +1,55 @@
+\begin{tikzpicture}[
+  scale=0.94, transform shape,
+  font=\footnotesize,
+  ent/.style={draw, rounded corners=2pt, align=left, inner sep=5pt, fill=white},
+  rel/.style={-{Latex[length=2.2mm]}, thick},
+  dig/.style={-{Latex[length=2.2mm]}, dash pattern=on 2.6pt off 2.2pt}
+]
+
+\node[ent, text width=30mm] (tg) at (0,0)
+  {{\bfseries Targets}\\[1pt]\rule{\linewidth}{0.4pt}\\[1pt]
+   name\\ version\\ benchmark\_source};
+
+\node[ent, text width=31mm, anchor=north] (mc) at ($(tg.south)+(-26mm,-16mm)$)
+  {{\bfseries Misconfigurations}\\[1pt]\rule{\linewidth}{0.4pt}\\[1pt]
+   directive\\ bad\_value\\ good\_value\\ AV, Au, AC, C, I, A\\ cis\_section\\ \textit{\ldots}};
+
+\node[ent, text width=24mm, anchor=north] (ch) at ($(tg.south)+(11mm,-16mm)$)
+  {{\bfseries Attack chains}\\[1pt]\rule{\linewidth}{0.4pt}\\[1pt]
+   chain\_id\\ directives\\ amplification};
+
+\node[ent, text width=27mm, anchor=north] (ve) at ($(tg.south)+(45mm,-16mm)$)
+  {{\bfseries Version exploits}\\[1pt]\rule{\linewidth}{0.4pt}\\[1pt]
+   version range\\ CVE};
+
+\coordinate (bus) at ($(tg.south)+(0,-7mm)$);
+\draw[thick] (tg.south) -- (bus);
+\draw[thick] (mc.north|-bus) -- (ve.north|-bus);
+\draw[rel] (mc.north|-bus) -- node[left, font=\scriptsize, pos=0.6] {1:N} (mc.north);
+\draw[rel] (ch.north|-bus) -- node[left, font=\scriptsize, pos=0.6] {1:N} (ch.north);
+\draw[rel] (ve.north|-bus) -- node[right, font=\scriptsize, pos=0.6] {1:N} (ve.north);
+
+% ---- digest scope bracket ----
+\coordinate (gy) at ($(mc.south)+(0,-6mm)$);
+\coordinate (gl) at (mc.west|-gy);
+\coordinate (gr) at (ve.east|-gy);
+\draw[dig, -] (gl)+(0,3mm) -- (gl) -- (gr) -- ($(gr)+(0,3mm)$);
+\node[below left, font=\scriptsize\itshape, align=right] (dlab) at ($(gl)!0.42!(gr)+(0,-0.5mm)$)
+  {SHA-256 digest over\\the four content tables};
+
+% ---- boundary ----
+\coordinate (bx) at ($(ve.east)+(9mm,0)$);
+\draw[dashed, thick] (bx|-tg.north)+(0,12mm) -- ($(bx|-dlab.south)+(0,-4mm)$);
+\node[font=\scriptsize\itshape, anchor=south east, align=right]
+  at ($(bx|-tg.north)+(-2mm,12mm)$) {written at\\construction};
+\node[font=\scriptsize\itshape, anchor=south west, align=left]
+  at ($(bx|-tg.north)+(2mm,12mm)$) {written at\\assessment};
+
+\node[ent, text width=34mm, anchor=north west] (as) at ($(bx|-tg.north)+(7mm,2mm)$)
+  {{\bfseries Assessments}\\[1pt]\rule{\linewidth}{0.4pt}\\[1pt]
+   target\_name\\ input\_hash\\ global scores, severity\\
+   \textit{findings} (embedded)\\
+   \textit{manifest} (embedded)};
+
+\draw[dig] (as.south) |- ($(dlab.south)+(0,-3mm)$) -| ($(gl)!0.62!(gr)$);
+\end{tikzpicture}

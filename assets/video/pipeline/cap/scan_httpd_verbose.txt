@@ -1,0 +1,330 @@
+
+  CASPAR 1.0.0
+  Configuration Vulnerability Meter · Reference Implementation
+
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ASSESSMENT SUMMARY
+
+  Plugin        : apache-httpd
+  Configuration : /home/albertojf/caspar/test_target/httpd.conf
+  Mode          : file
+  Date          : 2026-11-14 22:53:15
+  Profile       : AV:N Au:N
+
+  ┌──────────────────────────────────────────┐
+  │    CONFIGURATION VULNERABILITY SCORE     │
+  │                                          │
+  │                 8.5 / 10                 │
+  │                                          │
+  │  ████████████████████████████████░░░░░░  │
+  │  0       2.5       5        7.5      10  │
+  │                                          │
+  │                   HIGH                   │
+  └──────────────────────────────────────────┘
+
+  Highest finding 8.5   Highest chain 10.0   Chains triggered 10   → score from findings; chains not scored
+
+  FINDINGS BY SEVERITY
+
+  ┌──────────────────┬──────────────────┬──────────────────┬──────────────────┬──────────────────┐
+  │     CRITICAL     │       HIGH       │      MEDIUM      │       LOW        │       NONE       │
+  │        0         │        2         │        26        │        3         │        0         │
+  └──────────────────┴──────────────────┴──────────────────┴──────────────────┴──────────────────┘
+
+  TOP FINDINGS
+
+  #  Severity  Directive      Score  CCSS Vector                   File / Location
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  1  HIGH      User             8.5  AV:N AC:L Au:N C:C I:C A:N    ...test_target/httpd.conf:11
+  2  HIGH      Group            7.5  AV:N AC:L Au:N C:P I:C A:N    ...test_target/httpd.conf:12
+  3  MEDIUM    ServerTokens     6.0  AV:N AC:L Au:N C:P I:N A:N    ...test_target/httpd.conf:35
+  4  MEDIUM    ServerTokens     6.0  AV:N AC:L Au:N C:P I:N A:N    ...rectory("/srv/st-minor")]
+  5  MEDIUM    ServerTokens     6.0  AV:N AC:L Au:N C:P I:N A:N    ...[Directory("/srv/st-os")]
+  6  MEDIUM    Header           5.5  AV:N AC:L Au:N C:P I:P A:N    -
+  7  MEDIUM    LoadModule       5.0  AV:N AC:M Au:N C:P I:P A:N    ...test_target/httpd.conf:29
+  8  MEDIUM    Options          5.0  AV:N AC:M Au:N C:P I:P A:N    ...irectory("/srv/opt-all")]
+  9  MEDIUM    Options          5.0  AV:N AC:M Au:N C:P I:P A:N    ...irectory("/srv/opt-fsl")]
+  10 MEDIUM    AllowOverride    5.0  AV:N AC:M Au:N C:P I:P A:N    ....conf:61 [Directory("/")]
+
+  ATTACK CHAINS TRIGGERED
+
+  [CRITICAL] load-module-status-userdir: LoadModule -> User   Score: 10.0
+  [CRITICAL] privilege-escalation: User -> Group   Score: 10.0
+  [HIGH] webdav-rce-chain: LoadModule -> AllowOverride   Score: 8.5
+  [HIGH] load-module-status-on: LoadModule -> ServerTokens   Score: 8.4
+  [HIGH] server-tokens-full-sslprotocol-all: ServerTokens -> SSLProtocol   Score: 8.4
+  [HIGH] info-disclosure-chain: ServerTokens -> ServerSignature   Score: 7.8
+  [HIGH] directory-traversal-chain: Options -> AllowOverride   Score: 7.5
+  [MEDIUM] dos-amplification: Timeout -> KeepAliveTimeout -> MaxKeepAliveRequests   Score: 5.6
+  [MEDIUM] options-all-status-module: Options -> LoadModule   Score: 5.6
+  [MEDIUM] request-smuggling-chain: LimitRequestLine -> LimitRequestFields -> LimitRequestFieldSize   Score: 5.6
+
+  RECOMMENDATION
+
+  !  This configuration scores 8.5 — HIGH overall vulnerability.
+     Highest-value fix: User (8.5)
+     → Set 'User apache' and 'Group apache' in httpd.conf to run Apache with a dedicated unprivileged account.
+
+     Note: these findings compose into load-module-status-userdir, rated 10.0 — higher than any single finding.
+     Chain: LoadModule + User
+     The score reflects individual findings; breaking this chain
+     removes more risk than its component scores suggest.
+
+  ALL FINDINGS  2 High · 26 Medium · 3 Low
+
+  ── High (2)
+
+  8.5  User = root   C:C I:C A:N  AC:L
+       ██████████████░░  Base 9.4 → Temporal 8.5  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:11
+       Running Apache as the root user allows any web vulnerability to grant full system access, enabling attackers to compromi…
+       → Set 'User apache' and 'Group apache' in httpd.conf to run Apache with a dedicated unprivileged account.
+
+  7.5  Group = root   C:P I:C A:N  AC:L
+       ████████████░░░░  Base 8.5 → Temporal 7.5  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:12
+       Running Apache with Group 'root' allows any web vulnerability to grant full system access via group permissions, enablin…
+       → Set 'Group apache' in the httpd.conf file.
+
+  ── Medium (26)
+
+  6.0  ServerTokens = Full   C:P I:N A:N  AC:L
+       ██████████░░░░░░  Base 5.0 → Temporal 6.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:35
+       ServerTokens Full exposes detailed Apache version and module information, enabling attackers to target specific vulnerab…
+       → Set 'ServerTokens Prod' to expose only the product name.
+
+  6.0  ServerTokens = Minor   C:P I:N A:N  AC:L
+       ██████████░░░░░░  Base 5.0 → Temporal 6.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:37 [Directory("/srv/st-minor")]
+       ServerTokens set to 'Minor' still provides more information than necessary, including the Apache version and some module…
+       → Set 'ServerTokens Prod' or 'ProductOnly' to minimize exposed server information.
+
+  6.0  ServerTokens = OS   C:P I:N A:N  AC:L
+       ██████████░░░░░░  Base 5.0 → Temporal 6.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:40 [Directory("/srv/st-os")]
+       ServerTokens OS exposes the operating system version in every HTTP response header, enabling attackers to precisely targ…
+       → Set 'ServerTokens Prod' to expose only the product name.
+
+  5.5  Header =    C:P I:P A:N  AC:L
+       █████████░░░░░░░  Base 6.4 → Temporal 5.5  GEL:L GRL:H
+       Without a Content-Security-Policy or X-Frame-Options header, Apache does not prevent clickjacking attacks where an attac…
+       → Add 'Header always append Content-Security-Policy "frame-ancestors 'self'"' to the server configuration.
+
+  5.0  LoadModule = dav_module   C:P I:P A:N  AC:M
+       ████████░░░░░░░░  Base 5.8 → Temporal 5.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:29
+       Enabling WebDAV modules exposes additional attack vectors for unauthorized file access and manipulation, but exploitatio…
+       → Comment out the 'LoadModule dav_module' and 'LoadModule dav_fs_module' directives in httpd.conf to disable Web
+
+  5.0  Options = All   C:P I:P A:N  AC:M
+       ████████░░░░░░░░  Base 5.8 → Temporal 5.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:51 [Directory("/srv/opt-all")]
+       Options All allows full control over the root directory, enabling execution of CGI scripts and server-side includes. Exp…
+       → Set 'Options None' for the root <Directory> element in httpd.conf.
+
+  5.0  Options = FollowSymLinks   C:P I:P A:N  AC:M
+       ████████░░░░░░░░  Base 5.8 → Temporal 5.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:54 [Directory("/srv/opt-fsl")]
+       FollowSymLinks allows directory traversal via symlinks, but exploitation requires an attacker who already has write acce…
+       → Use 'Options SymLinksIfOwnerMatch' instead of 'Options FollowSymLinks'.
+
+  5.0  AllowOverride = All   C:P I:P A:N  AC:M
+       ████████░░░░░░░░  Base 5.8 → Temporal 5.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:61 [Directory("/")]
+       AllowOverride All allows .htaccess files to override server configuration, but exploitation requires an attacker who alr…
+       → Set 'AllowOverride None' globally; enable selectively only where required.
+
+  4.0  ServerSignature = On   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:13
+       ServerSignature On discloses the Apache version and server name in error pages, allowing attackers to target known vulne…
+       → Set 'ServerSignature Off' to remove the signature from server-generated documents.
+
+  4.0  Timeout = 300   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:15
+       A high Timeout value of 300 seconds allows attackers to initiate many connections and keep them open for a long time, co…
+       → Set 'Timeout 10' or shorter in the Apache configuration.
+
+  4.0  KeepAlive = Off   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:16
+       Disabling KeepAlive increases the number of TCP connections required to serve requests, potentially leading to resource …
+       → Set 'KeepAlive On' in httpd.conf.
+
+  4.0  KeepAliveTimeout = 300   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:17
+       A high KeepAliveTimeout value of 300 seconds increases the risk of resource exhaustion and DoS attacks, as it allows con…
+       → Set 'KeepAliveTimeout 15' or less in the Apache configuration.
+
+  4.0  MaxKeepAliveRequests = 0   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:18
+       Setting MaxKeepAliveRequests to 0 allows unlimited requests per connection, which can lead to resource exhaustion and gr…
+       → Set 'MaxKeepAliveRequests 100' or a similar reasonable limit to mitigate DoS risks.
+
+  4.0  LogLevel = emerg   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:19
+       Setting LogLevel to 'emerg' severely restricts the logging of errors, making it difficult to detect and respond to poten…
+       → Set 'LogLevel notice core:info' to ensure that all critical errors are logged for monitoring and forensic anal
+
+  4.0  FileETag = All   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:20
+       FileETag All exposes inode numbers in ETag headers, allowing attackers to discern sensitive file metadata and potentiall…
+       → Set 'FileETag None' or 'FileETag MTime Size' to avoid disclosing inode information.
+
+  4.0  LimitRequestLine = 0   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:21
+       Setting LimitRequestLine to '0' allows an attacker to send arbitrarily large request lines, potentially causing a buffer…
+       → Set 'LimitRequestLine 8190'.
+
+  4.0  LimitRequestFields = 0   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:22
+       Setting LimitRequestFields to 0 allows an unlimited number of request fields, which can be exploited by sending oversize…
+       → Set 'LimitRequestFields 100' in the Apache configuration file.
+
+  4.0  LimitRequestFieldSize = 0   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:23
+       Setting LimitRequestFieldSize to '0' allows any size of request headers, which can lead to resource exhaustion and degra…
+       → Set 'LimitRequestFieldsize 8190'.
+
+  4.0  LimitRequestBody = 0   C:N I:N A:P  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:24
+       Unlimited request body size allows remote attackers to send large requests, potentially causing resource exhaustion and …
+       → Set 'LimitRequestBody 102400' or an appropriate value for your application's needs.
+
+  4.0  SSLCompression = On   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       CVEs: CVE-2012-4929
+       /home/albertojf/caspar/test_target/httpd.conf:25
+       Enabling SSL compression increases the risk of CRIME attacks, allowing an attacker to derive session cookie values and p…
+       → Set 'SSLCompression Off' in the Apache configuration files.
+
+  4.0  LoadModule = autoindex_module   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:28
+       Enabling the autoindex module allows directory listings, revealing file and directory names which can aid attackers in u…
+       → Comment out or remove the 'LoadModule autoindex_module modules/mod_autoindex.so' directive from httpd.conf to 
+
+  4.0  LoadModule = info_module   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:30
+       Enabling the mod_info module allows attackers to access sensitive configuration information via /server-info, potentiall…
+       → Comment out or remove the 'LoadModule info_module modules/mod_info.so' directive in httpd.conf.
+
+  4.0  LoadModule = status_module   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:31
+       Enabling mod_status provides detailed server performance statistics, which can be used by attackers to refine their atta…
+       → Comment out or remove the 'LoadModule status_module modules/mod_status.so' directive in httpd.conf.
+
+  4.0  SSLProtocol = All   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       CVEs: CVE-2011-3389
+       /home/albertojf/caspar/test_target/httpd.conf:44
+       Enabling TLSv1.0 and TLSv1.1 exposes the server to vulnerabilities like BEAST, which can lead to information disclosure …
+       → Set 'SSLProtocol +TLSv1.2 +TLSv1.3' in the Apache configuration file.
+
+  4.0  SSLProtocol = +SSLv3   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       CVEs: CVE-2014-3566
+       /home/albertojf/caspar/test_target/httpd.conf:46 [Directory("/srv/ssl-sslv3")]
+       Enabling SSLv3 exposes the server to vulnerabilities like POODLE, which can lead to plaintext information disclosure. An…
+       → Set 'SSLProtocol TLSv1.2 +TLSv1.3' in httpd.conf.
+
+  4.0  Options = Indexes   C:P I:N A:N  AC:L
+       ██████░░░░░░░░░░  Base 5.0 → Temporal 4.0  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:57 [Directory("/srv/opt-idx")]
+       Enabling 'Indexes' allows directory listings, which can disclose file structure and potentially sensitive information to…
+       → Set 'Options None' or 'Options Multiviews' in the web root <Directory> directive.
+
+  ── Low (3)
+
+  3.5  TraceEnable = On   C:P I:N A:N  AC:M
+       ██████░░░░░░░░░░  Base 4.3 → Temporal 3.5  GEL:L GRL:H
+       CVEs: CVE-2004-2320  CVE-2007-3008
+       /home/albertojf/caspar/test_target/httpd.conf:14
+       HTTP TRACE enables Cross-Site Tracing (XST) to steal cookies and other sensitive information, but requires a victim to v…
+       → Set 'TraceEnable Off' in httpd.conf.
+
+  3.5  LoadModule = userdir_module   C:P I:N A:N  AC:M
+       ██████░░░░░░░░░░  Base 4.3 → Temporal 3.5  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:32
+       Enabling the UserDir module allows anonymous access to user home directories via HTTP requests, but exploitation require…
+       → Comment out or remove the 'LoadModule userdir_module modules/mod_userdir.so' directive in httpd.conf.
+
+  3.5  Order = Allow,Deny   C:P I:N A:N  AC:M
+       ██████░░░░░░░░░░  Base 4.3 → Temporal 3.5  GEL:L GRL:H
+       /home/albertojf/caspar/test_target/httpd.conf:62 [Directory("/")]
+       Order 'Allow,Deny' allows access to the OS root directory unless explicitly denied elsewhere. This requires an attacker …
+       → Use 'Require all denied' in the root <Directory> element to enforce default deny policy.
+
+  ATTACK CHAINS (detail)  (10)
+
+  10.0  load-module-status-userdir
+       ████████████████  LoadModule + User
+       The status_module exposes runtime internals via /server-status, and Apache running as root means any process compromise …
+
+  10.0  privilege-escalation
+       ████████████████  User + Group
+       Setting User and Group to root grants the Apache server full administrative privileges, allowing an attacker who gains a…
+
+  8.5  webdav-rce-chain
+       ██████████████░░  LoadModule + AllowOverride
+       WebDAV modules (dav_module, dav_fs_module) loaded with permissive AllowOverride enables remote file upload and execution…
+
+  8.4  load-module-status-on
+       █████████████░░░  LoadModule + ServerTokens
+       Enabling the status module with LoadModule and setting ServerTokens to Full reveals detailed server information, aiding …
+
+  8.4  server-tokens-full-sslprotocol-all
+       █████████████░░░  ServerTokens + SSLProtocol
+       Setting ServerTokens to Full and SSLProtocol to All provides detailed information about the server's software version, w…
+
+  7.8  info-disclosure-chain
+       ████████████░░░░  ServerTokens + ServerSignature
+       Both ServerTokens and ServerSignature leaking version details compound the information disclosure risk, giving attackers…
+
+  7.5  directory-traversal-chain
+       ████████████░░░░  Options + AllowOverride
+       AllowOverride All lets a user-controlled .htaccess override server configuration, and Options FollowSymLinks/Indexes wid…
+
+  5.6  dos-amplification
+       █████████░░░░░░░  Timeout + KeepAliveTimeout + MaxKeepAliveRequests
+       Permissive Timeout + KeepAliveTimeout + unbounded MaxKeepAliveRequests create compounding resource exhaustion vectors. A…
+
+  5.6  options-all-status-module
+       █████████░░░░░░░  Options + LoadModule
+       Enabling Options All and loading the status_module allows an attacker to access detailed server statistics via /server-s…
+
+  5.6  request-smuggling-chain
+       █████████░░░░░░░  LimitRequestLine + LimitRequestFields + LimitRequestFieldSize
+       Overly permissive limits on request line, field count and field size together let a client send abnormally large or malf…
+
+  COVERAGE
+
+  30 of 34 directives read from the configuration were matched against the knowledge base
+  4 directive(s) have no rule yet — use --show-uncovered to list them
+  35 rules available for apache-httpd
+
+  --show-uncovered   # every uncovered directive
+
+  NEXT STEPS
+
+  caspar scan test_target/httpd.conf --report -f html -o reports   # Full HTML report
+  caspar fix test_target/httpd.conf --dry-run                      # Preview remediation
+  caspar watch test_target/httpd.conf                              # Continuous monitoring
+
+  REPRODUCIBILITY
+
+  reproducible: caspar 1.0.0 · kb sha256:83b3ee01f415 · 35 rules (apache-httpd)
+

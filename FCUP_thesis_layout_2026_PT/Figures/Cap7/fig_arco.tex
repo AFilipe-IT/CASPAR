@@ -1,0 +1,75 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  et/.style={draw, rounded corners=2pt, fill=backcolour, align=center,
+             text width=28mm, minimum height=17mm, inner sep=3pt, anchor=north},
+  ok/.style={draw, rounded corners=2pt, fill=okgreen!10, align=left,
+             text width=58mm, minimum height=17mm, inner sep=3.5pt,
+             font=\scriptsize, anchor=north},
+  rv/.style={draw, dashed, rounded corners=2pt, fill=boxyellow!30, align=left,
+             text width=58mm, minimum height=17mm, inner sep=3.5pt,
+             font=\scriptsize, anchor=north},
+  fl/.style={-{Latex[length=2.4mm]}, thick}
+]
+
+% ---- cabecalhos ----
+\node[font=\scriptsize\bfseries, align=center, text width=28mm, anchor=south]
+  at (0,3mm) {Etapa};
+\node[font=\scriptsize\bfseries, align=center, text width=58mm, anchor=south]
+  at (47mm,3mm) {O que a evidência sustenta};
+\node[font=\scriptsize\bfseries, align=center, text width=58mm, anchor=south]
+  at (111mm,3mm) {O que permanece por sustentar};
+\draw[rulegray!70] (-15mm,1mm) -- (141mm,1mm);
+
+% ---- linha 1 ----
+\node[et] (e1) at (0,0)
+  {\textbf{Fundamentos}\\ \textbf{e estado da arte}\\[2pt]
+   \scriptsize Cap.~\ref{cap:fundamentos}--\ref{cap:estadoarte}};
+\node[ok] at (47mm,0)
+  {O CCSS é o mecanismo adequado para pontuar más configurações; a lacuna é de
+   \emph{infra-estrutura}, e não de algoritmo.};
+\node[rv] at (111mm,0)
+  {Não existe catálogo público de vectores CCSS com que confrontar
+   directamente o que viesse a ser construído.};
+
+% ---- linha 2 ----
+\node[et] (e2) at (0,-21mm)
+  {\textbf{Método}\\[2pt]\scriptsize Cap.~\ref{cap:metodo}};
+\node[ok] at (47mm,-21mm)
+  {A fronteira construção\,$\rightarrow$\,avaliação é unidireccional; o
+   manifesto torna a reprodutibilidade verificável por terceiros.};
+\node[rv] at (111mm,-21mm)
+  {O mapeamento entre bandas CCSS e categorias DISA é uma convenção deste
+   trabalho, fixada antes de medir mas ainda assim uma escolha.};
+
+% ---- linha 3 ----
+\node[et] (e3) at (0,-42mm)
+  {\textbf{Implementação}\\[2pt]\scriptsize Cap.~\ref{cap:implementacao}};
+\node[ok] at (47mm,-42mm)
+  {514 regras sobre 12 alvos, 32 cadeias, geração de \emph{plugins} sem tocar
+   no núcleo, três interfaces de saída.};
+\node[rv] at (111mm,-42mm)
+  {Auto-consistência desactivada, condições avaliadas em âmbito global,
+   substituto do modelo accionado em silêncio.};
+
+% ---- linha 4 ----
+\node[et] (e4) at (0,-63mm)
+  {\textbf{Avaliação}\\[2pt]\scriptsize Cap.~\ref{cap:avaliacao}};
+\node[ok] at (47mm,-63mm)
+  {Determinismo verificado em 100 execuções; zero desvios em 20 controlos;
+   96 de 96 achados; pontos cegos recíprocos face ao Trivy.};
+\node[rv] at (111mm,-63mm)
+  {Uma só banda de severidade exercitada, material de ensaio próprio, duas
+   entradas na comparação, um só modelo de linguagem.};
+
+\foreach \a/\b in {e1/e2,e2/e3,e3/e4} \draw[fl] (\a) -- (\b);
+
+% ---- fecho ----
+\node[draw, rounded corners=3pt, fill=kwblue!10, align=center, inner sep=4mm,
+      text width=140mm, anchor=north, font=\scriptsize] (fim) at (55.5mm,-86mm)
+  {\textbf{Resultado.} Um instrumento que ordena más configurações por risco
+   através de um número contínuo, derivado de um modelo publicado, rastreável
+   até à linha que o originou e reprodutível por quem o recebe ---\\
+   e cuja capacidade de \emph{discriminar} gravidades permanece por
+   demonstrar.};
+\draw[fl] (e4.south) -- (e4.south|-fim.north);
+\end{tikzpicture}

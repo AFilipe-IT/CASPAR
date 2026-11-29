@@ -1,0 +1,25 @@
+\begin{tikzpicture}[font=\footnotesize,
+  st/.style={draw,rounded corners=2pt,align=center,fill=white,
+             text width=27mm,minimum height=12mm,inner sep=3pt},
+  fl/.style={-{Latex[length=2.2mm]},thick},
+  lb/.style={font=\scriptsize\itshape,inner sep=1.5pt,fill=white}]
+
+  \node[st,fill=boxgray,anchor=west] (src) at (0,0) {\textbf{Security\\benchmark}};
+  \node[st,fill=boxyellow,anchor=west] (txt) at (4.4,1.35)
+       {Text extraction\\\scriptsize layout-preserving};
+  \node[st,fill=boxyellow,anchor=west] (xml) at (4.4,-1.35)
+       {XML parser\\\scriptsize XCCDF tree};
+  \node[st,anchor=west] (seg) at (8.8,0)
+       {Segmentation\\\scriptsize one record per recommendation};
+  \node[st,anchor=west] (rec) at (12.6,0)
+       {Structured\\recommendations\\[1pt]\scriptsize identifier\\\scriptsize description\\\scriptsize remediation\\\scriptsize default value};
+  \node[st,fill=boxblue,anchor=west] (idx) at (16.4,0)
+       {Lexical index\\[1pt]\scriptsize directive $\rightarrow$\\\scriptsize recommendations};
+
+  \draw[fl] (src.east) -- node[lb,above,pos=0.55]{PDF} (txt.west);
+  \draw[fl] (src.east) -- node[lb,below,pos=0.55]{XCCDF} (xml.west);
+  \draw[fl] (txt.east) -- (seg.west);
+  \draw[fl] (xml.east) -- (seg.west);
+  \draw[fl] (seg) -- (rec);
+  \draw[fl] (rec) -- (idx);
+\end{tikzpicture}

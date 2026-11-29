@@ -1,0 +1,55 @@
+% Contribution of each extraction mechanism over the CIS Apache benchmark.
+% Segment widths are proportional to the measured counts (7, 3, 62 of 72);
+% reproduce them with scripts/extraction_split.py.
+\begin{tikzpicture}[font=\small,
+    et/.style={font=\scriptsize,inner sep=2pt},
+    lead/.style={rulegray,thin}]
+
+  \def\barw{12.0}   % full bar width = 72 sections
+  \def\barh{1.0}
+
+  % 7/72, 3/72, 62/72 of \barw
+  \def\xa{1.167}    % end of the pattern-heuristic segment
+  \def\xb{1.667}    % end of the absence-heuristic segment
+
+  % ---------- provenance line ----------
+  \node[anchor=north west,font=\footnotesize,text width=\barw cm,align=left]
+       at (0,2.95)
+       {CIS Apache HTTP Server 2.4 Benchmark v2.3.0: 87 sections parsed,
+        15 procedural sections excluded as out of scope, \textbf{72 pertinent
+        sections} analysed.};
+
+  % ---------- the bar ----------
+  \fill[boxgreen,draw=black]  (0,0)     rectangle (\xa,-\barh);
+  \fill[boxyellow,draw=black] (\xa,0)   rectangle (\xb,-\barh);
+  \fill[boxred,draw=black]    (\xb,0)   rectangle (\barw,-\barh);
+
+  \node[font=\small] at ({(\xb+\barw)/2},-\barh/2)
+       {\textbf{62 sections} --- 86.1\,\%};
+
+  % ---------- callouts for the two narrow segments ----------
+  \node[et,anchor=south west] at (0.10,0.95) {\textbf{7 sections} --- 9.7\,\%};
+  \draw[lead] (0.55,0.92) -- (0.58,0.05);
+
+  \node[et,anchor=south west] at (2.30,0.35) {\textbf{3 sections} --- 4.2\,\%};
+  \draw[lead] (2.25,0.42) -- (1.42,0.05);
+
+  % ---------- legend ----------
+  \fill[boxgreen,draw=black] (0,-1.85) rectangle (0.30,-2.15);
+  \node[et,anchor=north west,align=left,text width=11.2cm] at (0.45,-1.85)
+       {\textbf{pattern heuristic} --- an explicit insecure/recommended value
+        pair is recognised; the section is resolved deterministically and never
+        reaches the language model};
+
+  \fill[boxyellow,draw=black] (0,-2.75) rectangle (0.30,-3.05);
+  \node[et,anchor=north west,align=left,text width=11.2cm] at (0.45,-2.75)
+       {\textbf{absence heuristic} --- a default-enabled feature is recognised;
+        the candidate is deterministic but of medium confidence and is still
+        confirmed by the model};
+
+  \fill[boxred,draw=black] (0,-3.65) rectangle (0.30,-3.95);
+  \node[et,anchor=north west,align=left,text width=11.2cm] at (0.45,-3.65)
+       {\textbf{no pattern recognised} --- the section is interpreted by the
+        language model, grounded in the retrieved benchmark context, the
+        product documentation and NISTIR~7502};
+\end{tikzpicture}

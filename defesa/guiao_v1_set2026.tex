@@ -1,0 +1,914 @@
+\documentclass[11pt]{article}
+\input{preambulo}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{azul}Guião de defesa}\\[6pt]
+{\large Configuration Vulnerability Meter: Uma Abordagem Quantitativa\\
+à Avaliação da Configuração de Segurança}\\[10pt]
+{\normalsize Mestrado em Engenharia de Redes e Sistemas Informáticos --- FCUP}\\[4pt]
+{\footnotesize\color{cinza}Documento de trabalho. Não é para entregar: é para
+ensaiar com ele, escrever por cima e ler uma última vez na véspera.}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{10pt}
+
+{\small\tableofcontents}
+
+\clearpage
+
+\section{Como usar este guião}
+
+Este documento tem quatro partes e servem para coisas diferentes.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item As secções~2 e~3 são \textbf{para decorar}: o formato da prova e os
+        números que têm de sair sem hesitação.
+  \item A secção~4 é o \textbf{guião da apresentação}, minuto a minuto, com o
+        que dizer em cada momento.
+  \item As secções~5 a~8 são o \textbf{banco de respostas} para a arguição.
+        Não se decoram: lê-se duas vezes e fica-se a saber onde está cada uma.
+        A secção~5 é a mais importante do documento.
+  \item As secções~9 e~10 são as \textbf{armadilhas} a evitar e a lista de
+        verificação das últimas 48~horas.
+\end{itemize}
+
+Ao longo do texto, o que está em azul e recuado é para dizer mais ou menos
+assim:
+
+\begin{diz}
+Esta é a letra de uma frase que já foi pensada e que sai melhor ensaiada do que
+improvisada.
+\end{diz}
+
+\begin{aviso}[A regra que domina todas as outras]
+Este trabalho tem uma vantagem invulgar: é honesto acerca dos seus limites, e
+está escrito no próprio texto. Isso só se converte em vantagem na sala se
+\textbf{fores tu a enunciar as fraquezas antes de tas apontarem}. Um júri que te
+apanha uma limitação que escondeste passa o resto da hora a procurar outras. Um
+júri a quem tu entregas as limitações, com a medida certa e a proposta de como
+as fechar, passa o resto da hora a discutir o teu trabalho contigo. É uma
+diferença enorme e está inteiramente nas tuas mãos.
+\end{aviso}
+
+\section{O formato da prova}
+
+\begin{nota}[Confirma isto primeiro]
+Os tempos abaixo são o formato habitual de uma prova de mestrado. \textbf{Confirma
+com o teu orientador e com a secretaria} a duração exacta da apresentação e a
+composição do júri --- é a única coisa neste guião que não podes deduzir do teu
+trabalho, e é a que mais muda o ensaio.
+\end{nota}
+
+\begin{center}
+\small
+\begin{tabular}{@{}llp{8.2cm}@{}}
+\toprule
+\textbf{Momento} & \textbf{Duração} & \textbf{O que está em jogo} \\
+\midrule
+Apresentação & $\sim$20 min & A tua única oportunidade de controlar a narrativa.
+Tudo o que não disseres aqui, vais ter de dizer a responder. \\
+\addlinespace
+Arguição & 40--60 min & O arguente conduz. As perguntas vêm por eixos, não ao
+acaso: contribuição, método, avaliação, limites. \\
+\addlinespace
+Orientador & curto & Normalmente comenta, não ataca. \\
+\addlinespace
+Deliberação & --- & Sais da sala. Não interpretes a duração. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quem tens à frente e o que cada um quer}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{10.4cm}@{}}
+\toprule
+\textbf{Perfil} & \textbf{O que costuma perguntar} \\
+\midrule
+O metodológico & «Onde está a ciência? Isto não é integração de coisas que já
+existem?» Quer uma alegação falsificável, não uma lista de funcionalidades. \\
+\addlinespace
+O empírico & «Vinte controlos? Dez pares? Isso sustenta o quê?» Quer saber se
+percebes a diferença entre o que mediste e o que afirmas. \\
+\addlinespace
+O prático & «Isto corre onde? Quanto custa? Quem mantém a base?» Quer números
+de operação e um caminho de manutenção. \\
+\addlinespace
+O da especialidade & «Porquê o CCSS e não o CVSS~v4? Porquê pior caso?» Quer
+ver se as decisões são escolhas justificadas ou acasos. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Todos os quatro têm resposta preparada neste guião. Nenhum deles procura
+apanhar-te em falso: procuram descobrir se sabes o que fizeste e porquê.
+
+\section{Os números que têm de sair de cor}
+
+Se hesitares num destes, perdes credibilidade em todos os outros. São poucos.
+Decora estes e mais nenhum --- para o resto, é legítimo e até recomendável dizer
+«está na tabela~X do capítulo~Y, se me permite vou lá».
+
+\subsection{O artefacto}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Valor} & \textbf{A dizer de seguida, sem esperar} \\
+\midrule
+Regras na base            & \textbf{514} & sobre \textbf{12} tecnologias \\
+Cadeias de ataque         & \textbf{32}  & nenhuma atravessa tecnologias \\
+Origem das regras         & \textbf{396} por modelo ($77\,\%$) & 85 de XCCDF, 33 curadas \\
+Regras de ausência        & 20           & o que falta também é uma má configuração \\
+Tamanho do conhecimento   & \textbf{968 KiB} & destilado de milhares de páginas \\
+Resumo da base            & \code{83b3ee01\ldots} & é o que torna o número verificável \\
+Testes automáticos        & \textbf{870} & 869 passam, 1 ignorado \\
+Réplica da NISTIR §4      & \textbf{18/18} & vectores publicados, todos batem \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Os resultados, por questão de investigação}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{5.1cm}p{5.6cm}@{}}
+\toprule
+ & \textbf{O que deu} & \textbf{O que isso \emph{não} diz --- di-lo tu} \\
+\midrule
+\id{QI1} Fidelidade &
+20 de 20 controlos na banda pericial; desvio $D = 0{,}00$;
+Wilson $[83{,}9\,\%;\,100\,\%]$ &
+Não diz que discrimina gravidades: as 20 pontuações tomam três valores
+($4{,}3$, $5{,}0$, $5{,}8$) e caem todos na mesma banda \\
+\addlinespace
+\id{QI2} Detecção &
+96 de 96 achados; sensibilidade e precisão de $100\,\%$;
+Wilson $[96{,}2\,\%;\,100\,\%]$; 10 pares &
+Não diz nada sobre configurações reais: os ficheiros foram escritos por quem
+construiu o instrumento \\
+\addlinespace
+\id{QI3} Reprodutibilidade &
+100 execuções, um resumo por entrada; dois ficheiros que diferem em
+$611\,\mathrm{MB}$ dão o mesmo resumo &
+O determinismo é consequência do desenho, não descoberta. O resultado genuíno
+é o outro: 29/30 vectores unânimes na construção \\
+\addlinespace
+\id{QI4} Posicionamento &
+Pontos cegos recíprocos com o Trivy; o OpenSCAP deu 0 veredictos em 37 regras
+por falta de conteúdo para Ubuntu~24.04 &
+Não diz que é melhor. Assenta em duas entradas. Diz que é complementar --- e é
+essa a afirmação \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{O custo das duas fases --- o número que convence o prático}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Avaliação} & \textbf{Construção} \\
+\midrule
+Por operação & mediana 14--158\,ms & mediana \textbf{44,5\,s} por controlo \\
+Escala       & sempre abaixo de 200\,ms & 396 regras $\approx$ 4,9 horas \\
+Onde corre   & gancho de pré-commit, \emph{pipeline} & uma vez por tecnologia \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{diz}
+A razão entre as duas escalas é de cerca de mil e seiscentos para um. É essa
+assimetria que justifica a arquitectura: seria absurdo pagar quarenta e cinco
+segundos de inferência por directiva em cada verificação de integração
+contínua.
+\end{diz}
+
+\clearpage
+\section{A apresentação, minuto a minuto}
+
+Vinte minutos. Doze blocos. A regra: \textbf{um slide não é um capítulo}. A
+dissertação tem 153 páginas e não cabem cá --- o que cabe é o arco: problema,
+ideia, prova, limites.
+
+\subsection*{0:00--1:30 \quad O problema, com uma coisa concreta na mão}
+
+Não comeces por definições. Começa por uma linha de texto que qualquer pessoa
+na sala reconhece.
+
+\begin{diz}
+Quando se pede uma página a um servidor web, ele responde com um cabeçalho.
+Muitas vezes responde com isto: \emph{Apache barra 2.4.52, Ubuntu, OpenSSL
+3.0.2, mod\_perl, Perl 5.34}. O código está correcto. Não há aqui nenhum
+\emph{bug}. Mas acabámos de dizer a um atacante exactamente que versões
+procurar na base de dados de vulnerabilidades dele. Isto não é um defeito de
+programação: é uma decisão de operação. E é o tipo de problema de que este
+trabalho trata.
+\end{diz}
+
+\subsection*{1:30--3:00 \quad Porque é que as ferramentas actuais não chegam}
+
+O ponto tem de ficar afiado, porque é dele que nasce tudo o resto.
+
+\begin{diz}
+Há hoje dois tipos de instrumento. O verificador de conformidade responde
+«conforme» ou «não conforme» --- binário, sem gradação. O \emph{scanner} de
+vulnerabilidades dá um número, o CVSS, mas só sabe falar de defeitos de
+\emph{software} catalogados, não de decisões de configuração. Quem recebe
+duzentos veredictos binários não fica a saber por onde começar. Falta o
+instrumento do meio: um que dê à configuração um número contínuo, como se dá a
+uma vulnerabilidade.
+\end{diz}
+
+Nomeia a categoria aqui, e não antes: \textbf{Configuration Vulnerability
+Meter}. É a contribuição \id{C1} e convém que a sala perceba que o nome é uma
+proposta de categoria, não um nome de produto.
+
+\subsection*{3:00--4:00 \quad A hipótese, lida quase à letra}
+
+Este é o slide mais importante para o metodológico. Lê-o devagar. É a alegação
+falsificável de que o trabalho depende.
+
+\begin{diz}
+A hipótese é esta: que é possível confinar toda a interpretação semântica dos
+referenciais a uma fase de construção, executada uma única vez e sujeita a
+revisão humana, de modo que a avaliação seguinte se reduza a análise
+sintáctica, consulta exacta e aritmética determinista --- sem sacrificar a
+concordância com o juízo pericial.
+\end{diz}
+
+E imediatamente a seguir, as quatro questões \id{QI1}--\id{QI4} num só slide.
+Diz o que cada uma pergunta, não o que respondeu. As respostas vêm no fim, e a
+sala vai esperar por elas.
+
+\subsection*{4:00--6:00 \quad A ideia central: a fronteira}
+
+\begin{aviso}[Se só houvesse um slide, era este]
+Um diagrama, duas caixas, uma fronteira vertical. À esquerda: referenciais,
+modelo de língua, rede, revisão humana. À direita: ficheiro de configuração,
+consulta, aritmética. A atravessar a fronteira: \textbf{uma só seta}, a base de
+conhecimento, com o resumo SHA-256 escrito por cima.
+\end{aviso}
+
+\begin{diz}
+Tudo o que é incerto está de um lado. Tudo o que tem de ser reprodutível está
+do outro. E o único objecto que atravessa a fronteira leva um resumo
+criptográfico, para que quem receber um relatório possa verificar que o número
+foi produzido pelo conhecimento que julga ter sido usado. Não se pede para
+acreditar em mim: recalcula-se o resumo.
+\end{diz}
+
+\subsection*{6:00--9:00 \quad A fase de construção}
+
+As sete etapas \id{B1}--\id{B7}, mas resume-as a três movimentos, ou perdes a
+sala:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Segmentar} o referencial e encontrar as secções que descrevem
+        configuração (\id{B1}).
+  \item \textbf{Extrair} a regra --- directiva, valor mau, valor bom --- com o
+        modelo \emph{ancorado no texto do referencial}, nunca a inventar de
+        memória, e validar contra vocabulários fechados (\id{B2}, \id{B3}).
+  \item \textbf{Pontuar}: atribuir as oito submétricas CCSS, juntar a
+        inteligência de ameaça e consolidar (\id{B4}--\id{B7}).
+\end{enumerate}
+
+\begin{diz}
+O modelo nunca é livre. Recebe o excerto do referencial, tem de escolher de um
+vocabulário fechado, e a saída passa por uma bateria de validação antes de
+entrar na base. Onde falha, reserva-se de forma conservadora em vez de
+adivinhar. E nada disto acontece durante uma avaliação --- acontece uma vez,
+antes, e fica sujeito a revisão.
+\end{diz}
+
+\subsection*{9:00--11:30 \quad A fase de avaliação, com um exemplo inteiro}
+
+Não expliques \id{A1}--\id{A6} em abstracto. Segue uma directiva do princípio ao
+fim. Usa o \code{ServerTokens} --- é o mesmo exemplo do cabeçalho com que
+abriste, e a sala fecha o círculo sozinha.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Passo} & \textbf{O que acontece ao \code{ServerTokens Full}} \\
+\midrule
+Ler           & o analisador extrai a directiva e o valor \\
+Consultar     & a base tem uma regra exacta para este par \\
+Pontuar       & vector CCSS $\rightarrow$ base $4{,}0$ \\
+Ajustar       & GEL do terreno $\rightarrow$ temporal $4{,}8$ \\
+Amplificar    & a versão anunciada cruza com CVE conhecidos $\rightarrow \times\alpha$ \\
+Agregar       & a pontuação global é o pior achado \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{diz}
+Repare-se no que não aconteceu neste percurso: não houve nenhuma chamada a um
+modelo, nenhum acesso à rede, nenhuma leitura de relógio e nenhum gerador
+aleatório. É por isso que o resultado é o mesmo amanhã, e na máquina de outra
+pessoa.
+\end{diz}
+
+\subsection*{11:30--13:00 \quad As três coisas que distinguem o instrumento}
+
+Rápido, um slide cada, sem te alongares:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{Cadeias de ataque} (\id{C4}): duas más configurações que,
+        juntas, valem mais do que a soma. A pontuação da cadeia é o pior membro
+        multiplicado por um coeficiente declarado, nunca uma soma --- somar
+        sairia da escala e cresceria sem limite.
+  \item \textbf{Perfis de ambiente}: a mesma configuração vale $6{,}0$ exposta à
+        Internet, $4{,}1$ numa rede interna e $2{,}5$ em desenvolvimento. O
+        contexto entra por um tecto no vector de acesso, não por um factor
+        arbitrário.
+  \item \textbf{Manifesto} (\id{O3}): versão, interpretador, base e resumo. É o
+        que transforma «é reprodutível» em «verifique você mesmo».
+\end{itemize}
+
+\subsection*{13:00--17:00 \quad A avaliação}
+
+Quatro slides, um por questão. Em cada um: o que se mediu, o que deu, e ---
+\textbf{na mesma respiração} --- o que não fica demonstrado. Os números estão na
+secção~3 deste guião.
+
+\begin{aviso}[O movimento que decide a defesa]
+No slide da \id{QI1}, depois de dizeres «vinte em vinte, desvio zero», \textbf{não
+faças uma pausa triunfante}. Continua imediatamente:
+\begin{diz}
+E tenho de qualificar este número, porque sozinho ele diz menos do que parece.
+Das cinquenta entradas da referência, quarenta e seis estão na mesma categoria
+pericial. As vinte pontuações que consegui emparelhar tomam três valores, e os
+três caem dentro da mesma banda. Portanto o que este ensaio estabelece é que
+não há desvio onde há referência. O que ele não estabelece é capacidade de
+discriminar gravidades --- e uma taxa de desvio nula é compatível com um
+instrumento que não discrimina. Sei exactamente que experiência fecha isto:
+cruzar um STIG completo em XCCDF, onde a gravidade vem declarada regra a regra
+e as categorias estão equilibradas. É a primeira prioridade do trabalho futuro.
+\end{diz}
+Fazes isto e tiraste ao arguente a pergunta mais forte que ele tinha. O que
+sobra é uma conversa sobre desenho experimental, que é terreno onde estás bem.
+\end{aviso}
+
+\subsection*{17:00--18:30 \quad Limitações, ditas por ti}
+
+Três, não mais. Escolhe estas, porque são as verdadeiras:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item A referência da \id{QI1} é quase degenerada (já a assumiste no slide anterior;
+        aqui só a recapitulas em meia frase).
+  \item Os ficheiros de teste da \id{QI2} foram escritos por quem construiu o
+        instrumento.
+  \item A interpretação do GRL diverge da norma, deliberadamente, e isso torna a
+        componente temporal unidimensional.
+\end{enumerate}
+
+\begin{diz}
+Avalia-se o que está escrito no ficheiro, não o que acontece na máquina. Uma
+pontuação global de zero significa «nenhuma regra conhecida foi violada» ---
+nunca significa «este sistema é seguro». Faço questão de que isto fique dito.
+\end{diz}
+
+\subsection*{18:30--20:00 \quad O fecho}
+
+Não faças uma lista das nove contribuições. Diz três frases e cala-te.
+
+\begin{diz}
+O problema era que o conhecimento de endurecimento existe, está publicado e
+está escrito em prosa --- e por isso não é aplicável à escala a que os sistemas
+são configurados. A resposta foi pôr a interpretação toda de um lado de uma
+fronteira e deixar do outro lado apenas leitura, consulta e aritmética. O que
+fica demonstrado é que essa partição funciona: 514 regras sobre 12 tecnologias,
+três quartos delas interpretadas automaticamente, e uma avaliação que qualquer
+pessoa pode repetir e verificar. O que não fica demonstrado é que o instrumento
+discrimina gravidades finas, e sei qual é a experiência que falta.
+\end{diz}
+
+\begin{nota}[Sobre o tom]
+Fechar a assumir o que falta não enfraquece a defesa: é o que separa um
+candidato que percebeu o seu próprio trabalho de um que o está a vender. E dá
+ao júri uma pergunta fácil para abrir a arguição, que é sempre melhor do que
+deixá-lo escolher.
+\end{nota}
+
+\clearpage
+\section{As quatro perguntas que doem}
+
+Estas são as que têm resposta \emph{honesta}, não resposta \emph{defensiva}. Se
+tentares defender qualquer uma delas, perdes. Se as concederes com precisão e
+mostrares que sabes exactamente o tamanho do buraco, ganhas.
+
+\begin{aviso}[A forma de conceder]
+Concede sempre em três tempos, nesta ordem: \textbf{(1)}~dá razão sem hesitar;
+\textbf{(2)}~diz com precisão o que fica e o que não fica estabelecido;
+\textbf{(3)}~diz qual é a experiência concreta que fecharia a questão. O terceiro
+tempo é o que transforma uma limitação numa demonstração de domínio.
+\end{aviso}
+
+\pergunta{Vinte controlos, todos na mesma banda, e o senhor chama-lhe
+fidelidade? Uma taxa de desvio nula aí é compatível com um instrumento que
+devolve sempre cinco.}
+
+\resposta Tem inteira razão, e é a ameaça à validade de constructo que está
+escrita em primeiro lugar no capítulo~6.
+
+\begin{diz}
+A referência que existe é quase degenerada: quarenta e seis das cinquenta
+entradas com gravidade reconhecível são CAT~II. As vinte pontuações que
+emparelhei tomam três valores distintos, mas os três estão dentro da mesma
+banda. Portanto concordo com a leitura: este ensaio estabelece ausência de
+desvio, não capacidade de discriminação, e um instrumento constante passaria no
+mesmo teste. Escolhi a comparação com a pontuação base e não com a temporal
+precisamente porque a temporal me era mais favorável, e ainda assim a leitura
+secundária regista três desvios, todos no piso da banda --- reportei-os. A
+experiência que fecha isto está desenhada: um STIG completo em XCCDF, onde a
+gravidade é declarada regra a regra e existem CAT~I, II e III em proporções
+úteis. É a primeira prioridade do trabalho futuro, e não é trabalho de anos:
+o extractor de XCCDF já existe, já produziu 85 das 514 regras.
+\end{diz}
+
+\pergunta{Os ficheiros de teste foram escritos pelo senhor. Cem por cento de
+precisão sobre material que o próprio autor construiu mede o quê?}
+
+\resposta Mede validade interna, e só isso. É a distinção que faço
+explicitamente.
+
+\begin{diz}
+Aquele número diz que a implementação faz o que a especificação diz que faz,
+sobre dados em que a fonte da verdade e o material de teste coincidem por
+construção. Não diz nada sobre desempenho em configurações de produção não
+curadas. A mitigação que adoptei foi fixar a lista de achados esperados no
+código \emph{antes} da execução, o que impede o ajuste retrospectivo do
+critério --- mas não elimina o enviesamento de selecção no momento em que
+escrevi os ficheiros, e não afirmo que elimine. Se me perguntar o que acontece
+com quinhentas configurações reais amanhã, a resposta é: não dá cem por cento.
+E sei de onde viria a degradação --- directivas ausentes da base, contexto
+organizacional que o CCSS genérico não vê, e analisadores que assumem sintaxe
+canónica.
+\end{diz}
+
+\pergunta{O senhor diz que segue a NISTIR~7502, mas depois mapeia todas as
+etiquetas de remediação para \emph{None}. Isso não é seguir a norma, é
+contorná-la.}
+
+\resposta É uma divergência deliberada, está declarada, e tem uma razão que
+resiste.
+
+\begin{diz}
+A aritmética segue a norma à letra --- os dezoito vectores publicados na secção
+4 da NISTIR são replicados por um teste automático, e batem todos. O que não
+pode seguir a norma é a \emph{interpretação} do GRL. A norma define-o como a
+fracção do parque instalado que já aplicou a remediação. Avaliar um ficheiro de
+configuração não observa parque instalado nenhum: observa um ficheiro. O que eu
+consigo saber é se existe remediação disponível, que é uma pergunta diferente.
+Por isso todas as etiquetas resolvem para o valor \emph{None} da norma, mil
+por mil, e o GRL sobrevive como metadado de relatório e não como termo do
+cálculo. Declaro as duas consequências: a componente temporal fica na prática
+unidimensional, movida só pelo GEL, e metade da informação temporal que a norma
+prevê fica por usar; e, como o coeficiente do GEL alto é um amplificador, a
+pontuação temporal pode exceder a base --- acontece em sete das 514 regras, e
+quem lê as duas lado a lado não deve presumir que a temporal é a mais benigna.
+\end{diz}
+
+\pergunta{Se o modelo de língua interpretar mal o referencial, o \emph{hash} não
+o salva de nada. Está a certificar um erro.}
+
+\resposta Exactamente. E é por isso que nunca afirmo o contrário.
+
+\begin{diz}
+O resumo não sabe se a base está certa. Só sabe se é estável. São propriedades
+diferentes e o trabalho separa-as: a reprodutibilidade é uma garantia
+arquitectural, a correcção é uma alegação empírica, e cada uma tem a sua
+evidência. O que o resumo compra é o seguinte: se a base estiver errada, o erro
+é \emph{o mesmo para toda a gente}, é localizável até à regra, e a proveniência
+diz de que secção de que referencial veio. Isso é o que torna a revisão humana
+possível --- e a revisão humana não é dispensável, está no desenho. A
+estabilidade da construção, medida em 29 vectores unânimes em 30, torna a
+revisão viável, não desnecessária: cinco execuções que concordassem no mesmo
+erro dariam exactamente o mesmo resultado, e digo-o no capítulo~6.
+\end{diz}
+
+\section{Contribuição científica e método}
+
+\pergunta{Isto é integração de tecnologias que já existem. Modelos de língua
+existem, o CCSS existe, o SQLite existe. Onde está a contribuição científica?}
+
+\resposta A contribuição não está em inventar nenhuma das peças; está numa
+alegação testável sobre a sua composição.
+
+\begin{diz}
+A alegação é esta: que uma partição arquitectural específica --- toda a
+inferência semântica confinada à construção, sobre dados congelados e com
+resumo verificável, e a fase operacional reduzida a consulta determinista ---
+preserva uma propriedade que não estava garantida à partida. Isso é
+falsificável: bastava que a avaliação variasse, ou que as pontuações divergissem
+sistematicamente do juízo pericial, e a hipótese caía. É uma situação diferente
+de implementar, por exemplo, o AES, onde a especificação é fechada e não há
+incerteza nenhuma a testar. Aqui havia, e foi medida.
+\end{diz}
+
+\pergunta{Se trocar o modelo de língua por outro, a sua contribuição
+desaparece?}
+
+\resposta Pelo contrário: a arquitectura sobreviver à troca de modelo é o sinal
+de que a contribuição está no nível de abstracção certo. O que está proposto é
+um método, não um binário. O modelo é um parâmetro da fase de construção, e as
+suas saídas passam pela mesma bateria de validação seja ele qual for.
+
+\begin{aviso}[Mas não exageres nesta]
+A seguir vem quase sempre: «então porque é que só testou um modelo?» A resposta
+honesta é que a estabilidade foi medida com um modelo, uma temperatura, um
+referencial e trinta controlos --- nada autoriza extrapolação, e está escrito
+assim nas ameaças à validade externa.
+\end{aviso}
+
+\pergunta{Onde está o princípio geral? Validou isto num único sistema de
+pontuação.}
+
+\resposta Não afirmo um princípio universal por indução a partir de um caso.
+Afirmo uma alegação condicional sobre um mecanismo.
+
+\begin{diz}
+A forma correcta da afirmação é: se um domínio tiver uma fonte de conhecimento
+estável, uma extracção semântica que se possa congelar, e uma consulta
+operacional que não exija raciocínio novo, então esta partição deve preservar
+determinismo pela mesma razão mecanística. O CCSS é a instância que testei. A
+extensão a outros sistemas de pontuação --- CVSS~v4, EPSS --- é trabalho futuro
+falsificável, e está enquadrado como tal, não como facto estabelecido.
+\end{diz}
+
+\pergunta{Quanto da sua metodologia é princípio e quanto é julgamento de
+engenheiro?}
+
+\resposta Há dois tipos de decisão e a distinção é importante.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.4cm}p{10.2cm}@{}}
+\toprule
+\textbf{Classe} & \textbf{Decisões} \\
+\midrule
+Forçadas pelos requisitos & A fronteira construção/avaliação e o congelamento
+com resumo. Dados os requisitos de reprodutibilidade e de operação
+\emph{offline}, não havia alternativa razoável. \\
+\addlinespace
+Julgamento declarado & A resolução pelo pior caso, o coeficiente das cadeias, o
+mapeamento entre bandas CCSS e categorias periciais, os limiares da amplificação
+por versão. Outro investigador podia escolher diferente. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{diz}
+Não afirmo que esteja tudo na primeira classe. A segunda classe é espaço de
+julgamento legítimo, está declarada como tal, e reportá-la como limitação é mais
+forte do que fingir que não existe. O que exijo a mim próprio é que os
+requisitos tenham sido justificados \emph{antes} da arquitectura --- e estão,
+no capítulo~2 e na própria norma --- senão a demonstração seria circular.
+\end{diz}
+
+\pergunta{Porquê o CCSS, que descende do CVSS~v2, quando já existe o CVSS~v4?}
+
+\resposta Porque o CCSS é o único sistema de pontuação normalizado escrito
+especificamente para \emph{configuração}, e não para defeitos de \emph{software}.
+
+\begin{diz}
+O NISTIR~7502 herda a aritmética do CVSS~v2, é verdade, e essa é uma limitação
+que assumo: uma escala mais recente descreveria melhor certos impactos. Mas as
+alternativas eram piores. Usar o CVSS~v4 obrigaria a inventar a semântica de
+cada submétrica para o domínio da configuração, sem referência normativa e sem
+possibilidade de confronto com juízo pericial --- que é precisamente o que a
+QI1 faz. Preferi uma escala com autoridade e com limitações conhecidas a uma
+escala moderna com semântica inventada por mim. A migração está nomeada como
+trabalho futuro, e a aritmética está isolada num único ficheiro de 341 linhas
+justamente para que seja substituível.
+\end{diz}
+
+\pergunta{Porquê o pior caso? Não é uma escolha que inflaciona as pontuações?}
+
+\resposta É conservadora por construção e está assumida como tal. Quando uma
+submétrica depende de contexto que o ficheiro não revela --- e várias dependem
+--- há que resolver de alguma forma. Resolver a favor do cenário mais grave
+plausível é a escolha que erra do lado seguro num instrumento de segurança.
+Errar do lado benigno produziria falsos sossegos, que num instrumento destes
+custam mais do que falsos alarmes.
+
+\pergunta{E porquê modelos de língua? Não bastavam expressões regulares, ou um
+classificador supervisionado?}
+
+\resposta Cada alternativa falha num ponto diferente, e isso está no capítulo~2.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.6cm}p{10.0cm}@{}}
+\toprule
+\textbf{Alternativa} & \textbf{Porque não} \\
+\midrule
+Regras / expressões & A prosa dos referenciais não tem forma canónica: a mesma
+recomendação aparece como imperativo, como tabela, como nota de rodapé. \\
+\addlinespace
+Supervisionado & Exigiria um corpo anotado de regras de configuração com
+submétricas CCSS. Esse corpo não existe --- é precisamente o que este trabalho
+produz. \\
+\addlinespace
+Ontologias & Exigiriam manutenção manual por tecnologia, que é o custo que se
+quer eliminar. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{diz}
+E note-se onde o modelo está confinado: ele nunca vê uma configuração de
+ninguém. Vê o texto público de um referencial, uma vez, e o que produz é
+revisto antes de ser usado.
+\end{diz}
+
+\clearpage
+\section{Avaliação, estatística e posicionamento}
+
+\pergunta{Porque é que só conseguiu emparelhar 20 controlos em 105 entradas?
+Não é uma cobertura muito baixa?}
+
+\resposta É, e a razão é estrutural, não é falta de esforço.
+
+\begin{diz}
+Das 105 entradas com referência CIS, só 50 trazem gravidade pericial
+reconhecível, e o emparelhamento faz-se por identificador CCE. Ora o catálogo
+CCE do NIST deixou de ser mantido: na minha base, apenas 27 regras carregam um
+identificador CCE, e todas de uma só tecnologia. A pequenez da amostra da QI1 é
+uma consequência directa do abandono desse catálogo, e não de uma opção minha.
+É mais um argumento para a experiência com XCCDF, que não depende de CCE
+nenhum.
+\end{diz}
+
+\pergunta{Reportou intervalos de Wilson. Porquê, se os seus números são
+contagens exactas?}
+
+\resposta Para tornar visível a pequenez das amostras em vez de a esconder atrás
+de percentagens redondas.
+
+\begin{diz}
+Vinte em vinte parece um resultado esmagador até se escrever o intervalo:
+$[83{,}9\,\%;\ 100\,\%]$. O limite inferior é o número honesto, e diz que a
+amostra não sustenta a leitura populacional que o «cem por cento» sugere.
+Reportei-o precisamente porque enfraquece a leitura optimista. Nenhuma conclusão
+do capítulo~6 deve ser lida como estimativa de desempenho populacional --- deve
+ser lida pelo que é, verificação de comportamento sob condições declaradas.
+\end{diz}
+
+\pergunta{Cinco repetições na experiência de determinismo. Porquê cinco?}
+
+\resposta Não há justificação forte, e não a vou inventar.
+
+\begin{diz}
+Cinco foi o que o orçamento de computação permitiu --- cada classificação custa
+cerca de 45 segundos, e foram 150 classificações. Um N maior reduziria o erro de
+amostragem e apertaria o intervalo, que é hoje $[83{,}3\,\%;\ 99{,}4\,\%]$.
+Não testei se cinco satura o resultado, e isso está nomeado como trabalho
+futuro. O que posso dizer é o que se observou: a única divergência em trinta
+controlos foi numa submétrica temporal, GEL médio contra alto, sem efeito
+nenhum na pontuação base nem na temporal, com amplitude de pontuação zero nos
+trinta e banda de severidade estável em cem por cento dos casos.
+\end{diz}
+
+\pergunta{Cem execuções para provar que código determinista é determinista. Isso
+não é uma experiência, é uma tautologia.}
+
+\resposta Em boa parte é, e digo-o no capítulo.
+
+\begin{diz}
+Seria surpreendente que código sem fontes de variação produzisse variação. O
+valor do ensaio não está aí --- está em ter tornado \emph{verificável} uma
+afirmação sobre a implementação que de outro modo seria só uma promessa: a de
+que a tabela de resultados de análises está excluída do resumo. Os dois
+ficheiros usados diferem em 611 megabytes de histórico acumulado e produzem
+exactamente o mesmo resumo. Isso passou de afirmação a observação. O resultado
+genuinamente empírico da QI3 é o outro, a estabilidade da construção.
+\end{diz}
+
+\pergunta{Comparou-se com o Trivy usando duas entradas. Que valor tem isso?}
+
+\resposta Estabelece existência, não dimensão, e é assim que está escrito.
+
+\begin{diz}
+O que a comparação estabelece é que há pontos cegos recíprocos: há regras que o
+Trivy apanha e eu não --- um sinónimo de directiva, que é uma falha genuína
+minha e reporto-a como tal --- e há coisas que eu dou e ele não dá, que é um
+número contínuo e rastreável. O que não estabelece é a proporção. E acrescento
+que a correspondência entre achados foi feita por leitura de títulos, porque não
+existe mapeamento formal: os dois catálogos não partilham identificadores. Onde
+a correspondência era discutível, contei como exclusiva, que é a leitura menos
+favorável ao meu instrumento.
+\end{diz}
+
+\pergunta{O OpenSCAP deu zero veredictos. Não estará a comparar com uma
+ferramenta mal configurada?}
+
+\resposta Não é má configuração, é o custo racional do modelo dela --- e por isso
+é que o caso é interessante.
+
+\begin{diz}
+A máquina corre Ubuntu~24.04 e o conteúdo SCAP disponível nessa máquina só vai
+até ao 22.04. Vinte e cinco regras foram declaradas não aplicáveis pela
+verificação de plataforma e doze não seleccionadas. Isso não é uma falha do
+OpenSCAP: é a consequência de vincular o conteúdo à distribuição concreta que
+descreve, que é uma decisão defensável. O que o caso mostra é que avaliar o
+ficheiro declarado, em vez do sistema instalado, compra portabilidade --- e que
+a dependência de conteúdo actualizado é uma fonte real de falha operacional que
+nenhuma métrica de exactidão capta.
+\end{diz}
+
+\pergunta{Se dois referenciais discordarem sobre a mesma directiva --- o CIS diz
+uma coisa, o STIG outra --- o que acontece?}
+
+\resposta Hoje o conflito não é resolvido: é evitado por construção, e isso é
+uma assunção não testada que declaro.
+
+\begin{diz}
+A chave de unicidade da base não inclui a origem do referencial, e na prática
+nenhum módulo mistura as duas famílias na mesma directiva: cada tecnologia foi
+construída a partir de uma única família. Portanto o caso nunca foi exercitado.
+Não afirmo que esteja resolvido por desenho --- afirmo que não ocorre no
+material actual, o que é diferente, e a resolução de conflitos entre
+referenciais está nomeada como trabalho futuro.
+\end{diz}
+
+\section{Técnica, operação e trabalho futuro}
+
+\pergunta{Como é que isto se estende a uma tecnologia nova? Quanto código é
+preciso?}
+
+\resposta Quatro ficheiros e nenhuma alteração ao núcleo.
+
+\begin{diz}
+Um módulo típico tem os metadados do contrato, um analisador do formato, a
+ligação às regras e o procedimento de construção. O maior módulo de todos, o do
+Apache, tem dez ficheiros --- mas a diferença não é conhecimento sobre a
+tecnologia, é maquinaria de construção que foi desenvolvida ali primeiro e que
+um módulo novo não precisa. A prova prática está no módulo de infra-estrutura
+como código do Azure: 220 regras, que são quase metade da base, com 440 linhas
+de código. O conhecimento está na base, não no código --- que é exactamente o
+que a arquitectura pretendia.
+\end{diz}
+
+\pergunta{E quem mantém a base de conhecimento quando os referenciais mudam de
+versão?}
+
+\resposta Cada regra guarda a sua proveniência --- referencial, secção, método e
+momento --- e a reconstrução é por tecnologia, não global. Uma versão nova de um
+referencial reconstrói o módulo dessa tecnologia e produz uma base com um resumo
+novo, que é precisamente o sinal que se quer: o número mudou porque o
+conhecimento mudou, e isso é visível.
+
+\begin{aviso}[Sê honesto no limite]
+Se insistirem em \emph{diferenças} entre versões de referencial --- comparar o
+CIS~v2.1 com o v2.2 regra a regra --- diz que a proveniência dá a
+rastreabilidade necessária mas que o problema não está tratado explicitamente no
+texto. É um gap real. Não improvises um mecanismo que não existe.
+\end{aviso}
+
+\pergunta{Isto lê ficheiros. E a configuração que não está em ficheiros ---
+variáveis de ambiente, argumentos de arranque, chaves de registo?}
+
+\resposta Fica fora do alcance, e é uma limitação de implementação e não de
+método. O contrato dos módulos não exige que a fonte seja um ficheiro; exige que
+alguém saiba produzir pares directiva/valor. Um módulo que lesse variáveis de
+ambiente encaixaria sem tocar no núcleo. Simplesmente não foi escrito.
+
+\pergunta{Qual é o risco de um falso sossego? Alguém corre isto, dá zero, e
+julga que está seguro.}
+
+\resposta É o risco que mais me preocupa e por isso está dito em três sítios do
+texto.
+
+\begin{diz}
+Uma pontuação global de zero significa «nenhuma regra conhecida da base foi
+violada neste ficheiro». Não significa «este sistema é seguro». O instrumento
+avalia o que está escrito, não o que acontece; herda a autoridade dos
+referenciais e nada mais; e não observa processos em execução, permissões
+efectivas nem tráfego. É por isso que o relatório declara sempre a cobertura ---
+quantas directivas foram cobertas e quantas ficaram por cobrir --- em vez de
+apresentar apenas o número.
+\end{diz}
+
+\pergunta{Qual é a experiência que faria a seguir, se tivesse mais seis meses?}
+
+\resposta Uma, e sem hesitação: a referência pericial com gravidades
+equilibradas.
+
+\begin{diz}
+Cruzar um STIG completo em XCCDF, que declara a gravidade regra a regra e tem
+CAT~I, II e III em proporções úteis, e medir não a ausência de desvio mas a
+correlação entre a minha escala contínua e a escala pericial ordinal. Isso
+responde à pergunta que a QI1 não conseguiu responder, que é se o instrumento
+discrimina. Tudo o resto --- análise de sensibilidade aos parâmetros, migração
+para CVSS~v4, configurações de produção reais --- vem depois disto, porque
+depois disto sabe-se se vale a pena.
+\end{diz}
+
+\section{Armadilhas}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{6.5cm}p{7.2cm}@{}}
+\toprule
+\textbf{Não digas} & \textbf{Diz} \\
+\midrule
+«O sistema garante que está seguro.» &
+«Nenhuma regra conhecida foi violada neste ficheiro.» \\
+\addlinespace
+«Provámos que\ldots» &
+«Nas condições testadas, observou-se\ldots» \\
+\addlinespace
+«É melhor que o Trivy / o OpenSCAP.» &
+«É complementar: os pontos cegos são recíprocos.» \\
+\addlinespace
+«O LLM faz a extracção.» (sem qualificar) &
+«O modelo propõe, ancorado no texto do referencial; a validação e a revisão
+humana decidem.» \\
+\addlinespace
+«A base está correcta, tem um \emph{hash}.» &
+«O resumo garante estabilidade, não correcção. São coisas diferentes.» \\
+\addlinespace
+«Cem por cento de precisão.» (isolado) &
+«Cem por cento sobre o material de teste, que é o caso favorável --- o
+intervalo é $[96{,}2\,\%;\,100\,\%]$.» \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Três comportamentos que custam pontos}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=4pt]
+  \item \textbf{Responder ao lado.} Se não perceberes a pergunta, pede para a
+        repetir. Custa três segundos. Responder a uma pergunta diferente da que
+        te fizeram custa muito mais, porque parece evasão.
+  \item \textbf{Defender o indefensável.} Há quatro pontos neste trabalho onde a
+        resposta certa começa por «tem razão» (secção~5). Usa-a. Um candidato
+        que concede com precisão parece mais seguro, não menos.
+  \item \textbf{Inventar.} Se não sabes, diz que não sabes, e diz como
+        descobririas. «Não verifiquei isso; verificar-se-ia assim» é uma resposta
+        perfeitamente aceitável numa prova de mestrado. Uma invenção que o
+        arguente desmonta contamina tudo o que disseste antes.
+\end{enumerate}
+
+\section{As últimas 48 horas}
+
+\subsection*{Dois dias antes}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item Confirma a duração exacta da apresentação e a composição do júri.
+  \item Ensaia a apresentação inteira, em voz alta, com cronómetro. Duas vezes.
+        Se passar dos 20 minutos, corta um slide --- não fales mais depressa.
+  \item Lê a secção~5 deste guião até as quatro concessões saírem sem esforço.
+        São as únicas respostas que vale a pena quase decorar.
+  \item Relê as \emph{ameaças à validade} do capítulo~6 da dissertação. É de lá
+        que vêm metade das perguntas.
+\end{itemize}
+
+\subsection*{Se houver demonstração ao vivo}
+
+\begin{aviso}[Plano B obrigatório]
+Nunca faças uma demonstração ao vivo sem ter o mesmo resultado gravado ou em
+imagens. A rede falha, o portátil decide actualizar-se, o projector muda a
+resolução. Uma demonstração que falha rouba dois minutos e a confiança; uma
+gravação que substitui uma demonstração falhada não custa nada.
+\end{aviso}
+
+Se demonstrares, demonstra \textbf{uma coisa só}: a mesma configuração avaliada
+com os três perfis de ambiente, a dar $6{,}0$, $4{,}1$ e $2{,}5$. É rápido,
+é visual, e mostra a tese inteira num ecrã --- determinismo, contexto e
+explicação linha a linha.
+
+\subsection*{No próprio dia}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item Leva a dissertação impressa, com separadores nas ameaças à validade, na
+        tabela de resultados da QI1 e na tabela das bandas de severidade.
+  \item Leva este guião com a secção~3 aberta.
+  \item Chega cedo, testa o projector, abre o PDF de reserva.
+  \item Bebe água. Fala devagar. Uma pausa antes de responder parece pensamento;
+        uma resposta atropelada parece nervosismo, mesmo quando está certa.
+\end{itemize}
+
+\needspace{7\baselineskip}
+\vspace{14pt}
+\hrule
+\vspace{10pt}
+
+\begin{center}
+\small\itshape\color{cinza}
+Este trabalho tem 153 páginas de dissertação, 514 regras, 870 testes e quatro
+limitações que assumes antes de tas apontarem.\\
+Sabes mais sobre isto do que qualquer pessoa na sala. Vai lá contar.
+\end{center}
+
+\end{document}

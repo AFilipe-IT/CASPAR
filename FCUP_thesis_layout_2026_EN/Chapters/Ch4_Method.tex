@@ -1,0 +1,965 @@
+% Chapter 4 --- Proposed Methodology
+% Synchronised with Template_FCUP_MSc_EN-GB.docx (canonical dissertation).
+\chapter{Proposed Methodology}
+\label{cap:metodo}
+
+This chapter presents the methodology proposed to support the Configuration
+Vulnerability Meter: how security knowledge is derived from heterogeneous
+security references, transformed into a structured, reusable knowledge base,
+and subsequently applied to assess configurations quantitatively. It is
+organised around two complementary phases. Knowledge base construction
+transforms security benchmarks into structured configuration knowledge enriched
+with CCSS metrics and supporting information; configuration assessment applies
+that knowledge to evaluate target systems, determine contextual severity and
+identify attack chains between related weaknesses. Performing all semantic
+interpretation before evaluation is what allows runtime assessments to rely
+exclusively on validated, previously generated knowledge. Together the two
+phases define the methodological foundation of the CVM, independently of the
+implementation described in the following chapter.
+
+\section{Design Requirements}
+\label{sec:c4-design-requirements}
+
+The comparative analysis of Chapter~\ref{cap:estadoarte} identified a gap:
+although previous work addresses configuration compliance, quantitative
+severity scoring, language-model-assisted extraction and attack-graph analysis
+separately, no approach combines them into a single methodology that builds a
+reusable knowledge base from security benchmarks and then performs
+deterministic, quantitative and auditable assessments. The Configuration
+Vulnerability Meter (CVM) was designed around a small set of requirements
+describing the measuring instrument itself rather than any implementation, and
+every decision in this chapter answers to them. Stating them precisely requires
+a little vocabulary.
+
+A configuration is a finite set of directives, K = \{(d$_{1}$, v$_{1}$,
+c$_{1}$), \ldots{}, (d$_{m}$, v$_{m}$, c$_{m}$)\}, where each directive carries
+its identifier d, its configured value v, and its execution context c --- the
+enclosing block, section or resource, together with the location in the original
+artefact. Whether the source is an Apache configuration file or a Kubernetes
+manifest, parsing yields this same representation. A rule is
+r = (t, d, insecure, recommended, type, V, $\pi$), where t is the target
+technology, d the directive, insecure and recommended the two values, type
+whether the rule concerns an insecure value or the absence of a directive, V
+the CCSS base metric vector, and $\pi$ the provenance: benchmark source,
+extraction method, supporting evidence, narrative and remediation guidance. A
+knowledge base B is the collection of validated rules together with the
+structures required for threat-intelligence enrichment and attack-chain
+analysis. An assessment is a function A(K, B, p) $\rightarrow$ (S, F) mapping a
+configuration, a knowledge base and an environment profile to a global severity
+score S $\in$ [0.0, 10.0] and a set of findings, each associating a matched rule
+with its location, its metrics and its justification. These definitions describe
+what the methodology manipulates, not how it is produced; construction is the
+subject of Section~\ref{sec:c4-knowledge-base-construction} and assessment of
+Section~\ref{sec:c4-configuration-assessment}, and that separation is the
+central architectural decision of this work.
+
+Four requirements follow.
+
+R1 -- Reproducibility. The assessment function shall behave as a deterministic
+function of its inputs: for fixed K, B and p, repeated assessments shall produce
+identical results, independently of execution time, environment or network
+availability. This is what continuous assessment, regression analysis and
+independent verification require, and its absence is a recurring limitation of
+machine-learning-based security systems \cite{ref49}.
+
+R2 -- Functional Assessment. The methodology shall identify configuration
+vulnerabilities, quantify their severity with the CCSS, and produce a complete
+assessment of the analysed system, evaluating through attack-chain analysis the
+combined effect of insecure configurations that jointly increase exposure.
+Directives absent from the knowledge base shall be reported explicitly as
+coverage gaps, without disturbing the assessment of the remaining findings.
+
+R3 -- Extensibility. Supporting a further technology shall require only new
+knowledge and a technology-specific parser, with no change to the assessment
+engine or the data model, so that the knowledge base may evolve while the
+assessment process stays fixed.
+
+R4 -- Auditability. Every result shall be traceable to the evidence that
+produced it: each finding shall preserve its originating rule, provenance, CCSS
+metrics, narrative and recommended remediation, so that any score can be
+independently verified.
+
+The guarantees hold under explicit assumptions. Benchmarks are taken as
+authoritative, so an incorrect or incomplete recommendation propagates
+deterministically into the knowledge base; language-model output, by contrast,
+is not trusted, and every extracted item is validated before admission and
+retains full provenance. The configuration supplied for assessment is assumed to
+represent the system faithfully --- verifying that a deployed system matches its
+declared configuration is a scope boundary discussed in
+Chapter~\ref{cap:implementacao}. The knowledge base is the primary trust
+boundary: once frozen it is the sole source of knowledge, and assessment
+performs no extraction, invokes no model and contacts no external service.
+Finally, rules are identified by target, directive and insecure value rather
+than by the benchmark they came from, which assumes a single authoritative
+source of guidance per directive; reconciling conflicting recommendations from
+different benchmark families or successive versions is left as future work in
+Chapter~\ref{cap:conclusao}.
+
+
+\section{Method Overview}
+\label{sec:c4-method-overview}
+
+The four requirements cannot be satisfied independently: reproducibility
+requires deterministic assessment, extensibility an engine independent of any
+particular technology, auditability complete provenance, and functional
+assessment quantitative scoring beyond compliance checking. Building a knowledge
+base from natural-language benchmarks, however, demands semantic interpretation,
+consultation of external references and, where appropriate, language-model
+assistance. The methodology reconciles the two demands by separating
+construction from use, as illustrated in
+Figure~\ref{fig:c4-the-two-phase-architecture-of-the-cvm}. Each process box in
+that figure carries a step identifier --- \stepid{B1} to \stepid{B6} in the
+build phase, \stepid{A1} to \stepid{A6} in the assessment phase --- and every
+subsection that follows opens by naming the step it describes. The figure
+therefore doubles as a map of the remainder of the chapter: the reader can
+follow the prose and the architecture in parallel rather than reconstructing
+the correspondence between them.
+
+\begin{figure}[H]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_duasfases}}}
+\caption[The two-phase architecture of the CVM]{The two-phase architecture of
+the CVM. Each process box carries a step identifier --- \stepid{B1} to
+\stepid{B6} for the build phase, \stepid{A1} to \stepid{A6} for the assessment
+phase --- which the subsection describing that step cites in its opening
+sentence. The three grey boxes are inputs rather than steps and are therefore
+untagged. Everything non-deterministic --- language model,
+retrieval, network access --- lies strictly to the left of the knowledge base;
+everything to the right is deterministic and runs without external
+connectivity. The knowledge base is the only artefact that crosses the
+boundary; the environment profile $p$ is the third argument of
+$\mathcal{A}(K, \mathcal{B}, p)$, declared when the system is characterised and
+consumed when the environment-dependent metrics are resolved.}
+\label{fig:c4-the-two-phase-architecture-of-the-cvm}
+\end{figure}
+
+The knowledge construction phase transforms security benchmarks and
+complementary threat intelligence into a validated and scored knowledge base.
+It acquires and processes security sources, extracts and validates
+configuration knowledge, assigns CCSS metrics, integrates threat intelligence,
+and consolidates the result into a frozen artefact. Because it runs only when
+the knowledge base is created or updated, it may employ semantic
+interpretation techniques, including language models, provided the resulting
+base is validated before becoming immutable. A rule that entered through
+automatic extraction, through manual curation, or through the promotion of a
+previously unknown directive is, after consolidation, indistinguishable from
+any other: all three provenances converge to the same internal representation,
+as Section~\ref{sub:c4-knowledge-base-consolidation} develops.
+
+The assessment phase consumes the frozen knowledge base, the target
+configuration and the declared environment profile. It characterises the
+assessed system, identifies applicable rules, computes contextual severity,
+aggregates findings, analyses attack chains, and produces the report together
+with a reproducibility manifest. Because all semantic interpretation is already
+incorporated into the frozen base, this phase performs neither language-model
+inference nor external queries, and the base is the only persistent artefact
+crossing the boundary between the two phases.
+
+Assessment yields two distinct kinds of output, answering two distinct
+questions. The overall configuration severity score $S$ answers how severe the
+most critical configuration vulnerability present in the system is, and is
+obtained by worst-case aggregation over individually scored findings. Attack
+chain analysis answers whether individually identified vulnerabilities can
+combine into a more dangerous scenario, and is reported as a complementary
+layer of evidence rather than folded into $S$. Keeping the two separate
+preserves the interpretability of $S$ as a measure of intrinsic configuration
+severity, independent of whatever other weaknesses happen to be present in the
+same system, and avoids making a historical score depend on the composition
+logic developed in Section~\ref{sub:c4-attack-chain-analysis}.
+
+Table~\ref{tab:c4-correspondence-between-design-requiremen} outlines the
+correspondence between each requirement and the design decisions that support
+it; the sections that follow develop each in turn.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.70\textwidth}@{}}
+\toprule
+\textbf{Requirement} & \textbf{Architectural decisions that sustain it} \\
+\midrule
+R1 -- Reproducibility & Two-phase separation; frozen knowledge base; exact rule matching instead of semantic interpretation at runtime; deterministic assessment independent of language models, network access or execution order. \\
+R2 -- Functional Assessment & Quantitative CCSS scoring for every finding; contextual severity resolution; worst-case aggregation for the overall severity score; attack-chain analysis and coverage-gap reporting as complementary outputs. \\
+R3 -- Extensibility & Technology-agnostic assessment engine; uniform directive representation; new technologies supported through additional knowledge and technology-specific parsers rather than modifications to the assessment engine. \\
+R4 -- Auditability & Provenance preserved for every rule; complete CCSS vector stored with every finding; reproducibility manifest linked to the frozen knowledge base and its cryptographic digest. \\
+\bottomrule
+\end{tabular}
+\caption{Correspondence between design requirements and the decisions that sustain them}
+\label{tab:c4-correspondence-between-design-requiremen}
+\end{table}
+
+
+\section{Knowledge Base Construction}
+\label{sec:c4-knowledge-base-construction}
+
+This section develops the knowledge base construction phase introduced in
+Section~\ref{sec:c4-method-overview}. Executed once per target technology, it
+transforms published security benchmarks and complementary threat intelligence
+into a structured, CCSS-scored knowledge base, combining deterministic document
+processing with semantic interpretation to extract, validate and enrich
+configuration knowledge before assigning quantitative severity metrics and
+recording complete provenance. Semantic interpretation may draw on external
+information sources where appropriate, but every resulting rule is validated
+before entering the knowledge base, and once consolidated all knowledge ---
+automatically extracted, manually curated or promoted from a scan --- converges
+into the same internal representation and becomes indistinguishable during
+assessment.
+
+Figure~\ref{fig:c4-build-pipeline} expands the build column of
+Figure~\ref{fig:c4-the-two-phase-architecture-of-the-cvm}, keeping the same
+step identifiers and adding what an overview necessarily omits: the indexed
+corpus that ingestion leaves behind, the retrieval path by which it grounds the
+two interpretive steps, the expert gate that low-confidence candidates pass
+through, and the external catalogues consulted during enrichment. The
+subsections that follow take the steps in order.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_pipeline_build}}}
+\caption[Knowledge base construction pipeline]{Knowledge base construction
+pipeline, steps \stepid{B1} to \stepid{B6}. Solid arrows carry artefacts along
+the pipeline; dashed arrows carry grounding material and review decisions. The
+indexed corpus and the language model form a build-time service that is read
+while the base is being constructed and is not distributed with it, which is
+what allows assessment to remain deterministic.}
+\label{fig:c4-build-pipeline}
+\end{figure}
+
+\subsection{Source Acquisition and Structural Extraction}
+\label{sub:c4-knowledge-source-acquisition}
+\label{sub:c4-structural-information-extraction}
+
+Construction begins --- step \stepid{B1} of Figure~\ref{fig:c4-the-two-phase-architecture-of-the-cvm} --- by identifying the
+format of the benchmark and choosing the matching ingestion path. The aim at this point is purely structural: no attempt
+is made to recognise directives, interpret recommendations or determine security
+semantics, only to prepare each source for the later stages while preserving
+everything they will need.
+
+Two classes of source are considered, along the lines drawn in
+Section~\ref{sec:c2-security-benchmarks}: CIS Benchmarks, whose PDF text is
+extracted and segmented into an indexed corpus preserving the context around each
+recommendation, and DISA STIGs, whose XCCDF schema already exposes each rule and
+its metadata, making ingestion structural rather than textual. Different as the
+two paths are, they converge on a common intermediate representation before
+semantic extraction begins, and from that point onwards every later stage is
+indifferent to the original format --- which is what satisfies the extensibility
+requirement R3 at the ingestion boundary: supporting a further benchmark format
+requires only a new adapter.
+
+Within that representation, each recommendation is decomposed into its
+documentary components, still without interpreting their meaning. For CIS
+Benchmarks these are the title, the description, the rationale stating the risk,
+the audit procedure, the remediation instructions, the default value where
+documented and the applicable profile; for STIGs the equivalents --- rule
+identifier, title, check content, fix text and severity category --- are already
+delimited by the schema. Structural pattern recognition also happens here,
+whenever a configuration directive is named explicitly in a structurally
+significant position such as the title or the remediation text. Recognising that
+a directive is mentioned is not the same as deciding whether it denotes an
+insecure value, a recommended value or a required presence; that determination
+belongs to semantic extraction, in the next section.
+
+Ingestion also prepares the auxiliary material that semantic extraction will
+consult: product documentation describing the configuration directives of the
+target, and the text of NISTIR 7502, which defines the meaning of each metric.
+Both are indexed and persisted as part of the build environment and are read
+only during construction, never during assessment, which is what preserves the
+determinism established in Section~\ref{sec:c4-method-overview}. Threat
+intelligence --- vulnerability databases, exploitation catalogues and adversary
+technique repositories --- is acquired separately and enters only at the
+enrichment stage of Section~\ref{sub:c4-threat-intelligence-integration}.
+
+
+\subsection{Semantic Information Extraction}
+\label{sub:c4-semantic-information-extraction}
+
+Semantic extraction, step \stepid{B2}, begins where the previous stage stops.
+The structural representation produced in
+Section~\ref{sub:c4-structural-information-extraction} preserves the
+documentary organisation of each recommendation, but it does not determine its
+security semantics. In particular, it does not establish which configuration
+directive is being controlled, which values are considered insecure or
+recommended, or whether the recommendation corresponds to a value rule or an
+absence rule, according to the taxonomy introduced in
+Section~\ref{sub:c2-security-misconfigurations}. Determining these
+relationships is the objective of semantic extraction and marks the transition
+from structural processing to knowledge construction.
+
+Extraction combines deterministic heuristics with semantic inference, applied
+strictly in that order of preference; Figure~\ref{fig:c4-hybrid-semantic-extraction-workflow}
+shows the resulting decision path and the share of the benchmark that each
+branch carries. A first heuristic recognises sections in
+which a directive appears together with an explicit insecure value and an
+explicit recommended value, stated in a recognisable pattern, and resolves
+them without invoking any model. A second heuristic recognises the phrasing
+that signals an absence rule, typically a feature enabled by default that the
+recommendation instructs the reader to disable. Only the recommendations that
+remain unresolved are submitted to the language model.
+
+The model receives, together with the unresolved recommendation, the
+contextual information prepared during ingestion, including the surrounding
+benchmark text, the corresponding product documentation and the text of NISTIR
+7502 acquired in Section~\ref{sub:c4-knowledge-source-acquisition}. It returns
+a structured record comprising the configuration directive, the insecure
+value, the recommended value and the rule type.
+
+This division of labour is not evenly balanced, and the imbalance corrects a
+tempting misreading of the architecture. The heuristics are not the dominant
+mechanism of extraction but a lightweight deterministic filter for the
+unambiguous cases: the substantial majority of recommendation sections exhibit
+no recognisable pattern and are passed to the language model. That follows
+directly from the fact that benchmark prose is written for human readers rather
+than for automated processing, as established in
+Section~\ref{sub:c2-cis-benchmarks}.
+
+One qualification matters for the reproducibility argument. Only the pattern
+heuristic short-circuits the model outright: it is the sole path that yields a
+high-confidence candidate, which is accepted as extracted. Sections recognised
+by the absence heuristic yield a medium-confidence candidate that is still
+submitted to the model for confirmation, so the share of a benchmark that never
+reaches a model is that of the pattern heuristic alone. The resulting split is
+measured over a complete benchmark in
+Section~\ref{sub:c6-model-dependence-of-the-base}.
+
+The architectural consequence follows directly: since semantic interpretation is
+indispensable to automated extraction, the design question is not whether
+language models should be employed but where they should be allowed to operate
+--- which is precisely the boundary drawn in
+Section~\ref{sec:c4-method-overview}.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{0.62\textwidth}{!}{\input{Figures/Cap4/fig_extraccao}}}
+\caption[Hybrid semantic extraction workflow]{Hybrid semantic extraction
+workflow. Each recommendation section is offered first to the pattern
+heuristic and then to the absence heuristic; only what neither recognises is
+interpreted by the language model. The two branches differ in what they
+dispense with: a section recognised by the pattern heuristic reaches the
+knowledge base without a model ever reading it, whereas a section recognised by
+the absence heuristic yields a medium-confidence candidate that is still
+submitted to the model for confirmation. The share of a benchmark taken by each
+branch is measured in Section~\ref{sub:c6-model-dependence-of-the-base}.}
+\label{fig:c4-hybrid-semantic-extraction-workflow}
+\end{figure}
+
+\subsection{Validation and Confidence Assessment}
+\label{sub:c4-validation-and-confidence-assessment}
+
+Semantic extraction produces candidate records, and a candidate record is not
+yet a rule. Validation, step \stepid{B3}, exists to keep internally inconsistent or
+incomplete knowledge out of the base, not to reinterpret recommendations; a recommendation
+that yields no identifiable directive, by heuristic or by model, produces no
+record and never reaches this stage.
+
+The check is structural and lexical. Each record must carry the mandatory
+elements of the common representation --- the directive, the rule type, and
+whatever distinguishes the insecure state from the recommended one --- with the
+rule type drawn from the closed vocabulary of
+Section~\ref{sub:c2-security-misconfigurations} and every mandatory field
+complete and free of internal contradiction. That the check stops at form is
+deliberate. A semantic acceptance test would require an independent oracle able
+to decide whether an interpretation is correct, and the absence of such an
+oracle is precisely why a language model was needed in the first place;
+validating form is therefore not a simplification but the only test that does
+not assume its own solution.
+
+Malformed records are retried within a bounded budget, which affects
+construction alone and so leaves the reproducibility of assessment untouched.
+When the budget is exhausted, the policy has two outcomes rather than one. A
+recommendation that never yielded a directive was already excluded and leaves
+no trace. A recommendation whose directive is known but whose interpretation
+cannot be validated is not discarded: it is admitted with a conservative
+representation compatible with the assessment model and the lowest confidence
+the methodology defines. The distinction prevents silent gaps --- a
+recommendation the methodology could not fully resolve is recorded as such,
+rather than vanishing.
+
+Every validated rule carries a confidence estimate reflecting the provenance of
+its extraction. Rules resolved deterministically by structural heuristics
+receive the highest value, since their interpretation follows from explicit
+patterns in the benchmark text; rules resolved by the model receive an estimate
+derived from the extraction process. Confidence measures the support behind an
+extraction, not the correctness of the interpretation: independent
+interpretations may agree on the same error. It never enters any CCSS score.
+
+Confidence may optionally be strengthened by the self-consistency procedure of
+Section~\ref{sub:c2-reliability-and-reproducibility}. Several independent
+interpretations of one recommendation are reconciled by majority vote per
+submetric, so that a single submetric with weak agreement does not discard an
+otherwise well-supported record, and the lowest agreement across submetrics
+becomes the confidence of the rule. Because cost grows in proportion to the
+number of samples, the procedure is optional; it changes no structure, since
+single-interpretation and consensus-resolved rules are represented identically
+and differ only in that value.
+
+\subsection{CCSS Metric Assignment}
+\label{sub:c4-ccss-metric-assignment}
+
+Validation establishes only that a rule is internally consistent and traceable.
+Metric assignment, step \stepid{B4}, turns to the severity of the weakness the
+rule describes,
+attaching to it the base vector defined in Section~\ref{sub:c2-base-metrics}.
+The six submetrics --- Access Vector, Access Complexity, Authentication,
+Confidentiality, Integrity and Availability --- are assigned independently of one
+another rather than as a single severity judgement. The separation is a
+deliberate architectural choice: it prevents assignment from collapsing into an
+unstructured severity guess, requires each dimension of the CCSS model to be
+justified on its own vocabulary and therefore validated on it, and leaves every
+subsequent score computation as deterministic arithmetic.
+
+Values are derived from the same information available during semantic
+extraction: the recommendation's own text and the retrieved context prepared in
+Section~\ref{sub:c4-knowledge-source-acquisition}, including the relevant
+definitions from NISTIR 7502. Two of the six receive different treatment.
+Confidentiality, Integrity, Availability and Access Complexity are intrinsic to
+the weakness, remain fixed once assigned and are stored within the rule. Access
+Vector and Authentication depend on the conditions under which the system is
+deployed rather than on the recommendation alone, so fixing them irrevocably at
+construction time would embed an environment assumption into knowledge that is
+otherwise intrinsic; the methodology therefore records the benchmark-derived
+values for both and resolves them against the declared environment profile during
+assessment, as described in
+Section~\ref{sub:c4-contextual-severity-assessment}.
+
+The returned vector undergoes the validation of
+Section~\ref{sub:c4-validation-and-confidence-assessment}: each submetric is
+checked against the closed vocabulary of
+Table~\ref{tab:c2-ccss-base-metrics-adapted-from-nistir-75}, malformed values are
+retried within a bounded budget, and a conservative default is applied as a last
+resort with the confidence recorded accordingly. Alongside the vector, the
+methodology records a human-readable description of the weakness and the
+remediation guidance derived from the benchmark, which accompany the rule
+throughout assessment and support R4.
+
+\subsection{Threat Intelligence Integration}
+\label{sub:c4-threat-intelligence-integration}
+
+A configuration weakness does not become intrinsically more severe because it
+affects a vulnerable service version; evidence of known exploitation increases
+the likelihood that the weakness can be successfully abused. The service version
+is therefore correlated, in step \stepid{B5}, with National Vulnerability
+Database CVE data through the product's CPE name, and every applicable CVE checked against CISA's Known
+Exploited Vulnerabilities catalogue: an applicable CVE raises the general exploit
+level, and confirmed exploitation in the wild sets it to its maximum. The
+integration amplifies rather than replaces --- the base score remains CCSS's
+judgement of the configuration itself, and threat evidence modulates only the
+temporal exploit coefficient, within the 0.60--1.20 bounds the standard defines
+(Section~\ref{sub:c2-temporal-metrics}). Like the rest of the phase it is
+pre-computed: vulnerability data is retrieved and stored per service version
+during construction, so assessment reads it from the frozen knowledge base rather
+than from the network. Which version's row applies to a given system is decided
+later, during the system characterisation of
+Section~\ref{sub:c4-system-characterisation}.
+
+Correlation with disclosed CVEs is, however, structurally blind to a substantial
+part of what this dissertation is about: a misconfiguration is not a code defect,
+so most misconfiguration-driven incidents correspond to no CVE at all, and
+version-based enrichment alone falls back to an uninformative default. The
+methodology narrows this gap with a second, deliberately weaker signal for the
+CVE-less case: a curated mapping from a configuration weakness to a documented
+MITRE ATT\&CK technique, the same taxonomy the attack chain analysis of
+Section~\ref{sub:c4-attack-chain-analysis} draws on. \textit{ServerTokens Full},
+for instance, maps to T1592.002, Gather Victim Host Information: Software, since
+a verbose version header is exactly the fingerprinting information that technique
+describes. A technique match enters scoring through the same door as a CVE match
+but raises the exploit level only to medium: a documented technique establishes
+that the category of attack is well understood, not that working exploitation
+targets this specific configuration.
+Table~\ref{tab:c4-threat-intelligence-signals-and-their-ef} summarises the
+signals in decreasing order of evidence strength.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Observed signal} & \textbf{Evidence strength} & \textbf{Effect on GEL} \\
+\midrule
+Applicable CVE in CISA's KEV catalogue & High & Maximum \\
+Applicable CVE, no confirmed exploitation & Moderate & Raised \\
+Match to a curated MITRE ATT\&CK technique & Medium & Raised to medium \\
+No signal & None & Uninformative default \\
+\bottomrule
+\end{tabular}
+\caption{Threat-intelligence signals and their effect on the general exploit level}
+\label{tab:c4-threat-intelligence-signals-and-their-ef}
+\end{table}
+
+The second temporal metric, the general remediation level, is not instantiated
+by this step. As Section~\ref{sub:c2-temporal-metrics} established, the
+standard defines it in terms of how widely a remediation has already been
+deployed across affected systems, a property that a static configuration
+artefact cannot observe; every remediation label the methodology records is
+consequently mapped to the standard's own None value, and the practical
+consequence of this restriction for the temporal score is examined in
+Chapter~\ref{cap:avaliacao}. Extending the technique mapping to further
+targets and directives remains future work; the mechanism, not its present
+coverage, constitutes the contribution.
+
+\subsection{Knowledge Base Consolidation}
+\label{sub:c4-knowledge-base-consolidation}
+
+The final construction stage, step \stepid{B6}, assembles the validated rules
+together with their
+threat-intelligence enrichment, attack-chain definitions, provenance
+information and build metadata into a single persistent knowledge base. The
+process replaces any previous version rather than accumulating duplicate
+knowledge, so that every build produces a complete and self-consistent
+artefact, identified by its own cryptographic digest; any difference between
+two builds is thereby immediately observable and independently verifiable.
+
+Consolidation is also where the three provenances the methodology admits
+converge onto a common internal representation and the same deterministic
+assessment path. Extracted rules follow the process described in
+Sections~\ref{sub:c4-semantic-information-extraction}
+to~\ref{sub:c4-ccss-metric-assignment}: deterministic heuristics where
+applicable, language-model interpretation where required, followed by
+validation and CCSS metric assignment. Curated rules are authored or reviewed
+directly by a security expert and incorporated without any language-model
+involvement, an approach suited to compact and stable rule sets for which
+manual specification is more appropriate than automated extraction. Promoted
+rules originate as low-confidence observations identified during assessment,
+as described in Section~\ref{sub:c4-configuration-analysis}, and become
+permanent knowledge only after explicit human review, as discussed in
+Section~\ref{sec:c4-extending-the-knowledge-base}. Provenance remains
+permanently associated with every rule for auditability, but confers no
+semantic or computational privilege: whatever its origin, a rule follows the
+same deterministic scoring and assessment process.
+
+The consolidated knowledge base is then frozen, and becomes the sole artefact
+transferred from the construction phase to the assessment phase; no
+intermediate representation, extraction result or external information source
+crosses that boundary. From the perspective of assessment the base is
+immutable: every run consumes exactly the same knowledge, identified by the
+cryptographic digest introduced in
+Section~\ref{sub:c4-assessment-outputs}. The reproducibility guarantees
+established in Section~\ref{sec:c4-design-requirements} therefore rest on this
+transition from mutable construction artefacts to a single immutable knowledge
+base.
+
+
+\section{Configuration Assessment}
+\label{sec:c4-configuration-assessment}
+
+Once construction has completed, the frozen knowledge base is the sole source of
+security knowledge consumed during assessment, which performs no semantic
+inference, no language-model invocation and no external retrieval. Its inputs are
+exactly those introduced in Section~\ref{sec:c4-design-requirements} --- the
+frozen knowledge base, the configuration of the target system and the declared
+environment profile --- and every assessment therefore executes through
+deterministic operations over previously validated knowledge, so that identical
+inputs always produce identical outputs.
+
+Figure~\ref{fig:c4-assessment-pipeline} expands the assessment column of
+Figure~\ref{fig:c4-the-two-phase-architecture-of-the-cvm} in the same way,
+showing what the three inputs are consulted for: the three distinct forms of
+matching that analysis performs, the two submetrics that are resolved at
+assessment time against the four that are read from the base, and the optional
+layer that sits outside the deterministic procedure and contributes to the
+report without contributing to the score.
+
+\begin{figure}[htbp]
+\centering
+{\setstretch{1}\resizebox{\textwidth}{!}{\input{Figures/Cap4/fig_pipeline_assessment}}}
+\caption[Configuration assessment pipeline]{Configuration assessment pipeline,
+steps \stepid{A1} to \stepid{A6}. Every solid path is deterministic and
+consults nothing beyond the three inputs. The only dashed path is layer~3 of
+coverage-gap handling, which is disabled by default and, when requested, adds
+an annex to the report and nothing to the score.}
+\label{fig:c4-assessment-pipeline}
+\end{figure}
+
+\subsection{System Characterisation}
+\label{sub:c4-system-characterisation}
+
+Before a single rule is evaluated, the assessment establishes the context in
+which it will operate --- step \stepid{A1} of Figure~\ref{fig:c4-the-two-phase-architecture-of-the-cvm}. This consists of three elements: the target technology,
+the service version and the declared environment profile. The first two are
+derived from local evidence, whereas the third is provided explicitly by the
+operator.
+
+The target technology is recognised from the properties of the input artefact ---
+an Apache configuration file, a Kubernetes manifest, a Dockerfile --- and selects
+the applicable subset of the frozen knowledge base. Getting it wrong would apply
+an entirely wrong rule set, so detection is deliberately conservative: an input
+matching no known target is reported as unsupported rather than assessed against
+a plausible neighbour.
+
+The detected service version selects the threat-intelligence record generated
+during Section~\ref{sub:c4-threat-intelligence-integration}, thereby
+determining the temporal exploit information, in particular the General
+Exploit Level established for the assessed installation. Detection follows a
+precedence of local evidence: the image tag, when a container image is being
+analysed; the service binary, when present; the configuration text, otherwise.
+When no version can be established, assessment degrades gracefully, producing
+base scores and omitting the temporal adjustment, and states this explicitly
+in the result, since an unannounced absence of enrichment would otherwise read
+as an absence of threat.
+
+The environment profile \textit{p}, summarised in
+Table~\ref{tab:c4-environment-profiles}, declares the deployment context assumed
+by the operator, and is the third argument of \textit{A} precisely because it
+cannot be inferred from a configuration file: a file does not know whether the
+host it runs on faces the internet. Declared here and consumed in
+Section~\ref{sub:c4-contextual-severity-assessment}, its sole purpose is to
+resolve the context-dependent metrics of
+Section~\ref{sub:c4-ccss-metric-assignment} --- it changes the inputs to the CCSS
+arithmetic, never the arithmetic itself and never which findings are produced,
+and it is recorded in the result. Context sensitivity is thereby obtained without
+compromising R1, a direct answer to the context-dependence limitation NIST itself
+flags in CCSS \cite{ref9}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Profile} & \textbf{Exposure assumption} \\
+\midrule
+Production & The service is reachable from untrusted networks. \\
+Internal & The service is reachable only from the organisation's network. \\
+Development & The service is not exposed beyond the developer's machine. \\
+\bottomrule
+\end{tabular}
+\caption{Environment profiles}
+\label{tab:c4-environment-profiles}
+\end{table}
+
+\subsection{Configuration Analysis}
+\label{sub:c4-configuration-analysis}
+
+Analysis, step \stepid{A2}, parses the artefact into the uniform representation
+K introduced in
+Section~\ref{sec:c4-design-requirements} and confronts it with the frozen
+knowledge base, establishing three distinct forms of matching, the third of
+which existing tools rarely attempt explicitly.
+
+The first is value matching. A directive matches a rule only by equality of
+target, directive name and canonicalised value. Canonicalisation normalises
+trivially equivalent spellings, boolean synonyms above all, on both sides:
+rules are canonicalised during construction and configuration values during
+assessment, so that off, OFF and Disabled all meet the same canonical form.
+Approximate or similarity-based matching was deliberately rejected: similarity
+thresholds are tunable, tuning drifts over time, and a match that cannot be
+explained as equality cannot be audited, which R4 does not permit. The cost of
+exactness is that mapping errors committed during construction produce missed
+detections at assessment time, a trade-off examined in Chapters 5 and 6.
+
+The second is absence matching, which inverts that logic: instead of checking
+whether a present directive carries an insecure value, absence rules check
+whether a directive that ought to be present is missing altogether. This is
+the systematic treatment of the absence category that
+Chapter~\ref{cap:estadoarte} found missing from every reviewed tool, and it
+costs nothing beyond a single additional pass over the recorded absence rules.
+
+The third is coverage-gap detection. Every knowledge base is incomplete: real
+configurations contain directives no benchmark section has ever covered. A
+methodology that ignores this silently overstates its own coverage, since the
+operator then reads ``no findings'' where the truth is ``not assessed''.
+Analysis therefore also identifies every directive for which no corresponding
+rule exists, and reports these coverage gaps explicitly rather than treating
+them as compliant. They are then handled through three layers of increasing
+cost and decreasing certainty, as
+Figure~\ref{fig:c4-the-three-layers-for-handling-unknown-di} illustrates.
+Layer 1, exposure, is deterministic and always active: every directive present
+in the input and absent from the knowledge base is listed as unknown, so that
+the completeness of the base changes from an implicit assumption into an
+inspectable output. Layer 2, heuristic triage, is likewise deterministic and
+always active: the exposed unknowns are ordered by lexical signals of security
+relevance, names suggesting authentication, transport security, exposure or
+privilege, so that whoever reviews the list encounters the likeliest risks
+first. The heuristics claim nothing beyond this ordering; they exist because
+an unordered list of unknowns is rarely read at all.
+
+Layer 3, assisted assessment, sits outside the deterministic procedure: an
+optional diagnostic operation, disabled by default, that an operator may
+explicitly request. When invoked it reuses the interpretive machinery of
+Section~\ref{sub:c4-semantic-information-extraction}, grounded in the target's
+corpus of benchmark text, product documentation and NISTIR 7502, to propose a
+provisional interpretation and severity for directives the base does not cover.
+Every candidate is labelled low confidence and reported in a dedicated annex:
+enabling the layer adds an annex to the report, never a term to the score, so the
+deterministic result is identical whether or not it is requested. That boundary
+is what allows model-assisted breadth without qualifying R1. The candidates are,
+in turn, the raw material for the promotion mechanism of
+Section~\ref{sec:c4-extending-the-knowledge-base}, which never modifies the
+frozen base used by the current assessment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image11.png}
+\caption{The three layers for handling unknown directives.}
+\label{fig:c4-the-three-layers-for-handling-unknown-di}
+\end{figure}
+
+
+\subsection{Contextual Severity Assessment}
+\label{sub:c4-contextual-severity-assessment}
+
+Each finding then receives its severity, in step \stepid{A3}. Four of the six submetrics come directly
+from the rule, pre-computed during construction; Access Vector and Authentication
+are resolved here, since they depend on the installation rather than on the
+weakness itself (Section~\ref{sub:c4-ccss-metric-assignment}), completing the
+base vector left partially contextualised during construction.
+
+Resolution proceeds from observable evidence under worst-case semantics: if the
+configuration binds the service to an interface other than loopback, every finding
+for that service assumes network exploitability. Infrastructure-as-Code artefacts
+describe services intended to be provisioned and reached rather than
+already-running local processes, so, absent stronger deployment evidence, the
+methodology adopts the pessimistic assumption of network accessibility without
+prior authentication. The environment profile declared in
+Section~\ref{sub:c4-system-characterisation} then refines these assumptions
+wherever the operator's declared context provides better evidence than the
+artefact alone.
+
+With the vector complete, the base and temporal scores are computed with the
+formulas of Chapter~\ref{cap:fundamentos}, the temporal score drawing on the
+enrichment row selected for the detected version in
+Section~\ref{sub:c4-system-characterisation}. This is the step that most
+distinguishes the instrument from a compliance checker: the same weakness, the
+same rule, the same benchmark section, scores differently on a service bound
+to the world and on one bound to loopback, and does so through the standard's
+own metric rather than through a discount invented for the occasion.
+
+\subsection{Worst-Case Aggregation}
+\label{sub:c4-worst-case-aggregation}
+
+With every finding assigned its temporal severity, the remaining question ---
+step \stepid{A4} --- is how those severities combine into a single result. The global score is the maximum of
+the findings' temporal scores, never their sum nor their mean. A configuration is
+as insecure as its gravest deviation; a mean would let many minor deviations mask
+a critical one, and a sum would inflate severity beyond the scale on which the
+individual scores are defined. The maximum is also stable as the knowledge base
+grows --- adding low-severity rules never changes the verdict on a configuration
+whose worst finding is unchanged --- which matters for comparability over time,
+that is, for R1 extended across successive knowledge base versions.
+
+It has one further property the alternatives lack, and it is the one that matters
+most in practice: it is attributable, which is precisely what R4 requires. Behind
+every global score stands exactly one finding, and behind that finding exactly
+one directive, at one line of one file, with one recommended value. An operator
+who asks why a system scored 7.5 receives a directive to edit, not a weighted
+combination to interpret. The same attributability determines where the attack
+chains' scores may go: a compound score spanning several findings could not be
+traced back to a single directive as R4 requires, which is why attack-chain
+analysis, developed in Section~\ref{sub:c4-attack-chain-analysis}, is reported
+alongside the global score rather than incorporated into it.
+
+\subsection{Attack Chain Analysis}
+\label{sub:c4-attack-chain-analysis}
+
+CCSS evaluates configuration weaknesses independently and, as
+Chapter~\ref{cap:fundamentos} established, cannot express interactions between
+them --- appropriate for quantifying the intrinsic severity of an individual
+weakness, but leaving a different question unanswered: can several individually
+scored weaknesses combine to create an attack opportunity none of them would
+enable alone? Step \stepid{A5} exists to answer it. Such combinations are
+common. An Apache HTTP Server exposing
+version information through both ServerTokens Full and ServerSignature On
+discloses substantially more reconnaissance information than either directive
+alone, though neither introduces a new vulnerability by itself; and the Capital
+One breach required the coexistence of an overly permissive firewall rule, an
+over-privileged IAM role and access to the instance metadata service
+\cite{ref6}. That weaknesses compose into attack paths is well established, from
+attack trees \cite{ref40} and attack graphs \cite{ref41} to adversary knowledge
+bases such as MITRE ATT\&CK \cite{ref50}.
+
+The methodology adopts a deliberately lightweight form of this reasoning, matched
+to what a configuration artefact alone can support. Full attack-graph generation
+requires network topology, trust relationships and runtime privilege boundaries,
+none of which a standalone configuration file exposes; the co-occurrence of
+directives, however, is directly observable. Attack-chain analysis therefore
+reasons only about documented combinations whose simultaneous presence is
+sufficient to expose an additional attack opportunity.
+
+An attack chain is represented in the knowledge base as a named combination of
+directives, together with a narrative describing the attack scenario, an
+amplification factor $\phi$, and the justification supporting that factor. A
+chain fires only when every constituent directive is present in the assessed
+configuration and at least one constituent is a confirmed finding. The first
+condition ensures that chains reason about actual co-occurrence rather than
+hypothetical combinations; the second prevents a chain from firing when every
+participating directive is securely configured. During construction, an
+additional consistency constraint requires all constituents to belong to the
+same target technology.
+
+A chain represents neither an additional vulnerability nor a replacement for its
+constituent findings, which remain exactly as scored by CCSS, but the additional
+attack capability emerging from their interaction: exploiting the gravest
+constituent has a different consequence because the remaining weaknesses remove
+barriers or enable steps otherwise unavailable. Modelling interaction rather than
+vulnerability is what motivates the scoring function, which amplifies the
+temporal score of the gravest constituent rather than creating an independent
+score or summing constituents:
+
+\begin{equation}
+\mathrm{Chain} = \min\Bigl(10.0,\ \max_{d \in \mathit{chain}}\bigl(\mathrm{Temporal}_{d}\bigr)\times \phi\Bigr)
+\label{eq:chain}
+\end{equation}
+
+Multiplication expresses that the interaction scales the effectiveness of
+exploiting an existing weakness without altering its intrinsic severity.
+Summation was rejected because it abandons the CCSS scale and produces values
+that grow with the number of constituent findings rather than with the
+significance of their interaction. The upper bound of 10.0 keeps chain scores
+directly interpretable alongside individual findings.
+Figure~\ref{fig:c4-firing-and-scoring-of-an-attack-chain} illustrates the
+mechanism with a Kubernetes example, which affords a clearer numerical
+illustration than the Apache one: the configuration contains two confirmed
+findings, privileged=true (temporal score 7.7) and hostNetwork=true (6.4),
+while readOnlyRootFilesystem=true is compliant. Both constituents are present
+and at least one is misconfigured, so the chain fires and the gravest
+constituent, 7.7, is multiplied by $\phi$, capped at 10.0. The original
+findings remain unchanged.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image12.png}
+\caption{Firing and scoring of an attack chain.}
+\label{fig:c4-firing-and-scoring-of-an-attack-chain}
+\end{figure}
+
+Choosing the amplification factor requires explicit methodological judgement,
+since CCSS provides no mechanism for reasoning about interactions. The
+methodology introduces $\phi$ as a calibration parameter quantifying the
+additional attack capability conferred by a confirmed interaction, constrained to
+$1.2 \leq \phi \leq 1.8$: the lower bound ensures every confirmed interaction
+produces a measurable increase over the gravest constituent, the upper bound
+keeps the interaction an amplification rather than the dominant contributor,
+preserving the interpretability of the underlying CCSS score and avoiding
+systematic saturation. Within this interval each chain receives a heuristic,
+expert-calibrated value accompanied by a textual justification stored in the
+knowledge base.
+
+The status of that calibration is stated explicitly: the interval is neither
+derived from NISTIR 7502 nor fitted to incident data, and its empirical
+validation remains future work (Chapter~\ref{cap:conclusao}). The guarantees are
+consequently structural rather than statistical --- chains never fire without
+verified co-occurrence, never alter the constituent CCSS findings, never leave
+the standard's scale, and always expose the rationale supporting their factor ---
+so an operator who disagrees with a calibration may inspect its justification or
+disregard chain analysis altogether while keeping the complete control-by-control
+assessment. Chain scores are, finally, excluded from the overall severity score
+of Section~\ref{sub:c4-worst-case-aggregation}, which aggregates only individual
+findings because only those remain directly attributable to specific directives.
+Incorporating them would let interaction effects dominate the assessment,
+saturating the scale as chains accumulate while obscuring which directive should
+be corrected; the reference implementation evaluated such an approach and
+observed exactly this behaviour, as Chapter~\ref{cap:implementacao} reports.
+
+
+\subsection{Assessment Outputs}
+\label{sub:c4-assessment-outputs}
+
+Assessment concludes, in step \stepid{A6}, by producing four analytical outputs --- the overall
+severity score \textit{S}, the set of findings \textit{F}, the triggered attack
+chains and the set of coverage gaps \textit{U} --- together with a fifth artefact
+that certifies their reproducibility. Each finding carries everything independent
+inspection requires: the affected directive, its observed value and location, the
+complete CCSS vector including the metrics resolved in
+Section~\ref{sub:c4-contextual-severity-assessment}, the resulting scores, the
+explanatory narrative, the recommended remediation, the confidence assigned
+during construction and the provenance of the originating knowledge-base entry.
+Triggered chains report their constituents, amplification factor, justification
+and score; coverage gaps enumerate the directives for which no entry exists.
+
+The reproducibility manifest turns reproducibility from a methodological claim
+into an independently verifiable property. It records the implementation version,
+the SHA-256 digest of the frozen knowledge base, the number of active rules, the
+declared environment profile and the timestamp --- together, a unique
+identification of the assessment context. Two assessments with identical inputs
+and identical manifests must produce identical outputs; whenever two disagree,
+the manifest reveals immediately whether the difference originates in the
+assessed configuration, the knowledge base or the implementation. Together with
+the per-finding provenance it completes the auditability objective of
+Section~\ref{sec:c4-design-requirements}: every reported value traces either to
+standardised CCSS arithmetic or to an explicitly recorded methodological
+decision, which is what distinguishes a measurement instrument from a black-box
+tool.
+
+The two-phase separation also determines the computational profile of the
+methodology. Construction is intentionally expensive, but its cost is incurred
+only when the knowledge base is created or updated; assessment performs only
+deterministic operations over the frozen artefact --- indexed rule lookups,
+absence-rule evaluation, chain matching and CCSS arithmetic --- and so executes
+in time linear in the number \textit{m} of directives. Concentrating the
+expensive work offline keeps assessment light enough for continuous integration
+pipelines and periodic monitoring without compromising reproducibility.
+
+\section{Extending the Knowledge Base}
+\label{sec:c4-extending-the-knowledge-base}
+
+Coverage grows along two independent axes, and the methodology treats them
+separately because they cost differently: new rules for a technology already
+supported, and a technology not yet supported at all. R3 requires that neither
+touch the assessment engine.
+
+\subsection{Promoting New Rules}
+\label{sub:c4-promoting-new-rules}
+
+The coverage gaps identified in Section~\ref{sub:c4-configuration-analysis} are
+not merely reported; they are the input to a learning loop in which a candidate
+produced by Layer 3, or an unknown directive an analyst recognises as
+security-relevant, can be promoted to a permanent rule. The loop is deliberately
+disciplined --- the model proposes, the person disposes --- and four of its
+properties keep it from eroding the guarantees the rest of the chapter
+established. A promoted rule enters with lower confidence than an extracted or
+curated one, recorded in $\pi$ as estimated in
+Section~\ref{sub:c4-validation-and-confidence-assessment}, and is flagged for
+review, the base distinguishing rules seen by a person from rules merely proposed
+until someone clears the flag. Once the next consolidation runs, however, it
+converges on the same internal representation as every other rule --- the same
+tuple, CCSS vector, pre-computed scores and provenance record --- and the
+assessment phase is in consequence independent of provenance: nothing branches on
+how a rule was obtained, so a promoted rule that fires produces exactly the
+finding an extracted rule with the same content would.
+
+The last two properties are what allow the first two to be honest rather than
+merely cautious. Confidence and review flags qualify the knowledge for a human
+reader without introducing a second class of rule the engine would treat
+differently, which would amount to a second scoring path and therefore a second
+procedure to prove deterministic. The loop also produces a measurable quantity:
+the fraction of rules originating in promoted candidates, which quantifies the
+incremental value of learning from the field over the initial build.
+
+\subsection{Adding a New Target}
+\label{sub:c4-adding-a-new-target}
+
+Supporting a technology the system has never seen must not require modifying
+the assessment engine, and the methodology enforces this through a minimal
+target contract, summarised in
+Figure~\ref{fig:c4-the-minimal-target-contract}. An implementation provides
+only four capabilities: detection, which recognises that an input belongs to
+the target technology; parsing, which converts the target's syntax into the
+uniform directive representation of
+Section~\ref{sec:c4-design-requirements}; an environment profile, which
+defines the default exposure assumptions for that technology, such as the
+network-facing default adopted for Infrastructure-as-Code artefacts; and
+metadata identifying the technology and its version. Everything else --- rule
+lookup, CCSS scoring, attack-chain evaluation, threat-intelligence enrichment,
+aggregation, reporting and coverage-gap handling --- belongs to the generic
+assessment core and is reused unchanged.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/Word/image13.png}
+\caption{The minimal target contract.}
+\label{fig:c4-the-minimal-target-contract}
+\end{figure}
+
+Once translated into the common representation, a key-value server
+configuration, a YAML manifest, a Dockerfile and an HCL template all reach the
+assessment engine in exactly the same form: syntactic diversity is confined to
+the system boundary while the semantics of assessment remain identical, and that
+separation is what achieves extensibility. Two consequences follow. The
+deterministic properties established in this chapter hold independently of the
+original configuration language, so R1 need not be re-established for each
+addition; and because acquisition, extraction, validation, CCSS assignment and
+enrichment operate on benchmark content rather than configuration syntax,
+supporting a new benchmark format and supporting a new target are orthogonal
+concerns, neither of which touches the assessment engine. Whether so minimal a
+contract suffices for technologies as different as Apache HTTP Server,
+Kubernetes, Docker, SSH and Terraform is an empirical question rather than a
+methodological one, and Chapter~\ref{cap:implementacao} answers it by showing
+that these were incorporated through the contract alone.

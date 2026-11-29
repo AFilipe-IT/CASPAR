@@ -1,0 +1,88 @@
+% Definições encaixadas: configurações > más configurações > vulnerabilidades
+% de configuração.  Desenhada para ser incluída com \resizebox à largura do
+% texto, como as restantes figuras da versão portuguesa.
+\definecolor{amberline}{rgb}{0.85,0.65,0.06}
+\definecolor{amberfill}{rgb}{0.996,0.965,0.878}
+\definecolor{greenfill}{rgb}{0.914,0.949,0.914}
+\definecolor{redfill}{rgb}{0.988,0.929,0.929}
+
+\begin{tikzpicture}[
+  font=\fontsize{11}{13.2}\selectfont,
+  nohyph/.style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000\relax}},
+  title/.style={align=center,font=\fontsize{11}{13.2}\bfseries\selectfont},
+  desc/.style={align=center,anchor=north,nohyph},
+  callout/.style={draw,rounded corners=3pt,line width=0.9pt,align=left,
+                  text width=4.45cm,inner sep=7pt,anchor=west,nohyph},
+  link/.style={line width=0.9pt}]
+
+  %---- os três conjuntos encaixados ------------------------------------
+  \draw[fill=greenfill,draw=okgreen,line width=1.1pt]
+        (4.80,0) ellipse (5.60 and 6.70);
+  \draw[fill=amberfill,draw=amberline,line width=1.1pt]
+        (4.80,-1.45) ellipse (4.90 and 4.80);
+  \draw[fill=redfill,draw=warnred,line width=1.1pt]
+        (4.80,-3.30) ellipse (4.05 and 2.75);
+
+  %---- conjunto exterior: configurações de segurança --------------------
+  \begin{scope}[shift={(4.80,5.80)},scale=0.030]
+    \fill[okgreen] \foreach \a in {0,45,...,315} {
+        (\a-13:9) -- (\a-13:13) -- (\a+13:13) -- (\a+13:9) -- cycle };
+    \fill[okgreen] (0,0) circle (9);
+    \fill[greenfill] (0,0) circle (4);
+  \end{scope}
+  \node[title,text=okgreen] at (4.80,5.18) {Configurações de segurança};
+  \node[desc] at (4.80,4.83)
+       {Todas as definições de configuração\\
+        de um sistema, tanto as funcionais\\
+        como as relevantes para a segurança.};
+
+  %---- conjunto intermédio: más configurações --------------------------
+  \begin{scope}[shift={(4.80,2.10)},scale=0.030]
+    \fill[amberline] (-8,4) -- (-8,-2) .. controls (-8,-7) and (-4,-10) ..
+                     (0,-12) .. controls (4,-10) and (8,-7) .. (8,-2) --
+                     (8,4) .. controls (8,7) and (4,8) .. (0,8)
+                     .. controls (-4,8) and (-8,7) .. (-8,4) -- cycle;
+    \fill[amberfill] (-1.5,4.5) rectangle (1.5,-2.5);
+    \fill[amberfill] (0,-5.5) circle (1.6);
+  \end{scope}
+  \node[title,text=amberline] at (4.80,1.30) {Más configurações de segurança};
+  \node[desc] at (4.80,0.95)
+       {Decisões de configuração relevantes\\
+        para a segurança que enfraquecem\\
+        a postura de segurança do sistema.};
+
+  %---- conjunto interior: vulnerabilidades de configuração -------------
+  \begin{scope}[shift={(4.80,-1.60)},scale=0.030]
+    \draw[warnred,line width=2.6pt] (-4.6,1.5) -- (-4.6,5)
+          .. controls (-4.6,9) and (4.6,9) .. (4.6,5) -- (4.6,1.5);
+    \fill[warnred,rounded corners=1.6pt] (-8,-8) rectangle (8,2);
+    \fill[redfill] (0,-2.2) circle (2.1);
+    \fill[redfill] (-1.1,-6.2) rectangle (1.1,-2.2);
+  \end{scope}
+  \node[title,text=warnred] at (4.80,-2.42) {Vulnerabilidades de configuração};
+  \node[desc] at (4.80,-2.80)
+       {Más configurações alcançáveis e\\
+        exploráveis, cuja exploração pode\\
+        comprometer a confidencialidade,\\
+        a integridade ou a disponibilidade.};
+
+  %---- glosas à direita -------------------------------------------------
+  \draw[link,okgreen]   (8.66,4.85) -- (11.30,4.85);
+  \fill[okgreen]        (11.30,4.85) circle (2.2pt);
+  \node[callout,draw=okgreen,fill=white] at (11.30,4.85)
+       {O conjunto completo das decisões de configuração que determinam
+        como o sistema se comporta.};
+
+  \draw[link,amberline] (9.01,1.00) -- (11.30,1.00);
+  \fill[amberline]      (11.30,1.00) circle (2.2pt);
+  \node[callout,draw=amberline,fill=amberfill] at (11.30,1.00)
+       {Decisões de configuração inseguras no contexto operacional dado,
+        que enfraquecem a postura de segurança do sistema.};
+
+  \draw[link,warnred]   (8.84,-3.10) -- (11.30,-3.10);
+  \fill[warnred]        (11.30,-3.10) circle (2.2pt);
+  \node[callout,draw=warnred,fill=redfill] at (11.30,-3.10)
+       {Configurações inseguras que criam fragilidades exploráveis com
+        impacto potencial na confidencialidade, na integridade ou na
+        disponibilidade do sistema.};
+\end{tikzpicture}

@@ -1,0 +1,90 @@
+\relax 
+\providecommand\babel@aux[2]{}
+\@nameuse{bbl@beforestart}
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\babel@aux{english}{}
+\@writefile{toc}{\contentsline {chapter}{\numberline {5}Implementation}{1}{chapter.5}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\newlabel{ch:impl}{{5}{1}{Implementation}{chapter.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5.1}Introduction}{1}{section.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.2}Architectural Overview}{1}{section.5.2}\protected@file@percent }
+\newlabel{sec:overview}{{5.2}{1}{Architectural Overview}{section.5.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2.1}The Two Phases}{1}{subsection.5.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5.1}{\ignorespaces The two phases and the artefact that joins them. Every component whose output is not a function of its input lies to the left of the knowledge base; everything to the right is deterministic arithmetic and set manipulation.}}{2}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:phases}{{5.1}{2}{The two phases and the artefact that joins them. Every component whose output is not a function of its input lies to the left of the knowledge base; everything to the right is deterministic arithmetic and set manipulation}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2.2}Technology Stack}{2}{subsection.5.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2.3}The Target Contract}{3}{subsection.5.2.3}\protected@file@percent }
+\newlabel{lst:contract}{{5.1}{3}{The contract every supported technology implements. The assessment engine is written against this interface alone and contains no technology-specific logic}{lstlisting.5.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.1}{\ignorespaces The contract every supported technology implements. The assessment engine is written against this interface alone and contains no technology-specific logic.}}{3}{lstlisting.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.3}Building the Knowledge Base}{3}{section.5.3}\protected@file@percent }
+\newlabel{sec:kb}{{5.3}{3}{Building the Knowledge Base}{section.5.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.1}Acquisition of Reference Documents}{4}{subsection.5.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.2}Extraction: Deterministic First, Interpretation Second}{4}{subsection.5.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.3}Grounding without a Vector Store}{4}{subsection.5.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.4}Refusal and the Handling of Uncertainty}{5}{subsection.5.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.5}Metric Assignment and the Division of Labour}{5}{subsection.5.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3.6}Vocabulary Mapping for Cloud Infrastructure}{6}{subsection.5.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.4}Persistence of the Knowledge Base}{6}{section.5.4}\protected@file@percent }
+\newlabel{sec:persistence}{{5.4}{6}{Persistence of the Knowledge Base}{section.5.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4.1}Choice of Mechanism}{6}{subsection.5.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4.2}The Logical Schema}{7}{subsection.5.4.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5.2}{\ignorespaces Logical schema. The four content tables are written during construction and only read during assessment; assessment results are written on the other side of the boundary. The manifest is an embedded attribute of an assessment, and the digest it records is computed over the content tables.}}{7}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:schema}{{5.2}{7}{Logical schema. The four content tables are written during construction and only read during assessment; assessment results are written on the other side of the boundary. The manifest is an embedded attribute of an assessment, and the digest it records is computed over the content tables}{figure.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4.3}Semantic Uniqueness and Idempotent Construction}{7}{subsection.5.4.3}\protected@file@percent }
+\newlabel{lst:unique}{{5.2}{8}{Uniqueness is declared over the fields carrying the rule's meaning. The generated identifier is the primary key but does not determine identity}{lstlisting.5.2}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.2}{\ignorespaces Uniqueness is declared over the fields carrying the rule's meaning. The generated identifier is the primary key but does not determine identity.}}{8}{lstlisting.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4.4}Indexing}{8}{subsection.5.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.5}Stage One: Resolving the Input}{8}{section.5.5}\protected@file@percent }
+\newlabel{sec:resolution}{{5.5}{8}{Stage One: Resolving the Input}{section.5.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{A single file.}{8}{paragraph*.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5.3}{\ignorespaces The assessment pipeline. Every stage is deterministic: given the same input files and the same knowledge base, each produces the same output.}}{9}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:pipeline}{{5.3}{9}{The assessment pipeline. Every stage is deterministic: given the same input files and the same knowledge base, each produces the same output}{figure.caption.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{A directory.}{10}{paragraph*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{An installed service.}{10}{paragraph*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{A container image.}{10}{paragraph*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.6}Stage Two: Recognising the Technology}{10}{section.5.6}\protected@file@percent }
+\newlabel{sec:detection}{{5.6}{10}{Stage Two: Recognising the Technology}{section.5.6}{}}
+\newlabel{lst:arbitration}{{5.3}{10}{Arbitration between competing recognitions. The outcome depends on the strength of the evidence, never on the order in which technologies were registered}{lstlisting.5.3}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.3}{\ignorespaces Arbitration between competing recognitions. The outcome depends on the strength of the evidence, never on the order in which technologies were registered.}}{10}{lstlisting.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.7}Stage Three: Parsing to a Uniform Representation}{11}{section.5.7}\protected@file@percent }
+\newlabel{sec:parsing}{{5.7}{11}{Stage Three: Parsing to a Uniform Representation}{section.5.7}{}}
+\newlabel{lst:directive}{{5.4}{11}{The uniform internal representation. Every parser, whatever its input syntax, emits a sequence of these}{lstlisting.5.4}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.4}{\ignorespaces The uniform internal representation. Every parser, whatever its input syntax, emits a sequence of these.}}{11}{lstlisting.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7.1}Line-Oriented Formats}{11}{subsection.5.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7.2}Hierarchical Formats}{12}{subsection.5.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7.3}Synthetic Directives}{12}{subsection.5.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7.4}Inferring the Deployment Profile}{13}{subsection.5.7.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.8}Stage Four: Matching Against the Knowledge Base}{13}{section.5.8}\protected@file@percent }
+\newlabel{sec:matching}{{5.8}{13}{Stage Four: Matching Against the Knowledge Base}{section.5.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.8.1}Value Rules}{13}{subsection.5.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.8.2}Absence Rules}{14}{subsection.5.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.8.3}Unknown Directives}{14}{subsection.5.8.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.9}Reference implementation}{14}{section.5.9}\protected@file@percent }
+\newlabel{sec:reference-implementation}{{5.9}{14}{Reference implementation}{section.5.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5.4}{\ignorespaces Runtime assessment pipeline. The core orchestrates a deterministic scoring procedure over directives and target metadata; target-specific extraction and LLM-based benchmark interpretation are excluded from this path.}}{15}{figure.caption.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.1}Architecture and implementation boundary}{15}{subsection.5.9.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5.5}{\ignorespaces Knowledge-base construction pipeline. A benchmark source is extracted into candidate rules, converted into a target plugin, and then built into the SQLite knowledge base. The runtime never re-runs this stage.}}{16}{figure.caption.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.2}Build-time construction of the knowledge base}{16}{subsection.5.9.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5.1}{\ignorespaces The implementation separates domain-specific configuration handling from generic risk assessment and reporting. This boundary is a methodological decision intended to preserve both portability and auditability.}}{17}{table.caption.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.3}Graphical architecture of the plugin contract}{17}{subsection.5.9.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.4}The assessment pipeline}{17}{subsection.5.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.5}Scoring and aggregation}{18}{subsection.5.9.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.6}Attack chains and the composite-risk layer}{19}{subsection.5.9.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.7}Version-aware enrichment and exploitability}{19}{subsection.5.9.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.9.8}Result representation and output surfaces}{20}{subsection.5.9.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.10}Summary}{20}{section.5.10}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5.2}{\ignorespaces The validation corpus in the repository covers the core scoring model, service parsing, deterministic output, database persistence, and the user-facing interfaces. The tests therefore evaluate both the mathematical foundation of the system and its operational behaviour.}}{21}{table.caption.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.11}Experimental validation}{21}{section.5.11}\protected@file@percent }
+\newlabel{sec:experimental-validation}{{5.11}{21}{Experimental validation}{section.5.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.1}Mathematical validation}{21}{subsection.5.11.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.2}Determinism and reproducibility}{22}{subsection.5.11.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.3}Runtime integration and parser validation}{22}{subsection.5.11.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.4}Experimental validation against real systems}{22}{subsection.5.11.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.5}Validation of the reporting and API layers}{23}{subsection.5.11.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.11.6}Experimental limitations and the scope of the evidence}{23}{subsection.5.11.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.12}Summary}{23}{section.5.12}\protected@file@percent }
+\gdef \@abspage@last{24}

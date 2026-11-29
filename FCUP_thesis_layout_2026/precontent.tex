@@ -1,0 +1,240 @@
+%-------------------------------------------------------------------------
+%	ACKNOWLEDGEMENTS PAGE
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{acknowledgements}
+\begin{otherlanguage}{portuguese}
+
+Em primeiro lugar, agradeço a Deus pela saúde, pela perseverança e pela
+serenidade que me concedeu. Foram qualidades essenciais para levar a bom
+termo esta etapa exigente do meu percurso.
+
+Aos meus pais, José Buta Filipe e Esperança Salvador Januário, agradeço o
+apoio e o incentivo que nunca me faltaram. Sem o seu esforço e a sua
+dedicação, esta conquista não teria sido possível.
+
+Ao meu orientador, Professor João Paulo da Conceição Soares, e ao Professor
+Tadeu Freitas, agradeço a orientação atenta, a disponibilidade constante e
+o rigor com que acompanharam todas as fases deste trabalho. Os seus
+comentários e sugestões foram determinantes para melhorar a qualidade da
+dissertação e para definir com clareza o seu contributo científico.
+
+À minha família, à minha namorada e aos meus amigos, agradeço a
+compreensão pelas ausências. Deixo ainda uma palavra sincera de gratidão a
+todos os que, directa ou indirectamente, contribuíram para a conclusão
+deste trabalho.
+
+\end{otherlanguage}
+\end{acknowledgements}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	ABSTRACT PAGE (PORTUGUESE)
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{abstract}[
+	thesistitle={Configuration Vulnerability Meter: A Quantitative Approach
+	to Security Configuration Assessment},
+	title={Resumo},
+	degree={Mestrado em Engenharia de Redes e Sistemas Informáticos},
+	nameconnector={por},
+	keywordsname={Palavras-chave},
+	keywords={medição de vulnerabilidade de configuração, más configurações,
+	CCSS, NISTIR 7502, CIS Benchmarks, DISA STIG, modelos de linguagem,
+	geração aumentada por recuperação, avaliação automática de segurança,
+	reprodutibilidade}]
+\begin{otherlanguage}{portuguese}
+
+As organizações dispõem hoje de duas classes maduras de instrumentos de
+segurança. Os \emph{scanners} de vulnerabilidades identificam defeitos
+conhecidos no \emph{software} instalado, catalogados como CVE. Os
+\emph{scanners} de conformidade verificam, controlo a controlo, se um
+sistema cumpre um referencial de configuração publicado. Entre as duas
+classes existe uma lacuna que nenhuma preenche: não existe um instrumento
+que \emph{meça}, de forma quantitativa, contínua e reprodutível, a
+vulnerabilidade que a configuração de um sistema introduz. Um veredicto
+binário de conformidade não distingue uma falha que expõe informação de
+pouca consequência de uma falha crítica e explorável a partir da Internet;
+e nenhum CVE existe para uma conta administrativa acessível sem
+autenticação, porque uma má configuração não é um defeito de
+\emph{software}, é uma decisão de quem administra o sistema.
+
+Esta dissertação propõe o conceito de \emph{Configuration Vulnerability
+Meter} (CVM): uma categoria de instrumento de segurança situada
+exactamente nesse espaço, destinada à medição quantitativa da
+vulnerabilidade decorrente da configuração de sistemas, serviços e
+infra-estrutura. Para tornar o conceito operacional, a dissertação recorre
+ao \emph{Common Configuration Scoring System} (CCSS, NISTIR~7502), o único
+padrão publicado especificamente para pontuar más configurações:
+tecnicamente sólido, mas nunca operacionalizado, porque atribuir
+manualmente as suas seis submétricas não escala para além de um punhado de
+controlos. O CCSS não é o objecto desta dissertação; é o mecanismo de
+pontuação que torna o CVM possível.
+
+Sobre esse mecanismo, a dissertação apresenta uma metodologia, uma
+arquitectura e uma implementação de referência, o CASPAR. A arquitectura
+separa estritamente duas fases. Na fase de construção, um modelo de
+linguagem executado localmente, ancorado por recuperação no texto dos
+referenciais de segurança (CIS Benchmarks e DISA STIGs), interpreta a
+prosa e atribui submétricas CCSS uma única vez; o resultado, revisível por
+um perito, é congelado numa base de conhecimento imutável. Na fase de
+avaliação, cada análise reduz-se a análise sintáctica, consulta exacta da
+base e aritmética determinística, sem invocar qualquer modelo e sem tocar
+a rede. A mesma configuração produz, por isso, sempre a mesma pontuação
+para uma dada base de conhecimento, propriedade atestada por um manifesto
+de reprodutibilidade que acompanha cada relatório.
+
+O CASPAR cobre doze tecnologias, de servidores clássicos a Kubernetes,
+Dockerfiles e infra-estrutura como código do Azure, com 514 regras
+pontuadas e 32 cadeias de ataque. No corpus de avaliação controlado, e num
+sistema Ubuntu 22.04 real, as pontuações concordaram integralmente com o
+\emph{ground truth} CCE/DISA (20 de 20 controlos, taxa de desacordo de
+0\%); a detecção atingiu 100\% de sensibilidade (96 de 96 achados
+esperados) em dez alvos, com 100\% de precisão nos correspondentes
+reforçados; uma experiência dedicada de estabilidade verificou que 29 de
+30 controlos foram extraídos com vectores CCSS unânimes ao longo de cinco
+construções independentes; e a comparação com o Trivy e o OpenSCAP mostra
+que o instrumento proposto é complementar às abordagens binárias
+existentes, e não um substituto. Estes resultados atestam a viabilidade do
+conceito de CVM e a fidelidade da implementação de referência face ao
+mecanismo de pontuação que a suporta. A generalização a configurações de
+produção não curadas permanece como validação externa em aberto.
+
+\end{otherlanguage}
+\end{abstract}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	ABSTRACT PAGE (ENGLISH)
+%-------------------------------------------------------------------------
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\begin{abstract}[
+	title={Abstract},
+	nameconnector={by},
+	keywordsname={Keywords},
+	keywords={configuration vulnerability measurement, misconfigurations,
+	CCSS, NISTIR 7502, CIS Benchmarks, DISA STIG, large language models,
+	retrieval-augmented generation, automated security assessment,
+	reproducibility}]
+\begin{otherlanguage}{english}
+
+Organisations today have two mature classes of security instrument.
+Vulnerability scanners identify known defects in installed software,
+catalogued as CVEs. Compliance scanners check, control by control, whether
+a system satisfies a published configuration benchmark. Between the two
+lies a gap neither fills: no instrument exists that \emph{measures},
+quantitatively, continuously and reproducibly, the vulnerability
+introduced by a system's configuration. A binary compliance verdict cannot
+distinguish a minor information leak from a critical weakness exploitable
+from the Internet; and no CVE exists for an administrative account
+reachable without authentication, because a misconfiguration is not a
+software defect, it is a decision taken by whoever administers the system.
+
+This dissertation proposes the concept of a \emph{Configuration
+Vulnerability Meter} (CVM): a class of security instrument positioned
+exactly in that space, intended for the quantitative measurement of
+vulnerability arising from the configuration of systems, services and
+infrastructure. To make the concept operational, the dissertation draws on
+the Common Configuration Scoring System (CCSS, NISTIR~7502), the only
+standard published specifically to score misconfigurations: technically
+sound, yet never operationalised, because assigning its six submetrics by
+hand does not scale beyond a handful of controls. CCSS is not the object of
+this dissertation; it is the scoring mechanism that makes a CVM possible.
+
+On top of that mechanism, the dissertation presents a methodology, an
+architecture and a reference implementation, CASPAR. The architecture
+strictly separates two phases. In the build phase, a locally executed
+large language model, grounded by retrieval in the text of security
+benchmarks (CIS Benchmarks and DISA STIGs), interprets prose and assigns
+CCSS submetrics once; the result, reviewable by an expert, is frozen into
+an immutable knowledge base. In the assessment phase, every scan reduces to
+parsing, exact knowledge-base lookup and deterministic arithmetic,
+invoking no model and touching no network. The same configuration
+therefore always yields the same score for a given knowledge base, a
+property attested by a reproducibility manifest carried by every report.
+
+CASPAR covers twelve technologies, from classical servers to Kubernetes,
+Dockerfiles and Azure infrastructure-as-code, with 514 scored rules and 32
+attack chains. Within the controlled evaluation corpus, and on a real
+Ubuntu 22.04 system, the scores agreed fully with the CCE/DISA ground
+truth (20 of 20 controls, 0\% mismatch rate); detection reached 100\%
+recall (96 of 96 expected findings) across ten targets, with 100\%
+precision on the hardened counterparts; a dedicated stability experiment
+found 29 of 30 controls extracted with unanimous CCSS vectors across five
+independent builds; and a comparison against Trivy and OpenSCAP shows that
+the proposed instrument is complementary to the existing binary
+approaches rather than a replacement for them. These results provide
+evidence of the CVM concept's viability and of the reference
+implementation's fidelity to the scoring mechanism that underpins it.
+Generalisation to uncurated production configurations remains open
+external validation work.
+
+\end{otherlanguage}
+\end{abstract}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+
+%-------------------------------------------------------------------------
+%	LIST OF CONTENTS/FIGURES/TABLES
+%-------------------------------------------------------------------------
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+
+\tableofcontents % Write out the Table of Contents
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{3}}
+\addvspacetoc{0.3cm}
+
+\listoftables % Write out the List of Tables
+
+\listoffigures % Write out the List of Figures
+
+%-------------------------------------------------------------------------
+%	ABBREVIATIONS
+%-------------------------------------------------------------------------
+
+\newacronym{ac}{AC}{Access Complexity (complexidade de acesso)}
+\newacronym{api}{API}{Application Programming Interface}
+\newacronym{arm}{ARM}{Azure Resource Manager}
+\newacronym{au}{Au}{Authentication (autenticação)}
+\newacronym{av}{AV}{Access Vector (vector de acesso)}
+\newacronym{cce}{CCE}{Common Configuration Enumeration}
+\newacronym{ccss}{CCSS}{Common Configuration Scoring System}
+\newacronym{ci}{CI}{Continuous Integration (integração contínua)}
+\newacronym{cis}{CIS}{Center for Internet Security}
+\newacronym{cisa}{CISA}{Cybersecurity and Infrastructure Security Agency}
+\newacronym{cli}{CLI}{Command-Line Interface (interface de linha de comandos)}
+\newacronym{cpe}{CPE}{Common Platform Enumeration}
+\newacronym{cve}{CVE}{Common Vulnerabilities and Exposures}
+\newacronym{cvm}{CVM}{Configuration Vulnerability Meter}
+\newacronym{cvss}{CVSS}{Common Vulnerability Scoring System}
+\newacronym{cwe}{CWE}{Common Weakness Enumeration}
+\newacronym{disa}{DISA}{Defense Information Systems Agency}
+\newacronym{dsr}{DSR}{Design Science Research}
+\newacronym{epss}{EPSS}{Exploit Prediction Scoring System}
+\newacronym{gel}{GEL}{General Exploit Level (nível geral de exploração)}
+\newacronym{grl}{GRL}{General Remediation Level (nível geral de remediação)}
+\newacronym{hcl}{HCL}{HashiCorp Configuration Language}
+\newacronym{iac}{IaC}{Infrastructure as Code (infra-estrutura como código)}
+\newacronym{json}{JSON}{JavaScript Object Notation}
+\newacronym{kev}{KEV}{Known Exploited Vulnerabilities}
+\newacronym{llm}{LLM}{Large Language Model (modelo de linguagem de grande dimensão)}
+\newacronym{mae}{MAE}{Mean Absolute Error (erro absoluto médio)}
+\newacronym{nist}{NIST}{National Institute of Standards and Technology}
+\newacronym{nvd}{NVD}{National Vulnerability Database}
+\newacronym{oval}{OVAL}{Open Vulnerability and Assessment Language}
+\newacronym{owasp}{OWASP}{Open Worldwide Application Security Project}
+\newacronym{rag}{RAG}{Retrieval-Augmented Generation (geração aumentada por recuperação)}
+\newacronym{rest}{REST}{Representational State Transfer}
+\newacronym{sarif}{SARIF}{Static Analysis Results Interchange Format}
+\newacronym{scap}{SCAP}{Security Content Automation Protocol}
+\newacronym{sql}{SQL}{Structured Query Language}
+\newacronym{stig}{STIG}{Security Technical Implementation Guide}
+\newacronym{tfidf}{TF-IDF}{Term Frequency--Inverse Document Frequency}
+\newacronym{tls}{TLS}{Transport Layer Security}
+\newacronym{xccdf}{XCCDF}{Extensible Configuration Checklist Description Format}
+\newacronym{xml}{XML}{Extensible Markup Language}
+\newacronym{yaml}{YAML}{YAML Ain't Markup Language}
+
+% Print every defined acronym, even if not referenced with \ac in the text
+\glsaddall
+\printglossary[type=\acronymtype,title={Lista de Abreviaturas}]

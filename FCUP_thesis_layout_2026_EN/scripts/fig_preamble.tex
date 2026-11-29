@@ -1,0 +1,52 @@
+% Preamble shared by the standalone compilation of every TikZ/pgfplots figure.
+% Mirrors the parts of ../preamble.tex that affect how a figure is drawn:
+% fonts, colours, TikZ/pgfplots libraries and the text shorthands.
+\usepackage[portuguese,english]{babel}
+\usepackage{csquotes}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{mathpazo}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{setspace}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds,
+                calc, patterns, decorations.pathreplacing, matrix, shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% Colours used by the diagrams (identical to ../preamble.tex)
+\definecolor{kwblue}{rgb}{0.05,0.20,0.60}
+\definecolor{cmtgray}{rgb}{0.38,0.38,0.38}
+\definecolor{strorange}{rgb}{0.70,0.35,0.0}
+\definecolor{rulegray}{rgb}{0.55,0.55,0.55}
+\definecolor{warnred}{rgb}{0.62,0.10,0.10}
+\definecolor{okgreen}{rgb}{0.10,0.42,0.18}
+\definecolor{boxblue}{rgb}{0.86,0.90,0.96}
+\definecolor{boxgray}{rgb}{0.93,0.93,0.93}
+\definecolor{boxgreen}{rgb}{0.87,0.94,0.87}
+\definecolor{boxred}{rgb}{0.97,0.88,0.88}
+\definecolor{boxyellow}{rgb}{0.99,0.95,0.83}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+
+% Shorthands used inside figure labels
+\newcommand{\caspar}{\textsc{Caspar}}
+\newcommand{\cvm}{CVM}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Arial, as in the dissertation body
+\usepackage{fontspec}
+\setmainfont{Arial}
+
+% The figures are always typeset single-spaced in the document
+\setstretch{1}

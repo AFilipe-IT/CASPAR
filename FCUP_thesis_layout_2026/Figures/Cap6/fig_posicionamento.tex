@@ -1,0 +1,51 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  blob/.style={draw, thick, ellipse, minimum width=40mm, minimum height=30mm},
+  cnt/.style={font=\small\bfseries},
+  lg/.style={font=\scriptsize, align=center}
+]
+
+% ================= painel esquerdo: Dockerfile =================
+\begin{scope}
+\node[font=\small\bfseries] at (18mm, 22mm) {\code{Dockerfile.vulnerable}};
+
+\node[blob, fill=kwblue!12, fill opacity=0.75, text opacity=1] (c1) at (8mm,0) {};
+\node[blob, fill=strorange!14, fill opacity=0.6, text opacity=1] (t1) at (28mm,0) {};
+
+\node[cnt] at (-2mm,3.4mm) {0};
+\node[lg, anchor=north] at (-2mm,0.6mm) {só o\\\caspar{}};
+\node[cnt] at (18mm,3.4mm) {4};
+\node[lg, anchor=north] at (18mm,0.6mm) {em comum};
+\node[cnt] at (38mm,3.4mm) {1};
+\node[lg, anchor=north] at (38mm,0.6mm) {só o\\Trivy};
+
+\node[lg, anchor=north] at (-2mm,-17mm) {\caspar{}\\4 achados};
+\node[lg, anchor=north] at (38mm,-17mm) {Trivy\\5 achados};
+\node[font=\scriptsize\itshape, anchor=north, align=center, text width=52mm]
+  at (18mm,-27mm)
+  {O achado exclusivo do Trivy é \code{DS-0029}\\(\code{apt-get} sem
+   \code{-{}-no-install-recommends}).};
+\end{scope}
+
+% ================= painel direito: Terraform =================
+\begin{scope}[xshift=70mm]
+\node[font=\small\bfseries] at (18mm, 22mm) {\code{azure\_storage\_vulnerable.tf}};
+
+\node[blob, fill=kwblue!12, fill opacity=0.75, text opacity=1] (c2) at (8mm,0) {};
+\node[blob, fill=strorange!14, fill opacity=0.6, text opacity=1] (t2) at (28mm,0) {};
+
+\node[cnt] at (-2mm,3.4mm) {4};
+\node[lg, anchor=north] at (-2mm,0.6mm) {só o\\\caspar{}};
+\node[cnt] at (18mm,3.4mm) {5};
+\node[lg, anchor=north] at (18mm,0.6mm) {em comum};
+\node[cnt] at (38mm,3.4mm) {6};
+\node[lg, anchor=north] at (38mm,0.6mm) {só o\\Trivy};
+
+\node[lg, anchor=north] at (-2mm,-17mm) {\caspar{}\\9 achados};
+\node[lg, anchor=north] at (38mm,-17mm) {Trivy\\12 regras};
+\node[font=\scriptsize\itshape, anchor=north, align=center, text width=52mm]
+  at (18mm,-27mm)
+  {Os pontos cegos são recíprocos: cada catálogo\\ foi construído a partir de
+   prioridades próprias.};
+\end{scope}
+\end{tikzpicture}
